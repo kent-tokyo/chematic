@@ -118,7 +118,7 @@ pub(super) fn resolve_measured_properties(
         Err(reason) => unresolved.push(unresolved_for(policy(VAPOR_PRESSURE_PATH), reason)),
     }
 
-    match resolve_explosive_limits(
+    match resolve_evidence(
         &mp.explosive_limits,
         evidence,
         policy(EXPLOSIVE_LIMITS_PATH),
@@ -151,7 +151,7 @@ fn resolve_test_properties(
     let mp = &input.measured_properties;
     let evidence = &input.evidence;
 
-    match resolve_test_result(&mp.self_reactivity, evidence, policy(SELF_REACTIVITY_PATH)) {
+    match resolve_evidence(&mp.self_reactivity, evidence, policy(SELF_REACTIVITY_PATH)) {
         Ok((tr, source)) => {
             apply_self_reactivity(sds, tr);
             provenance.push(FieldProvenance::from_test_result_evidence(
@@ -163,7 +163,7 @@ fn resolve_test_properties(
         Err(reason) => unresolved.push(unresolved_for(policy(SELF_REACTIVITY_PATH), reason)),
     }
 
-    match resolve_test_result(
+    match resolve_evidence(
         &mp.oxidizing_properties,
         evidence,
         policy(OXIDIZING_PROPERTIES_PATH),
@@ -179,7 +179,7 @@ fn resolve_test_properties(
         Err(reason) => unresolved.push(unresolved_for(policy(OXIDIZING_PROPERTIES_PATH), reason)),
     }
 
-    match resolve_test_result(
+    match resolve_evidence(
         &mp.metal_corrosivity,
         evidence,
         policy(METAL_CORROSIVITY_PATH),
@@ -227,112 +227,97 @@ fn eligible_source<'a>(
     Ok(source)
 }
 
+/// What the three evidence shapes have in common.
+trait Evidence {
+    fn evidence_id(&self) -> &str;
+    fn method(&self) -> Option<&str>;
+    /// Whether both report the same outcome.
+    fn agrees_with(&self, other: &Self) -> bool;
+}
+
+impl Evidence for MeasuredValueEvidence {
+    fn evidence_id(&self) -> &str {
+        &self.evidence_id
+    }
+    fn method(&self) -> Option<&str> {
+        self.method.as_deref()
+    }
+    fn agrees_with(&self, other: &Self) -> bool {
+        self.value == other.value
+    }
+}
+
+impl Evidence for ExplosiveLimitsEvidence {
+    fn evidence_id(&self) -> &str {
+        &self.evidence_id
+    }
+    fn method(&self) -> Option<&str> {
+        self.method.as_deref()
+    }
+    fn agrees_with(&self, other: &Self) -> bool {
+        self.lower == other.lower && self.upper == other.upper
+    }
+}
+
+impl Evidence for TestResultEvidence {
+    fn evidence_id(&self) -> &str {
+        &self.evidence_id
+    }
+    fn method(&self) -> Option<&str> {
+        self.method.as_deref()
+    }
+    fn agrees_with(&self, other: &Self) -> bool {
+        self.result == other.result
+    }
+}
+
+/// The first eligible entry, provided that all eligible entries agree.
+fn resolve_evidence<'a, E: Evidence>(
+    entries: &'a [E],
+    evidence: &'a [EvidenceSource],
+    policy: &FieldPolicy,
+) -> Result<(&'a E, &'a EvidenceSource), UnresolvedReason> {
+    if entries.is_empty() {
+        return Err(UnresolvedReason::HumanReviewRequired);
+    }
+    let mut eligible = Vec::new();
+    let mut first_err = None;
+    for e in entries {
+        match eligible_source(e.evidence_id(), evidence, policy) {
+            Ok(source) => eligible.push((e, source)),
+            Err(reason) => {
+                first_err.get_or_insert(reason);
+            }
+        }
+    }
+    let Some(&(chosen, source)) = eligible.first() else {
+        return Err(first_err.unwrap_or(UnresolvedReason::MissingInput));
+    };
+    if eligible.iter().any(|(e, _)| !e.agrees_with(chosen)) {
+        return Err(UnresolvedReason::ConflictingSources);
+    }
+    // A measured value with no documented test method isn't confirmable —
+    // e.g. a flash point number is materially different depending on
+    // open-cup vs. closed-cup method, so "some number, no method" is
+    // exactly the kind of "looks complete but is wrong" output this
+    // feature avoids.
+    if chosen.method().is_none() {
+        return Err(UnresolvedReason::InsufficientMeasurementConditions);
+    }
+    Ok((chosen, source))
+}
+
 fn resolve_measured_value<'a>(
     entries: &'a [MeasuredValueEvidence],
     evidence: &'a [EvidenceSource],
     policy: &FieldPolicy,
     requires_temperature: bool,
 ) -> Result<(&'a MeasuredValueEvidence, &'a EvidenceSource), UnresolvedReason> {
-    if entries.is_empty() {
-        return Err(UnresolvedReason::HumanReviewRequired);
-    }
-    let mut eligible = Vec::new();
-    let mut first_err = None;
-    for e in entries {
-        match eligible_source(&e.evidence_id, evidence, policy) {
-            Ok(source) => eligible.push((e, source)),
-            Err(reason) => {
-                first_err.get_or_insert(reason);
-            }
-        };
-    }
-    if eligible.is_empty() {
-        return Err(first_err.unwrap_or(UnresolvedReason::MissingInput));
-    }
-    if eligible.len() > 1 && eligible.iter().any(|(e, _)| e.value != eligible[0].0.value) {
-        return Err(UnresolvedReason::ConflictingSources);
-    }
-    let (chosen, source) = eligible[0];
-    // A measured value with no documented test method isn't confirmable —
-    // e.g. a flash point number is materially different depending on
-    // open-cup vs. closed-cup method, so "some number, no method" is
-    // exactly the kind of "looks complete but is wrong" output this
-    // feature avoids.
-    if chosen.method.is_none() {
-        return Err(UnresolvedReason::InsufficientMeasurementConditions);
-    }
+    let (chosen, source) = resolve_evidence(entries, evidence, policy)?;
     if requires_temperature && chosen.conditions.temperature_c.is_none() {
         return Err(UnresolvedReason::InsufficientMeasurementConditions);
     }
     Ok((chosen, source))
-}
-
-fn resolve_explosive_limits<'a>(
-    entries: &'a [ExplosiveLimitsEvidence],
-    evidence: &'a [EvidenceSource],
-    policy: &FieldPolicy,
-) -> Result<(&'a ExplosiveLimitsEvidence, &'a EvidenceSource), UnresolvedReason> {
-    if entries.is_empty() {
-        return Err(UnresolvedReason::HumanReviewRequired);
-    }
-    let mut eligible = Vec::new();
-    let mut first_err = None;
-    for e in entries {
-        match eligible_source(&e.evidence_id, evidence, policy) {
-            Ok(source) => eligible.push((e, source)),
-            Err(reason) => {
-                first_err.get_or_insert(reason);
-            }
-        };
-    }
-    if eligible.is_empty() {
-        return Err(first_err.unwrap_or(UnresolvedReason::MissingInput));
-    }
-    if eligible.len() > 1
-        && eligible
-            .iter()
-            .any(|(e, _)| e.lower != eligible[0].0.lower || e.upper != eligible[0].0.upper)
-    {
-        return Err(UnresolvedReason::ConflictingSources);
-    }
-    if eligible[0].0.method.is_none() {
-        return Err(UnresolvedReason::InsufficientMeasurementConditions);
-    }
-    Ok(eligible[0])
-}
-
-fn resolve_test_result<'a>(
-    entries: &'a [TestResultEvidence],
-    evidence: &'a [EvidenceSource],
-    policy: &FieldPolicy,
-) -> Result<(&'a TestResultEvidence, &'a EvidenceSource), UnresolvedReason> {
-    if entries.is_empty() {
-        return Err(UnresolvedReason::HumanReviewRequired);
-    }
-    let mut eligible = Vec::new();
-    let mut first_err = None;
-    for e in entries {
-        match eligible_source(&e.evidence_id, evidence, policy) {
-            Ok(source) => eligible.push((e, source)),
-            Err(reason) => {
-                first_err.get_or_insert(reason);
-            }
-        };
-    }
-    if eligible.is_empty() {
-        return Err(first_err.unwrap_or(UnresolvedReason::MissingInput));
-    }
-    if eligible.len() > 1
-        && eligible
-            .iter()
-            .any(|(e, _)| e.result != eligible[0].0.result)
-    {
-        return Err(UnresolvedReason::ConflictingSources);
-    }
-    if eligible[0].0.method.is_none() {
-        return Err(UnresolvedReason::InsufficientMeasurementConditions);
-    }
-    Ok(eligible[0])
 }
 
 fn unresolved_for(policy: &FieldPolicy, reason: UnresolvedReason) -> UnresolvedField {

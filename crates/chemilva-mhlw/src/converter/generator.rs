@@ -411,11 +411,8 @@ fn render_section2_hp_table(doc: Docx, val: &Value, lang: Language) -> Docx {
             if key == "HazardLabelling" {
                 d = render_hazard_labelling_tables(d, child, lang);
             } else {
-                {
-                    let mut m = serde_json::Map::new();
-                    m.insert(key.clone(), child.clone());
-                    d = render_value(d, &Value::Object(m), 0, lang);
-                }
+                let field = serde_json::Map::from_iter([(key.clone(), child.clone())]);
+                d = render_value(d, &Value::Object(field), 0, lang);
             }
         }
     }
@@ -433,64 +430,19 @@ fn render_hazard_labelling_tables(doc: Docx, val: &Value, lang: Language) -> Doc
         }
     }
 
-    let (col_code, col_desc) = match lang {
-        Language::Japanese => ("コード", "説明"),
-        Language::English => ("Code", "Description"),
-        Language::ChineseSimplified => ("代码", "说明"),
-        Language::ChineseTraditional => ("代碼", "說明"),
-    };
-
-    // H-code table
     if let Some(stmts) = val.get("HazardStatement").and_then(|v| v.as_array()) {
-        let h_label = translate_key("HazardStatement", lang);
-        d = add_label(d, &h_label, 0);
-        let w_code = 1200usize;
-        let w_desc = PAGE_WIDTH - w_code;
-        let header = TableRow::new(vec![
-            cell_bold(col_code, w_code),
-            cell_bold(col_desc, w_desc),
-        ]);
-        let rows: Vec<TableRow> = std::iter::once(header)
-            .chain(stmts.iter().map(|s| {
-                let code = s
-                    .get("HazardStatementCode")
-                    .map(value_to_text)
-                    .unwrap_or_default();
-                let desc = s.get("FullText").map(value_to_text).unwrap_or_default();
-                TableRow::new(vec![cell_text(&code, w_code), cell_text(&desc, w_desc)])
-            }))
-            .collect();
-        d = d.add_table(Table::new(rows));
+        d = add_label(d, &translate_key("HazardStatement", lang), 0);
+        d = d.add_table(statement_table(stmts, "HazardStatementCode", lang));
     }
 
     // P-code tables by category
     if let Some(ps) = val.get("PrecautionaryStatements") {
-        let p_label = translate_key("PrecautionaryStatements", lang);
-        d = add_label(d, &p_label, 0);
-        let w_code = 1200usize;
-        let w_desc = PAGE_WIDTH - w_code;
-        for cat in &["Prevention", "Response", "Storage", "Disposal"] {
-            if let Some(stmts) = ps.get(cat).and_then(|v| v.as_array()) {
-                if stmts.is_empty() {
-                    continue;
-                }
-                let cat_label = translate_key(cat, lang);
-                d = add_label(d, &cat_label, 1);
-                let header = TableRow::new(vec![
-                    cell_bold(col_code, w_code),
-                    cell_bold(col_desc, w_desc),
-                ]);
-                let rows: Vec<TableRow> = std::iter::once(header)
-                    .chain(stmts.iter().map(|s| {
-                        let code = s
-                            .get("PrecautionaryStatementCode")
-                            .map(value_to_text)
-                            .unwrap_or_default();
-                        let desc = s.get("FullText").map(value_to_text).unwrap_or_default();
-                        TableRow::new(vec![cell_text(&code, w_code), cell_text(&desc, w_desc)])
-                    }))
-                    .collect();
-                d = d.add_table(Table::new(rows));
+        d = add_label(d, &translate_key("PrecautionaryStatements", lang), 0);
+        for cat in ["Prevention", "Response", "Storage", "Disposal"] {
+            let stmts = ps.get(cat).and_then(|v| v.as_array());
+            if let Some(stmts) = stmts.filter(|s| !s.is_empty()) {
+                d = add_label(d, &translate_key(cat, lang), 1);
+                d = d.add_table(statement_table(stmts, "PrecautionaryStatementCode", lang));
             }
         }
     }
@@ -503,6 +455,30 @@ fn render_hazard_labelling_tables(doc: Docx, val: &Value, lang: Language) -> Doc
         }
     }
     d
+}
+
+/// Two columns: the statement code and its text.
+fn statement_table(statements: &[Value], code_key: &str, lang: Language) -> Table {
+    let (code, description) = match lang {
+        Language::Japanese => ("コード", "説明"),
+        Language::English => ("Code", "Description"),
+        Language::ChineseSimplified => ("代码", "说明"),
+        Language::ChineseTraditional => ("代碼", "說明"),
+    };
+    let w_code = 1200;
+    let w_desc = PAGE_WIDTH - w_code;
+    let header = TableRow::new(vec![
+        cell_bold(code, w_code),
+        cell_bold(description, w_desc),
+    ]);
+    let text = |s: &Value, key| s.get(key).map(value_to_text).unwrap_or_default();
+    let rows = statements.iter().map(|s| {
+        TableRow::new(vec![
+            cell_text(&text(s, code_key), w_code),
+            cell_text(&text(s, "FullText"), w_desc),
+        ])
+    });
+    Table::new(std::iter::once(header).chain(rows).collect())
 }
 
 // ---------------------------------------------------------------------------
@@ -578,30 +554,7 @@ fn render_composition_table(doc: Docx, val: &Value, lang: Language) -> Docx {
             .get("Concentration")
             .map(|c| {
                 if let Some(nr) = c.get("NumericRangeWithUnitAndQualifier") {
-                    let unit = nr.get("Unit").map(value_to_text).unwrap_or_default();
-                    let val = nr
-                        .get("ExactValue")
-                        .and_then(|v| v.get("Value"))
-                        .map(value_to_text)
-                        .or_else(|| {
-                            let lo = nr
-                                .get("LowerValue")
-                                .and_then(|v| v.get("Value"))
-                                .map(value_to_text)
-                                .unwrap_or_default();
-                            let hi = nr
-                                .get("UpperValue")
-                                .and_then(|v| v.get("Value"))
-                                .map(value_to_text)
-                                .unwrap_or_default();
-                            if lo.is_empty() && hi.is_empty() {
-                                None
-                            } else {
-                                Some(format!("{lo}–{hi}"))
-                            }
-                        })
-                        .unwrap_or_default();
-                    format!("{val} {unit}").trim().to_string()
+                    numeric_range_text(nr)
                 } else {
                     value_to_text(c)
                 }
@@ -637,11 +590,8 @@ fn render_section9_properties_table(doc: Docx, val: &Value, lang: Language) -> D
             if key == "BasePhysicalChemicalProperties" {
                 d = render_properties_table(d, child, lang);
             } else {
-                {
-                    let mut m = serde_json::Map::new();
-                    m.insert(key.clone(), child.clone());
-                    d = render_value(d, &Value::Object(m), 0, lang);
-                }
+                let field = serde_json::Map::from_iter([(key.clone(), child.clone())]);
+                d = render_value(d, &Value::Object(field), 0, lang);
             }
         }
     }
@@ -687,6 +637,27 @@ fn render_properties_table(doc: Docx, val: &Value, lang: Language) -> Docx {
     doc.add_table(Table::new(rows))
 }
 
+/// An exact value or a range, and its unit.
+fn numeric_range_text(range: &Value) -> String {
+    let value = |key: &str| {
+        range
+            .get(key)
+            .and_then(|v| v.get("Value"))
+            .map(value_to_text)
+    };
+    let number = value("ExactValue").unwrap_or_else(|| {
+        match (
+            value("LowerValue").unwrap_or_default(),
+            value("UpperValue").unwrap_or_default(),
+        ) {
+            (lo, hi) if lo.is_empty() && hi.is_empty() => String::new(),
+            (lo, hi) => format!("{lo}–{hi}"),
+        }
+    });
+    let unit = range.get("Unit").map(value_to_text).unwrap_or_default();
+    format!("{number} {unit}").trim().to_string()
+}
+
 /// Extract a readable text value from a physical property node.
 /// Handles NumericRangeWithUnitAndQualifier, AdditionalInfo, and plain strings.
 fn extract_property_text(val: &Value) -> String {
@@ -694,31 +665,7 @@ fn extract_property_text(val: &Value) -> String {
         Value::Object(map) => {
             // NumericRangeWithUnitAndQualifier
             if let Some(nr) = map.get("NumericRangeWithUnitAndQualifier") {
-                let unit = nr.get("Unit").map(value_to_text).unwrap_or_default();
-                let num = nr
-                    .get("ExactValue")
-                    .and_then(|v| v.get("Value"))
-                    .map(value_to_text)
-                    .or_else(|| {
-                        let lo = nr
-                            .get("LowerValue")
-                            .and_then(|v| v.get("Value"))
-                            .map(value_to_text)
-                            .unwrap_or_default();
-                        let hi = nr
-                            .get("UpperValue")
-                            .and_then(|v| v.get("Value"))
-                            .map(value_to_text)
-                            .unwrap_or_default();
-                        if lo.is_empty() && hi.is_empty() {
-                            None
-                        } else {
-                            Some(format!("{lo}–{hi}"))
-                        }
-                    })
-                    .unwrap_or_default();
-                let qual = nr.get("Qualifier").map(value_to_text).unwrap_or_default();
-                let text = format!("{qual} {num} {unit}").trim().to_string();
+                let text = numeric_range_text(nr);
                 if !text.is_empty() {
                     return text;
                 }
