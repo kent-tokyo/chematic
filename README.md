@@ -199,6 +199,17 @@ additive and opt-in, and each is scoped before it is built; see the
 `canonical_smiles()` is not a universal identity key. Use the fail-closed
 `canonical_smiles_stable_key()` only within its documented domain.
 
+## Chemilva: SDS, GHS and regulation
+
+[Chemilva](https://github.com/kent-tokyo/chemilva) checks SDS, GHS, chemical regulation and mixture information offline. It is developed in its own repository.
+
+```bash
+cargo add chemilva
+pip install chemilva
+```
+
+The `chematic-regulatory`, `-ghs` and `-sds` crates remain as facades over it ([migration](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)). Chemilva does not certify legal compliance.
+
 ## Find the right guide
 
 - [When to choose chematic](docs/reference/choosing-chematic.md)

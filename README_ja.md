@@ -174,6 +174,17 @@ LinuxとWindowsではRDKit 2026.09.3と同じ座標になりました（[記録]
 `canonical_smiles()`は汎用の同一性キーではありません。必要な場合は、文書化された範囲で
 安全側に停止する`canonical_smiles_stable_key()`を使用してください。
 
+## Chemilva：SDS・GHS・法規制
+
+[Chemilva](https://github.com/kent-tokyo/chemilva)（ケミルヴァ）は、SDS、GHS、化学物質の法規制、混合物の情報をオフラインで点検します。専用のリポジトリで開発しています。
+
+```bash
+cargo add chemilva
+pip install chemilva
+```
+
+`chematic-regulatory`、`-ghs`、`-sds` は Chemilva を再公開する互換クレートとして残ります（[移行ガイド](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。法令適合を保証するものではありません。
+
 ## ガイド
 
 - [選定ガイド](docs/reference/choosing-chematic.md)
