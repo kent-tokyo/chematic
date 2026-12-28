@@ -70,9 +70,15 @@ def workbook_change(snapshot: Path, importer: str, key: str):
                        check=True, cwd=ROOT)
 
         def rows(value):
-            # The source row number may move without the content changing.
-            return {json.dumps({k: v for k, v in r.items() if k not in ("source_row", "source_locator", "id")},
-                               ensure_ascii=False, sort_keys=True) for r in value[key]}
+            # The row numbers and the order of one substance's designations
+            # differ between downloads without the content changing.
+            def content(record):
+                kept = {k: v for k, v in record.items() if k not in ("source_row", "source_locator", "id")}
+                if "designations" in kept:
+                    kept["designations"] = sorted(kept["designations"], key=lambda d: json.dumps(d, sort_keys=True))
+                return json.dumps(kept, ensure_ascii=False, sort_keys=True)
+
+            return {content(record) for record in value[key]}
 
         old, new = load(snapshot), load(out)
         gone, added = sorted(rows(old) - rows(new)), sorted(rows(new) - rows(old))
