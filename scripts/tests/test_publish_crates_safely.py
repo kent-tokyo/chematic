@@ -181,5 +181,14 @@ class PackageChecks(unittest.TestCase):
                                        sleep=lambda _: self.fail("must not retry"))
 
 
+class ChemilvaPreflightTest(unittest.TestCase):
+    def test_shims_require_published_chemilva(self):
+        needed = publish.required_chemilva(["chematic-sds", "chematic-cli", "chematic-core"])
+        self.assertEqual(needed, {"chemilva-sds": "0.1.0", "chemilva-cli": "0.1.0"})
+        with self.assertRaises(publish.PublicationError):
+            publish.require_chemilva_published(["chematic-sds"], observe=lambda *_: ("missing", None))
+        publish.require_chemilva_published(["chematic-sds"], observe=lambda *_: ("present", "0" * 64))
+
+
 if __name__ == "__main__":
     unittest.main()

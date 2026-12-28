@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "qa-rules",
+  "coverage": {
+    "from": "2026-12-27",
+    "until": "2026-12-28"
+  },
+  "verified_through": "2026-12-27",
+  "sources": {
+    "qa": {
+      "publisher": "Synthetic test fixture; not chemical hazard information",
+      "title": "Synthetic QA only",
+      "url": "https://example.invalid/synthetic-fixture",
+      "download_url": "https://example.invalid/synthetic-fixture",
+      "terms_url": "https://example.invalid/synthetic-fixture",
+      "retrieved_on": "2026-12-27",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attribution": "Original synthetic test data by chematic; no publisher claims",
+      "transformation": "Synthetic parser/API test only; never a production catalog"
+    }
+  },
+  "rules": [
+    {
+      "id": "qa-rule",
+      "law": "jp_prtr",
+      "title": "Synthetic QA rule; no legal claim",
+      "target": {
+        "kind": "cas",
+        "cas": "9999999-99-5"
+      },
+      "forms": [
+        "parent"
+      ],
+      "threshold": {
+        "value": "0.3",
+        "inclusive": true
+      },
+      "basis": "mass_percent",
+      "conversion_basis": null,
+      "effective": {
+        "from": "2026-12-27",
+        "until": null
+      },
+      "required_facts": [
+        "business"
+      ],
+      "exemptions": [
+        "exempt"
+      ],
+      "manual_review": false,
+      "notes": "Original synthetic algorithm fixture",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "synthetic rule/fact only"
+        }
+      ]
+    }
+  ]
+}

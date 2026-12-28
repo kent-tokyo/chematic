@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from chematic import sds
 
-FIXTURE = Path(__file__).resolve().parents[2] / "chematic-sds/tests/fixtures/synthetic-sds.json"
+FIXTURE = Path(__file__).resolve().parents[2] / "chemilva-sds/tests/fixtures/synthetic-sds.json"
 
 def test_roundtrip_and_consistency_preserve_synthetic_original():
     text = FIXTURE.read_text(encoding="utf-8")

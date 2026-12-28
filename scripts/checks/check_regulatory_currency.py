@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "crates/chematic-regulatory/data"
+DATA = ROOT / "crates/chemilva-regulatory/data"
 MAX_AGE_DAYS, WARN_DAYS, FAIL_DAYS = 90, 30, 7
 ATTEMPTS = 3
 MAX_SHOWN = 40

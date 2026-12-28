@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "crates/chematic-regulatory/data/registry"
+DATA = ROOT / "crates/chemilva-regulatory/data/registry"
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 FILES = {"jp-ishl.json": "ishl-20260605.xlsx", "jp-cscl.json": "cscl-law.json",
          "jp-cscl-previous.json": "cscl-previous-law.json",

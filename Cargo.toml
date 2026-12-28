@@ -27,6 +27,15 @@ members = [
     "crates/chematic-regulatory",
     "crates/chematic-ghs",
     "crates/chematic-sds",
+    "crates/chemilva-core",
+    "crates/chemilva-regulatory",
+    "crates/chemilva-ghs",
+    "crates/chemilva-sds",
+    "crates/chemilva-mhlw",
+    "crates/chemilva",
+    "crates/chemilva-cli",
+    "crates/chemilva-pybind",
+    "crates/chemilva-py",
     "crates/chematic-names-cjk",
     "crates/chematic-names-en",
     "crates/chematic-mcp",
@@ -42,7 +51,7 @@ lto = true           # whole-program link-time optimization
 codegen-units = 1    # required for LTO; also enables more cross-crate inlining
 
 [workspace.package]
-version = "1.3.16"
+version = "1.3.17"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Kentaro Tanabe (kent-tokyo) <kent-tokyo@users.noreply.github.com>"]

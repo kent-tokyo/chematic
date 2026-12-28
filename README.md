@@ -58,9 +58,9 @@ The Python wheels install without a C/C++ compiler. In the browser, WebAssembly 
 
 From 1.3.5, web pages that only need SMILES, SMARTS, fingerprints, common descriptors and 2D SVG can use the smaller `@kent-tokyo/chematic-lite` package (about 0.75 MB gzipped instead of 4.8 MB, same results as the full package; [README](crates/chematic-wasm-lite/README.md)).
 
-### v1.3.16 release boundary
+### v1.3.17 release boundary
 
-The current release is **v1.3.16**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.16) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+The current release is **v1.3.17**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.17) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
 
 ## Molecular search and analysis
 
@@ -142,7 +142,7 @@ unsupported options fail explicitly rather than silently approximating RDKit.
 
 ## NMR shift estimates
 
-Version 1.3.16 includes the `chematic-additive-nmrexp-3` model. The model
+Versions from 1.3.16 include the `chematic-additive-nmrexp-3` model. The model
 in 1.3.15 is less accurate (mean error 4.0 ppm for 13C, 0.30 ppm for 1H).
 
 `predict_nmr_shifts` (Rust, Python, WASM) estimates 1H and 13C shifts offline

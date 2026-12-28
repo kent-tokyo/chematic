@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "crates/chematic-regulatory/data"
+DATA = ROOT / "crates/chemilva-regulatory/data"
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 

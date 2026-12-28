@@ -1,0 +1,82 @@
+{
+  "id": "qa-mixture",
+  "composition_complete": true,
+  "components": [
+    {
+      "id": "a",
+      "name": "Synthetic QA material",
+      "cas": "9999999-99-5",
+      "form": "parent",
+      "concentration": {
+        "min": "0.3",
+        "max": "0.3"
+      },
+      "basis": "mass_percent",
+      "memberships": [],
+      "relationships": [],
+      "conversions": [],
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "synthetic rule/fact only"
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "name": "QA remainder",
+      "cas": "71-43-2",
+      "form": "parent",
+      "concentration": {
+        "min": "99.7",
+        "max": "99.7"
+      },
+      "basis": "mass_percent",
+      "memberships": [],
+      "relationships": [],
+      "conversions": [],
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "synthetic rule/fact only"
+        }
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "key": "business",
+      "state": "yes",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "synthetic rule/fact only"
+        }
+      ]
+    },
+    {
+      "key": "exempt",
+      "state": "no",
+      "references": [
+        {
+          "source_id": "qa",
+          "locator": "synthetic rule/fact only"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "qa": {
+      "publisher": "Synthetic test fixture; not chemical hazard information",
+      "title": "Synthetic QA only",
+      "url": "https://example.invalid/synthetic-fixture",
+      "download_url": "https://example.invalid/synthetic-fixture",
+      "terms_url": "https://example.invalid/synthetic-fixture",
+      "retrieved_on": "2026-12-27",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "attribution": "Original synthetic test data by chematic; no publisher claims",
+      "transformation": "Synthetic parser/API test only; never a production catalog"
+    }
+  },
+  "as_of": "2026-12-27"
+}
