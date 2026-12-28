@@ -307,8 +307,10 @@ pub enum Commands {
         /// Output format
         #[arg(long, value_enum)]
         to: CliRenderFormat,
-        #[arg(long, value_enum, default_value = "ja")]
-        lang: CliLanguage,
+        /// Output language. Default: ja, except that DOCX follows the input's
+        /// language.
+        #[arg(long, value_enum)]
+        lang: Option<CliLanguage>,
         /// Word template (.docx) — only used with `--to docx`
         #[arg(long)]
         template: Option<PathBuf>,
@@ -667,11 +669,12 @@ async fn exec_render(
     output: Option<PathBuf>,
     output_dir: Option<PathBuf>,
     to: CliRenderFormat,
-    lang: CliLanguage,
+    lang: Option<CliLanguage>,
     template: Option<PathBuf>,
 ) -> anyhow::Result<()> {
     let log: LogFn = tasks::stdout_log();
-    let lang = Language::from(lang);
+    let requested = lang.map(Language::from);
+    let lang = requested.unwrap_or_default();
     let format = RenderFormat::from(to);
     match (input, input_dir) {
         (Some(input), None) => {
@@ -680,7 +683,7 @@ async fn exec_render(
                 RenderParams {
                     input,
                     output,
-                    lang,
+                    lang: requested,
                     format,
                     template,
                 },
@@ -692,7 +695,9 @@ async fn exec_render(
             let out_dir = output_dir.ok_or_else(|| anyhow::anyhow!("--output-dir required"))?;
             std::fs::create_dir_all(&out_dir)?;
             match format {
-                RenderFormat::Docx => batch_to_docx(&dir, &out_dir, lang, template.as_deref())?,
+                RenderFormat::Docx => {
+                    batch_to_docx(&dir, &out_dir, requested, template.as_deref())?
+                }
                 RenderFormat::Html => batch_to_html(&dir, &out_dir, lang)?,
                 RenderFormat::Pdf => batch_to_pdf(&dir, &out_dir, lang)?,
                 RenderFormat::Markdown | RenderFormat::Text | RenderFormat::Xlsx => {
@@ -801,7 +806,7 @@ async fn batch_to_json(
 fn batch_to_docx(
     input_dir: &Path,
     output_dir: &Path,
-    lang: Language,
+    lang: Option<Language>,
     template: Option<&Path>,
 ) -> anyhow::Result<()> {
     use chemilva_mhlw::{ConvertConfig, convert_from_json, convert_from_template};
@@ -828,12 +833,8 @@ fn batch_to_docx(
         let result = check_json_file_size(path)
             .and_then(|_| std::fs::read_to_string(path).map_err(anyhow::Error::from))
             .and_then(|raw| {
-                // Auto-detect lang per file when the default (Japanese) was not explicitly set.
-                let effective_lang = if lang == Language::default() {
-                    chemilva_mhlw::detect_language(&raw)
-                } else {
-                    lang
-                };
+                // Auto-detect the language of each file when none was requested.
+                let effective_lang = lang.unwrap_or_else(|| chemilva_mhlw::detect_language(&raw));
                 let file_config = ConvertConfig {
                     source_language: None,
                     output_language: effective_lang,

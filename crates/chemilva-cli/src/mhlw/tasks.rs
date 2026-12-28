@@ -209,7 +209,8 @@ pub struct ToJsonParams {
 pub struct ToDocxParams {
     pub input: PathBuf,
     pub output: PathBuf,
-    pub lang: Language,
+    /// `None` follows the language of the input.
+    pub lang: Option<Language>,
     pub template: Option<PathBuf>,
 }
 
@@ -254,7 +255,8 @@ impl RenderFormat {
 pub struct RenderParams {
     pub input: PathBuf,
     pub output: PathBuf,
-    pub lang: Language,
+    /// `None` is Japanese, except that DOCX follows the language of the input.
+    pub lang: Option<Language>,
     pub format: RenderFormat,
     /// Only meaningful when `format == RenderFormat::Docx`.
     pub template: Option<PathBuf>,
@@ -497,9 +499,7 @@ pub async fn run_to_docx(params: ToDocxParams, log: LogFn) -> anyhow::Result<()>
             .with_context(|| format!("reading {}", input.display()))?;
         let sds: SdsRoot = serde_json::from_str(&json)?;
 
-        // If the caller left the language at the default (Japanese), auto-detect
-        // from the JSON content so that Chinese/English SDS get correct headings.
-        let lang = if explicit_lang == Language::default() {
+        let lang = explicit_lang.unwrap_or_else(|| {
             let detected = detect_language(&json);
             if detected != Language::default() {
                 tracing::info!(
@@ -508,9 +508,7 @@ pub async fn run_to_docx(params: ToDocxParams, log: LogFn) -> anyhow::Result<()>
                 );
             }
             detected
-        } else {
-            explicit_lang
-        };
+        });
 
         let config = ConvertConfig {
             source_language: None,
@@ -620,7 +618,7 @@ pub async fn run_render(params: RenderParams, log: LogFn) -> anyhow::Result<()> 
                 ToHtmlParams {
                     input: params.input,
                     output: params.output,
-                    lang: params.lang,
+                    lang: params.lang.unwrap_or_default(),
                 },
                 log,
             )
@@ -631,7 +629,7 @@ pub async fn run_render(params: RenderParams, log: LogFn) -> anyhow::Result<()> 
                 ToPdfParams {
                     input: params.input,
                     output: params.output,
-                    lang: params.lang,
+                    lang: params.lang.unwrap_or_default(),
                 },
                 log,
             )
@@ -640,7 +638,8 @@ pub async fn run_render(params: RenderParams, log: LogFn) -> anyhow::Result<()> 
         format @ (RenderFormat::Markdown | RenderFormat::Text | RenderFormat::Xlsx) => {
             let output = params.output.clone();
             tokio::task::spawn_blocking(move || {
-                export_file(&params.input, &params.output, params.lang, format)
+                let lang = params.lang.unwrap_or_default();
+                export_file(&params.input, &params.output, lang, format)
             })
             .await
             .unwrap_or_else(|e| Err(anyhow::anyhow!("task panicked: {e}")))?;

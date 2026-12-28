@@ -170,3 +170,29 @@ fn render_directory_to_markdown() {
     assert!(output.status.success());
     assert!(out.join("a.md").is_file());
 }
+
+/// `--lang ja` must not be replaced by the detected language of the input.
+#[test]
+fn render_to_docx_keeps_a_requested_language() {
+    let input = out_file(".json");
+    std::fs::write(
+        &input,
+        r#"{"Identification":{"TradeProductIdentity":{"TradeNameEN":"Test solvent, for laboratory use only"}}}"#,
+    )
+    .unwrap();
+    for (lang, title) in [
+        (Some("ja"), "安全データシート"),
+        (None, "Safety Data Sheet"),
+    ] {
+        let out = out_file(".docx");
+        let mut args = vec!["render", "--input", input.to_str().unwrap()];
+        args.extend(["--to", "docx", "--output", out.to_str().unwrap()]);
+        args.extend(lang.iter().flat_map(|l| ["--lang", l]));
+        assert!(run(&args).status.success());
+        let text = run(&["extract-text", "--input", out.to_str().unwrap()]);
+        assert!(
+            String::from_utf8_lossy(&text.stdout).starts_with(title),
+            "{lang:?}"
+        );
+    }
+}
