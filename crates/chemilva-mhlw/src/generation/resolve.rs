@@ -227,6 +227,13 @@ fn eligible_source<'a>(
     Ok(source)
 }
 
+/// Whether two units are the same one, however degrees Celsius are spelled.
+/// Values are never converted, so different units are a conflict.
+fn same_unit(a: &str, b: &str) -> bool {
+    let spelled = |u: &str| u.trim().replace('℃', "°C").replace("degC", "°C");
+    spelled(a) == spelled(b)
+}
+
 /// What the three evidence shapes have in common.
 trait Evidence {
     fn evidence_id(&self) -> &str;
@@ -243,7 +250,7 @@ impl Evidence for MeasuredValueEvidence {
         self.method.as_deref()
     }
     fn agrees_with(&self, other: &Self) -> bool {
-        self.value == other.value
+        self.value == other.value && same_unit(&self.unit, &other.unit)
     }
 }
 
@@ -255,7 +262,7 @@ impl Evidence for ExplosiveLimitsEvidence {
         self.method.as_deref()
     }
     fn agrees_with(&self, other: &Self) -> bool {
-        self.lower == other.lower && self.upper == other.upper
+        self.lower == other.lower && self.upper == other.upper && same_unit(&self.unit, &other.unit)
     }
 }
 
@@ -607,6 +614,26 @@ mod tests {
     }
 
     // --- flash point ---
+
+    #[test]
+    fn equal_numbers_in_different_units_conflict() {
+        let mut input = base_product();
+        input.evidence.push(evidence(
+            "ev1",
+            EvidenceLevel::ProductTestReport,
+            EvidenceApplicability::FinishedProduct,
+        ));
+        for unit in ["°C", "℃", "°F"] {
+            let method = Some("Closed Cup");
+            let entry = measured(61.0, unit, "ev1", method, None);
+            input.measured_properties.flash_point.push(entry);
+        }
+        let entries = &input.measured_properties.flash_point;
+        let resolve =
+            |n: usize| resolve_evidence(&entries[..n], &input.evidence, policy(FLASH_POINT_PATH));
+        assert!(resolve(2).is_ok());
+        assert_eq!(resolve(3).err(), Some(UnresolvedReason::ConflictingSources));
+    }
 
     #[test]
     fn flash_point_with_eligible_product_test_evidence_becomes_confirmed() {
