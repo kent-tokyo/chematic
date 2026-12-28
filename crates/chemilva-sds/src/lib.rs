@@ -2,10 +2,12 @@
 //! generate safety advice, assess legal sufficiency or certify an SDS.
 #![forbid(unsafe_code)]
 mod concentration;
+mod detailed;
 mod mixture;
 mod model;
 mod validate;
 pub use chemilva_core::Error;
+pub use detailed::{Area, Check, DetailedReport, Finding, Level, Outcome};
 pub use model::*;
 use serde::{Deserialize, Serialize};
 

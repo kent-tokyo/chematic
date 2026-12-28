@@ -37,3 +37,15 @@ def loads(text: str) -> dict[str, Any]:
 def dumps(document: dict[str, Any]) -> str:
     """Write the interchange format without inventing or filling safety advice."""
     return _ext._sds_roundtrip_json(_text(document))
+
+
+def validate_detailed(document: str | dict[str, Any]) -> dict[str, Any]:
+    """Per-area outcomes (passed, needs_review, failed, not_evaluated) with reasons.
+
+    ``passed`` covers only the consistency checks on this document; nothing is
+    verified against an outside source.
+    """
+    return json.loads(_ext._sds_validate_detailed_json(_text(document)))
+
+
+__all__.append("validate_detailed")
