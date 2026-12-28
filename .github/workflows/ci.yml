@@ -126,6 +126,7 @@ jobs:
           python3 -m unittest scripts.tests.test_regulatory_sources
           python3 -m unittest scripts.tests.test_ghs_nite_import
           python3 scripts/checks/check_prtr_mixture_data.py
+          python3 scripts/checks/check_wheel_licenses.py
           python3 -m unittest scripts.tests.test_prtr_mixture_data
           python3 -m unittest scripts.tests.test_international_imports
           python3 -m unittest scripts.tests.test_sdf_data_item_framing
