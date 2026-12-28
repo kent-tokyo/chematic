@@ -173,21 +173,27 @@ fn apply_substitutions(xml: &str, values: &HashMap<String, String>) -> String {
     while let Some(start) = rest.find("{{") {
         out.push_str(&rest[..start]);
         rest = &rest[start + 2..];
-        if let Some(end) = rest.find("}}") {
-            let key = &rest[..end];
-            if let Some(value) = values.get(key) {
-                out.push_str(&escape_xml(value));
-            } else {
-                warn!(
-                    key,
-                    "DOCX template placeholder not found in SDS data — leaving blank"
-                );
-                // Leave blank rather than emitting a raw "{{key}}" that confuses end-users.
-            }
-            rest = &rest[end + 2..];
-        } else {
+        // A `{{` whose text runs into a tag or another `{{` is not a placeholder.
+        let key = rest
+            .find("}}")
+            .map(|end| &rest[..end])
+            .filter(|key| !key.contains('<') && !key.contains("{{"));
+        let Some(key) = key else {
             out.push_str("{{");
+            continue;
+        };
+        if let Some(value) = values.get(key) {
+            out.push_str(
+                &escape_xml(value).replace('\n', r#"</w:t><w:br/><w:t xml:space="preserve">"#),
+            );
+        } else {
+            warn!(
+                key,
+                "DOCX template placeholder not found in SDS data — leaving blank"
+            );
+            // Leave blank rather than emitting a raw "{{key}}" that confuses end-users.
         }
+        rest = &rest[key.len() + 2..];
     }
     out.push_str(rest);
     out
@@ -196,59 +202,31 @@ fn apply_substitutions(xml: &str, values: &HashMap<String, String>) -> String {
 /// Remove XML run-boundary tags that appear *inside* a `{{...}}` placeholder.
 ///
 /// Word sometimes splits a typed word across multiple `<w:r>` runs (especially
-/// after spell-check or autocorrect). This state-machine pass merges such splits
-/// so that `{{Trade</w:t></w:r><w:r><w:t>NameJP}}` becomes `{{TradeNameJP}}`.
-///
-/// Uses slice-based output to correctly handle multi-byte UTF-8 characters
-/// (e.g. Japanese text in fixed parts of the template).
+/// after spell-check or autocorrect). This pass merges such splits so that
+/// `{{Trade</w:t></w:r><w:r><w:t>NameJP}}` becomes `{{TradeNameJP}}`. A
+/// placeholder cannot reach into another paragraph, so a `{{` that is never
+/// closed leaves the document as it is.
 fn normalize_split_runs(xml: &str) -> String {
     let mut out = String::with_capacity(xml.len());
-    let bytes = xml.as_bytes();
-    let n = bytes.len();
-    let mut i = 0;
-    let mut copy_start = 0;
-
-    while i < n {
-        if i + 1 < n && bytes[i] == b'{' && bytes[i + 1] == b'{' {
-            // Flush verbatim bytes before this placeholder
-            out.push_str(&xml[copy_start..i]);
-            out.push_str("{{");
-            i += 2;
-            copy_start = i;
-
-            loop {
-                if i >= n {
-                    break;
-                }
-                if i + 1 < n && bytes[i] == b'}' && bytes[i + 1] == b'}' {
-                    // Flush placeholder text and close
-                    out.push_str(&xml[copy_start..i]);
-                    out.push_str("}}");
-                    i += 2;
-                    copy_start = i;
-                    break;
-                }
-                if bytes[i] == b'<' {
-                    // Flush placeholder text before this tag, then skip the tag
-                    out.push_str(&xml[copy_start..i]);
-                    while i < n && bytes[i] != b'>' {
-                        i += 1;
-                    }
-                    if i < n {
-                        i += 1; // consume '>'
-                    }
-                    copy_start = i;
-                } else {
-                    i += 1;
-                }
-            }
-        } else {
-            i += 1;
-        }
+    let mut rest = xml;
+    while let Some(start) = rest.find("{{") {
+        out.push_str(&rest[..start + 2]);
+        rest = &rest[start + 2..];
+        let inner = rest
+            .find("}}")
+            .map(|end| &rest[..end])
+            .filter(|inner| !inner.contains("</w:p>") && !inner.contains("{{"));
+        let Some(inner) = inner else { continue };
+        let mut in_tag = false;
+        out.extend(inner.chars().filter(|&c| {
+            let was_in_tag = in_tag;
+            in_tag = c == '<' || (in_tag && c != '>');
+            !was_in_tag && !in_tag
+        }));
+        out.push_str("}}");
+        rest = &rest[inner.len() + 2..];
     }
-
-    // Flush remaining bytes
-    out.push_str(&xml[copy_start..]);
+    out.push_str(rest);
     out
 }
 
@@ -312,6 +290,25 @@ mod tests {
         assert_eq!(
             apply_substitutions(xml, &values),
             "<w:t>A &amp; B &lt;Ltd&gt;</w:t>"
+        );
+    }
+
+    #[test]
+    fn unclosed_braces_do_not_swallow_the_document() {
+        let xml = "<w:p><w:t>{{ x</w:t></w:p><w:p><w:t>{{Name}}</w:t></w:p>";
+        let values = HashMap::from([("Name".to_string(), "ACME".to_string())]);
+        assert_eq!(
+            apply_substitutions(xml, &values),
+            "<w:p><w:t>{{ x</w:t></w:p><w:p><w:t>ACME</w:t></w:p>"
+        );
+    }
+
+    #[test]
+    fn line_breaks_in_a_value_are_kept() {
+        let values = HashMap::from([("Name".to_string(), "a\nb".to_string())]);
+        assert_eq!(
+            apply_substitutions("<w:t>{{Name}}</w:t>", &values),
+            r#"<w:t>a</w:t><w:br/><w:t xml:space="preserve">b</w:t>"#
         );
     }
 
