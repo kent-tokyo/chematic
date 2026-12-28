@@ -13,18 +13,28 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "crates/chematic-regulatory/data"
 MAX_AGE_DAYS, WARN_DAYS, FAIL_DAYS = 90, 30, 7
+ATTEMPTS = 3
 
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "chematic-source-check"})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return response.read()
+    for attempt in range(ATTEMPTS):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return response.read()
+        except OSError as error:  # includes timeouts and HTTP errors
+            if attempt == ATTEMPTS - 1:
+                raise
+            print(f"{url}: {error}; trying again", flush=True)
+            time.sleep(30 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def load(path: Path) -> dict:
