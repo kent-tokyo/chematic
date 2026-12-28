@@ -128,6 +128,7 @@ def main() -> None:
         ]),
         (ROOT / "crates" / "chematic-mcp" / "README.md", [
             re.compile(r'chematic-mcp = \{ version = "' + re.escape(old) + r'"'),
+            re.compile(r"cargo install chematic-mcp --version " + re.escape(old) + r"\b"),
         ]),
         (ROOT / "crates" / "chematic-inchi" / "README.md", [
             re.compile(r'chematic-inchi\s*=\s*\{\s*version\s*=\s*"' + re.escape(old) + r'"'),
