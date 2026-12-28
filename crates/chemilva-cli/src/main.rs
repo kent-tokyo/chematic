@@ -26,6 +26,12 @@ enum Command {
     },
     /// Look up published GHS classification and label evidence offline.
     Ghs(ghs::Options),
+    /// Look up and search HS and Japanese statistical codes (not a classification).
+    #[cfg(feature = "hs")]
+    Hs {
+        #[command(subcommand)]
+        command: chemilva_cli::hs::Command,
+    },
     /// Screen Japan's chemical regulatory list offline (not a compliance decision).
     Regulatory(regulatory::Options),
     /// Generate, convert, validate and render MHLW-format SDS documents (from sdsforge).
@@ -51,6 +57,8 @@ fn main() {
             Err(e) => Err(e),
         },
         Command::Ghs(o) => ghs::run(o),
+        #[cfg(feature = "hs")]
+        Command::Hs { command } => chemilva_cli::hs::run(command),
         Command::Regulatory(o) => regulatory::run(o),
         // `sdsforge` exit codes: 1 for failures, not this binary's 2.
         #[cfg(feature = "mhlw")]

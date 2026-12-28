@@ -28,6 +28,8 @@
 pub use chemilva_core as core;
 #[cfg(feature = "ghs")]
 pub use chemilva_ghs as ghs;
+#[cfg(feature = "hs")]
+pub use chemilva_hs as hs;
 #[cfg(feature = "regulatory")]
 pub use chemilva_regulatory as regulatory;
 #[cfg(feature = "sds")]

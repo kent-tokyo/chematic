@@ -31,6 +31,7 @@ members = [
     "crates/chemilva-regulatory",
     "crates/chemilva-ghs",
     "crates/chemilva-sds",
+    "crates/chemilva-hs",
     "crates/chemilva-mhlw",
     "crates/chemilva",
     "crates/chemilva-cli",

@@ -22,6 +22,9 @@ name = "chemilva"
 path = "src/main.rs"
 
 [features]
+default = ["hs"]
+# `chemilva hs`: HS code tables. `chematic` turns this off.
+hs = ["dep:chemilva-hs"]
 # `chemilva mhlw` (ported from sdsforge). Off by default: it adds network,
 # LLM and document-parsing dependencies.
 mhlw = [
@@ -46,6 +49,7 @@ tempfile = { version = "3", optional = true }
 chemilva-regulatory = { path = "../chemilva-regulatory", version = "0.1.0" }
 chemilva-ghs = { path = "../chemilva-ghs", version = "0.1.0" }
 chemilva-sds = { path = "../chemilva-sds", version = "0.1.0" }
+chemilva-hs = { path = "../chemilva-hs", version = "0.1.0", optional = true }
 clap = { version = "4.5", features = ["derive"] }
 serde_json = "1.0"
 

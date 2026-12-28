@@ -20,6 +20,16 @@ the code license. Transformation details and source hash are in the
 [crate README](crates/chematic-regulatory/README.md) and each lookup result.
 CAS RN is a registered trademark of the American Chemical Society.
 
+## Japan Customs tariff tables
+
+`crates/chemilva-hs/data/` holds code and description columns extracted from
+the Japan Customs import tariff (2026-12-03, Japanese and English) and export
+statistical schedule (2026-01-01), chapters 28, 29 and 38, retrieved
+2026-12-28 and reformatted by chematic. Reused under the Public Data License 1.0:
+https://www.customs.go.jp/kyotsu/rules.htm . 出典：税関ホームページ
+(https://www.customs.go.jp/) を加工して作成. Not created or endorsed by Japan
+Customs. Page URLs and SHA-256 hashes are in each file.
+
 ## MHLW and e-Gov regulatory sources
 
 `crates/chemilva-regulatory/data/registry/` archives the MHLW ISHL workbook

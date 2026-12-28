@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chemilva-hs`: HS chapters 28, 29 and 38 with Japan's import and export
+  statistical codes, lookup and Japanese/English search, `chemilva hs`,
+  `chemilva.hs` and the facade's `hs` feature. It does not classify goods.
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
   independent `chemilva-*` crates, a `chemilva` command and Python package, and
   per-area SDS diagnostics. See [docs/chemilva](docs/chemilva/README.md).

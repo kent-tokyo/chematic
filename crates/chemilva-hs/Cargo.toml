@@ -1,0 +1,20 @@
+[package]
+name = "chemilva-hs"
+# Chemilva is versioned independently of the chematic workspace.
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Offline HS code tables for chemicals (Japan, HS 2022), with sources; not a classification decision"
+readme = "README.md"
+keywords = ["chemistry", "hs-code", "customs", "tariff"]
+categories = ["science"]
+include = ["src/**", "data/*.json", "README.md"]
+
+[dependencies]
+chemilva-core = { path = "../chemilva-core", version = "0.1.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
