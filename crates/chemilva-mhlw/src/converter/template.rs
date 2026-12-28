@@ -108,7 +108,7 @@ fn fill_docx_bytes(template: &[u8], values: &HashMap<String, String>) -> Result<
 
     // Collect all entry names first.
     let names: Vec<String> = (0..archive.len())
-        .map(|i| archive.by_index(i).map(|e| e.name().to_string()))
+        .map(|i| archive.by_index(i).and_then(|e| Ok(e.name()?.to_string())))
         .collect::<Result<_, _>>()
         .map_err(|e| SdsError::Extract(format!("ZIP index failed: {e}")))?;
 
