@@ -569,6 +569,14 @@ fn run_batch(command: Command) -> Result<(), String> {
     }
 }
 
+/// Commands that moved to `chemilva` say so on stderr; stdout is unchanged.
+fn warn_moved(command: &str) {
+    eprintln!(
+        "warning: `chematic {command}` moved to `chemilva {command}` (cargo install chemilva-cli) \
+         and will be removed in a future release"
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -610,12 +618,4 @@ mod tests {
             );
         }
     }
-}
-
-/// Commands that moved to `chemilva` say so on stderr; stdout is unchanged.
-fn warn_moved(command: &str) {
-    eprintln!(
-        "warning: `chematic {command}` moved to `chemilva {command}` (cargo install chemilva-cli) \
-         and will be removed in a future release"
-    );
 }
