@@ -897,6 +897,7 @@ dependencies = [
  "clap",
  "futures",
  "reqwest",
+ "serde",
  "serde_json",
  "serde_norway",
  "tempfile",

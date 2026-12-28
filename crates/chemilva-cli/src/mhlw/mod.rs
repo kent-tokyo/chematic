@@ -2,6 +2,8 @@
 //! `sdsforge` (commit 8c4d441). Network access happens only for `to-json`,
 //! `assist`, URL inputs and `generate --enrich`.
 
+mod eval;
+mod evidence;
 mod tasks;
 
 use std::path::{Path, PathBuf};
@@ -151,6 +153,48 @@ pub enum CliGenerationProfile {
     MhlwV1,
 }
 
+#[derive(clap::Args, Debug)]
+pub struct EvalCorpusArgs {
+    /// Directory containing SDS files (PDF/DOCX/XLSX/HTML/TXT)
+    #[arg(long)]
+    input_dir: PathBuf,
+    /// Output directory for all reports and generated JSON
+    #[arg(long)]
+    output_dir: PathBuf,
+    /// Number of parallel workers
+    #[arg(long, default_value = "8")]
+    jobs: usize,
+    /// Exit 1 if any HIGH or CRIT finding exists across the corpus
+    #[arg(long)]
+    strict_mhlw: bool,
+    /// Run validation-driven correction pass (extra LLM call)
+    #[arg(long)]
+    correct: bool,
+    /// Enrich CAS numbers via PubChem
+    #[arg(long)]
+    enrich: bool,
+    #[arg(long)]
+    lang: Option<CliLanguage>,
+    #[arg(long)]
+    country: Option<CliCountry>,
+    #[arg(long, default_value = "anthropic")]
+    provider: CliProvider,
+    #[arg(long)]
+    api_key: Option<String>,
+    #[arg(long)]
+    model: Option<String>,
+    #[arg(long, default_value = "medium")]
+    quality: CliQuality,
+    #[arg(long)]
+    base_url: Option<String>,
+    /// Evaluate only the first N files
+    #[arg(long)]
+    max_files: Option<usize>,
+    /// Path to quality_check.py (default: tools/quality_check.py, else the bundled copy)
+    #[arg(long)]
+    qc_script: Option<PathBuf>,
+}
+
 #[derive(Subcommand, Debug)]
 pub enum Commands {
     /// Generate an SDS draft (official JSON + generation report + review report) from a product formulation
@@ -289,6 +333,9 @@ pub enum Commands {
         #[arg(short, long)]
         input: String,
     },
+
+    /// Convert a folder of SDS files and score the results (needs `python3`)
+    EvalCorpus(EvalCorpusArgs),
 }
 
 /// Silence pdf-extract's caught panics and initialise logging.
@@ -356,6 +403,8 @@ async fn execute(command: Commands) -> anyhow::Result<()> {
                 std::process::exit(1);
             }
         }
+
+        Commands::EvalCorpus(args) => exec_eval_corpus(args).await?,
 
         Commands::Assist {
             source,
@@ -900,4 +949,35 @@ fn batch_to_pdf(input_dir: &Path, output_dir: &Path, lang: Language) -> anyhow::
     }
     eprintln!("Done: {ok} ok, {failed} failed");
     Ok(())
+}
+
+async fn exec_eval_corpus(args: EvalCorpusArgs) -> anyhow::Result<()> {
+    let provider = Provider::from(args.provider);
+    let quality = Quality::from(args.quality);
+    let api_key = resolve_api_key(args.api_key, provider)?;
+    let model = args
+        .model
+        .unwrap_or_else(|| provider.default_model(quality).to_string());
+    std::fs::create_dir_all(&args.output_dir)?;
+    eval::run_eval_corpus(
+        eval::EvalCorpusParams {
+            input_dir: args.input_dir,
+            output_dir: args.output_dir,
+            provider,
+            api_key,
+            model,
+            quality,
+            lang: args.lang.map(Language::from),
+            country: args.country.map(SourceCountry::from),
+            base_url: args.base_url,
+            jobs: args.jobs,
+            correct: args.correct,
+            enrich: args.enrich,
+            strict_mhlw: args.strict_mhlw,
+            max_files: args.max_files,
+            qc_script: args.qc_script,
+        },
+        tasks::stdout_log(),
+    )
+    .await
 }
