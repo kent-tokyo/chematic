@@ -3,7 +3,10 @@ use crate::error::SdsError;
 use crate::language::Language;
 use crate::schema::SdsRoot;
 
-use super::generator::{lang_index, section_name, DOCUMENT_TITLE, SECTION_KEYS};
+use super::generator::{
+    lang_index, numeric_range_text, section_name, translate_key, DOCUMENT_TITLE, SECTION_KEYS,
+    TRANSPARENT_KEYS,
+};
 
 /// Renamed to [`render_html`]; kept as a thin compat wrapper during the deprecation window.
 #[deprecated(
@@ -116,7 +119,7 @@ pub fn render_html(sds: &SdsRoot, lang: Language) -> Result<String, SdsError> {
             html_escape(section_label)
         ));
         if let Some(val) = obj.get(*key) {
-            html.push_str(&render_value_html(val));
+            html.push_str(&render_value_html(val, lang));
         } else {
             html.push_str("<p><em>(not extracted)</em></p>\n");
         }
@@ -142,7 +145,7 @@ fn html_escape(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn render_value_html(val: &serde_json::Value) -> String {
+fn render_value_html(val: &serde_json::Value, lang: Language) -> String {
     match val {
         serde_json::Value::Null => String::new(),
         serde_json::Value::Bool(b) => format!("<span>{b}</span>\n"),
@@ -154,9 +157,13 @@ fn render_value_html(val: &serde_json::Value) -> String {
             if arr.is_empty() {
                 return String::new();
             }
-            // If array contains objects, render as a multi-column table
             if arr.iter().all(|v| v.is_object()) {
-                return render_table_html(arr);
+                // Columns only for flat items: nested ones would be squeezed
+                // to a few characters each, so they are drawn one by one.
+                if arr.iter().all(is_flat) {
+                    return render_table_html(arr, lang);
+                }
+                return arr.iter().map(|v| render_value_html(v, lang)).collect();
             }
             // Scalar array → unordered list
             let mut out = String::from("<ul>\n");
@@ -170,40 +177,75 @@ fn render_value_html(val: &serde_json::Value) -> String {
             out
         }
 
-        serde_json::Value::Object(obj) => {
-            if obj.is_empty() {
-                return String::new();
-            }
-            // All object depths rendered as a 2-column key/value table.
-            // This ensures harumi compatibility (no <dl>/<dt>/<dd>).
-            let mut out = String::from("<table>\n<tbody>\n");
-            for (k, v) in obj {
-                if v.is_null() {
-                    continue;
-                }
-                if let serde_json::Value::String(s) = v {
-                    if s.is_empty() {
-                        continue;
-                    }
-                }
-                let child_html = render_value_html(v);
-                if child_html.trim().is_empty() {
-                    continue;
-                }
-                out.push_str(&format!(
-                    "<tr><th class=\"kv-key\">{}</th><td>{}</td></tr>\n",
-                    html_escape(k),
-                    child_html.trim()
-                ));
-            }
-            out.push_str("</tbody></table>\n");
-            out
-        }
+        serde_json::Value::Object(obj) => render_object_html(obj, lang),
     }
 }
 
+/// Keys that wrap a value and say nothing about it, as in the DOCX output.
+fn is_wrapper(key: &str) -> bool {
+    key == "FullText" || key == "AdditionalInfo" || TRANSPARENT_KEYS.contains(&key)
+}
+
+/// A number or a range, as one text.
+fn range_html(obj: &serde_json::Map<String, serde_json::Value>, lang: Language) -> String {
+    let range = serde_json::Value::Object(obj.clone());
+    let mut out = format!(
+        "<span>{}</span>\n",
+        html_escape(&numeric_range_text(&range))
+    );
+    if let Some(info) = obj.get("AdditionalInfo") {
+        out.push_str(&render_value_html(info, lang));
+    }
+    out
+}
+
+/// A 2-column key/value table; harumi has no `<dl>`. An object that only wraps
+/// its value is drawn as that value.
+fn render_object_html(obj: &serde_json::Map<String, serde_json::Value>, lang: Language) -> String {
+    if ["ExactValue", "LowerValue", "UpperValue"]
+        .iter()
+        .any(|k| obj.contains_key(*k))
+    {
+        return range_html(obj, lang);
+    }
+    let children: Vec<(&String, String)> = obj
+        .iter()
+        .map(|(k, v)| (k, render_value_html(v, lang)))
+        .filter(|(_, html)| !html.trim().is_empty())
+        .collect();
+    if children.iter().all(|(k, _)| is_wrapper(k)) {
+        return children.into_iter().map(|(_, html)| html).collect();
+    }
+    let mut out = String::from("<table>\n<tbody>\n");
+    for (k, html) in children {
+        let html = html.trim();
+        if is_wrapper(k) {
+            out.push_str(&format!("<tr><td colspan=\"2\">{html}</td></tr>\n"));
+        } else {
+            let label = html_escape(&translate_key(k, lang));
+            out.push_str(&format!(
+                "<tr><th class=\"kv-key\">{label}</th><td>{html}</td></tr>\n"
+            ));
+        }
+    }
+    out.push_str("</tbody></table>\n");
+    out
+}
+
+/// Whether every field of the item is text, or a list of text.
+fn is_flat(item: &serde_json::Value) -> bool {
+    let is_text = |v: &serde_json::Value| !v.is_object() && !v.is_array();
+    item.as_object().is_some_and(|fields| {
+        fields.values().all(|v| match v {
+            serde_json::Value::Array(entries) => entries.iter().all(is_text),
+            serde_json::Value::Object(_) => false,
+            _ => true,
+        })
+    })
+}
+
 /// A table with a column for every key that any item has.
-fn render_table_html(items: &[serde_json::Value]) -> String {
+fn render_table_html(items: &[serde_json::Value], lang: Language) -> String {
     let mut keys: Vec<&String> = Vec::new();
     for key in items
         .iter()
@@ -219,33 +261,22 @@ fn render_table_html(items: &[serde_json::Value]) -> String {
     }
     let mut out = String::from("<table>\n<thead><tr>");
     for k in &keys {
-        out.push_str(&format!("<th>{}</th>", html_escape(k)));
+        out.push_str(&format!(
+            "<th>{}</th>",
+            html_escape(&translate_key(k, lang))
+        ));
     }
     out.push_str("</tr></thead>\n<tbody>\n");
     for item in items.iter().filter_map(|v| v.as_object()) {
         out.push_str("<tr>");
         for k in &keys {
-            let cell = item.get(*k).map(render_cell_html).unwrap_or_default();
-            out.push_str(&format!("<td>{cell}</td>"));
+            let cell = item.get(*k).map(value_to_text).unwrap_or_default();
+            out.push_str(&format!("<td>{}</td>", html_escape(&cell)));
         }
         out.push_str("</tr>\n");
     }
     out.push_str("</tbody></table>\n");
     out
-}
-
-/// Text and lists of text stay on one line; anything deeper is drawn in full.
-fn render_cell_html(value: &serde_json::Value) -> String {
-    let nested = match value {
-        serde_json::Value::Object(_) => true,
-        serde_json::Value::Array(a) => a.iter().any(|v| v.is_object() || v.is_array()),
-        _ => false,
-    };
-    if nested {
-        render_value_html(value).trim().to_string()
-    } else {
-        html_escape(&value_to_text(value))
-    }
 }
 
 fn value_to_text(v: &serde_json::Value) -> String {
@@ -304,10 +335,25 @@ mod tests {
             {"Cas": {"FullText": ["64-17-5", "67-56-1"]}},
             {"Cas": {"FullText": ["7732-18-5"]}, "Formula": "H2O"},
         ]);
-        let html = render_value_html(&value);
-        for text in ["64-17-5", "67-56-1", "7732-18-5", "<th>Formula</th>", "H2O"] {
+        let html = render_value_html(&value, Language::Japanese);
+        for text in ["64-17-5", "67-56-1", "7732-18-5", "Formula", "H2O"] {
             assert!(html.contains(text), "{text} is missing: {html}");
         }
+        let flat = serde_json::json!([{"Cas": "64-17-5"}, {"Formula": "H2O"}]);
+        let html = render_value_html(&flat, Language::English);
+        assert!(html.contains("<th>Formula</th>") && html.contains("<td>H2O</td>"));
+    }
+
+    #[test]
+    fn keys_are_labelled_and_ranges_are_one_text() {
+        let value = serde_json::json!({"CompanyName": "A", "FlashPoint": [{
+            "NumericRangeWithUnitAndQualifier":
+                {"ExactValue": {"ValueSymbol": ">", "Value": 93}, "Unit": "℃"}}]});
+        let html = render_value_html(&value, Language::Japanese);
+        for text in ["会社名", "引火点", "&gt;93 ℃"] {
+            assert!(html.contains(text), "{text} is missing: {html}");
+        }
+        assert!(!html.contains("ExactValue"), "{html}");
     }
 
     #[test]

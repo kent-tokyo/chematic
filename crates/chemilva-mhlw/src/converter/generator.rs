@@ -639,7 +639,7 @@ fn render_properties_table(doc: Docx, val: &Value, lang: Language) -> Docx {
 
 /// The number with its comparison symbol and qualifier, or the two ends of a
 /// range, followed by the unit.
-fn numeric_range_text(range: &Value) -> String {
+pub(super) fn numeric_range_text(range: &Value) -> String {
     let text = |v: &Value, key: &str| v.get(key).map(value_to_text).unwrap_or_default();
     let bound = |key: &str| {
         range.get(key).and_then(|v| {
