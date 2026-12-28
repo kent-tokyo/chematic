@@ -182,9 +182,7 @@ pub(super) fn remove_trailing_commas(s: &str) -> String {
             }
         }
     }
-    // SAFETY: we only removed ASCII bytes (`,`) from valid UTF-8 input, so the
-    // output is still valid UTF-8.
-    unsafe { String::from_utf8_unchecked(out) }
+    String::from_utf8(out).expect("only ASCII commas were removed from valid UTF-8")
 }
 
 /// Attempt lightweight repair of truncated or malformed JSON before parsing.

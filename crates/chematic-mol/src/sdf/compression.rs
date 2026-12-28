@@ -19,7 +19,7 @@ type Replay<R> = Chain<Cursor<Vec<u8>>, R>;
 
 enum Input<R: Read> {
     Plain(BufReader<Replay<R>>),
-    Gzip(BufReader<MultiGzDecoder<Replay<R>>>),
+    Gzip(Box<BufReader<MultiGzDecoder<Replay<R>>>>),
 }
 
 /// Buffered plain/gzip input suitable for [`super::SdfFileReader`].
@@ -52,7 +52,9 @@ impl<R: Read> SdfInput<R> {
         };
         let replay = Cursor::new(prefix).chain(source);
         let inner = match selected {
-            SdfCompression::Gzip => Input::Gzip(BufReader::new(MultiGzDecoder::new(replay))),
+            SdfCompression::Gzip => {
+                Input::Gzip(Box::new(BufReader::new(MultiGzDecoder::new(replay))))
+            }
             _ => Input::Plain(BufReader::new(replay)),
         };
         Ok(Self { inner })
