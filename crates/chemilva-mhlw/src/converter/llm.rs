@@ -95,11 +95,7 @@ pub struct AnthropicBackend {
 impl AnthropicBackend {
     pub fn new(api_key: impl Into<String>, config: LlmConfig) -> Self {
         Self {
-            client: Client::builder()
-                .timeout(Duration::from_secs(120))
-                .connect_timeout(Duration::from_secs(10))
-                .build()
-                .expect("reqwest client build"),
+            client: http_client(120),
             api_key: api_key.into(),
             config,
         }
@@ -203,11 +199,7 @@ pub struct OpenAiCompatBackend {
 impl OpenAiCompatBackend {
     pub fn new(api_key: impl Into<String>, config: LlmConfig, base_url: impl Into<String>) -> Self {
         Self {
-            client: Client::builder()
-                .timeout(Duration::from_secs(120))
-                .connect_timeout(Duration::from_secs(10))
-                .build()
-                .expect("reqwest client build"),
+            client: http_client(120),
             api_key: api_key.into(),
             config,
             base_url: base_url.into(),
@@ -399,29 +391,45 @@ pub async fn extract_sds_from_text<B: LlmBackend + Sync>(
     };
 
     let safe_text = text.replace("</document>", "</_document>");
-    let user_a = format!(
-        "{lang_prefix}Extract ONLY these sections: {}.\n\
-         Output as JSON. Do not include any other sections.\n\n\
-         <document>\n{safe_text}\n</document>",
-        GROUP_A.join(", ")
-    );
-    let user_b = format!(
-        "{lang_prefix}Extract ONLY these sections: {}.\n\
-         Output as JSON. Do not include any other sections.\n\n\
-         <document>\n{safe_text}\n</document>",
-        GROUP_B.join(", ")
-    );
+    let (system, lang_prefix, safe_text) = (&system, &lang_prefix, &safe_text);
+    two_pass_extract("", |sections, retry| async move {
+        let request = if retry {
+            format!(
+                "{lang_prefix}Extract ONLY these sections (previous extraction had schema issues — \
+                 be especially precise about field types and nesting): {sections}.\n\
+                 Output as JSON.\n\n\
+                 <document>\n{safe_text}\n</document>"
+            )
+        } else {
+            format!(
+                "{lang_prefix}Extract ONLY these sections: {sections}.\n\
+                 Output as JSON. Do not include any other sections.\n\n\
+                 <document>\n{safe_text}\n</document>"
+            )
+        };
+        backend.complete(system, &request).await
+    })
+    .await
+}
 
+/// Asks for both section groups at once, then asks again for the sections that
+/// did not match the schema. `send` gets the section list and whether this is
+/// the retry; `label` prefixes the log messages.
+async fn two_pass_extract<F, Fut>(label: &str, send: F) -> Result<(SdsRoot, Vec<String>), SdsError>
+where
+    F: Fn(String, bool) -> Fut,
+    Fut: std::future::Future<Output = Result<String, SdsError>>,
+{
     // Parallel extraction of both groups — each call generates ~half the output tokens.
     let (raw_a, raw_b) = tokio::join!(
-        backend.complete(&system, &user_a),
-        backend.complete(&system, &user_b),
+        send(GROUP_A.join(", "), false),
+        send(GROUP_B.join(", "), false),
     );
 
     let json_a = raw_a?;
     let json_b = raw_b?;
-    tracing::trace!("Group A JSON:\n{json_a}");
-    tracing::trace!("Group B JSON:\n{json_b}");
+    tracing::trace!("{label}Group A JSON:\n{json_a}");
+    tracing::trace!("{label}Group B JSON:\n{json_b}");
 
     let (sds_a, skipped_a) = lenient_deserialize(&json_a)?;
     let (sds_b, skipped_b) = lenient_deserialize(&json_b)?;
@@ -430,31 +438,23 @@ pub async fn extract_sds_from_text<B: LlmBackend + Sync>(
 
     // Retry pass: re-request only the sections that had schema issues.
     if !all_skipped.is_empty() {
-        let retry_keys: Vec<&str> = all_skipped.iter().map(String::as_str).collect();
+        let retry_keys = all_skipped.join(", ");
         tracing::warn!(
-            "Retrying {} skipped sections: {}",
-            retry_keys.len(),
-            retry_keys.join(", ")
+            "{label}Retrying {} skipped sections: {retry_keys}",
+            all_skipped.len()
         );
-        let user_retry = format!(
-            "{lang_prefix}Extract ONLY these sections (previous extraction had schema issues — \
-             be especially precise about field types and nesting): {}.\n\
-             Output as JSON.\n\n\
-             <document>\n{safe_text}\n</document>",
-            retry_keys.join(", ")
-        );
-        match backend.complete(&system, &user_retry).await {
+        match send(retry_keys, true).await {
             Ok(raw_retry) => {
-                tracing::trace!("Retry JSON:\n{raw_retry}");
+                tracing::trace!("{label}Retry JSON:\n{raw_retry}");
                 match lenient_deserialize(&raw_retry) {
                     Ok((retry_sds, retry_skipped)) => {
                         sds = merge_sds(sds, retry_sds);
                         all_skipped = retry_skipped;
                     }
-                    Err(e) => tracing::warn!("Retry JSON parse failed: {e}"),
+                    Err(e) => tracing::warn!("{label}Retry JSON parse failed: {e}"),
                 }
             }
-            Err(e) => tracing::warn!("LLM retry call failed: {e}"),
+            Err(e) => tracing::warn!("{label}LLM retry call failed: {e}"),
         }
     }
 
@@ -464,6 +464,15 @@ pub async fn extract_sds_from_text<B: LlmBackend + Sync>(
         .collect();
 
     Ok((sds, warnings))
+}
+
+/// HTTP client for LLM requests.
+fn http_client(timeout_secs: u64) -> Client {
+    Client::builder()
+        .timeout(Duration::from_secs(timeout_secs))
+        .connect_timeout(Duration::from_secs(10))
+        .build()
+        .expect("reqwest client build")
 }
 
 /// Parses the model's JSON, repairing it step by step when it does not parse.
@@ -665,13 +674,12 @@ async fn send_pdf_vision_request(
     config: &LlmConfig,
     pdf_b64: &str,
     system: &str,
-    sections: &[&str],
+    sections: &str,
     lang_prefix: &str,
 ) -> Result<String, SdsError> {
     let user_text = format!(
-        "{lang_prefix}Extract ONLY these sections: {}.\n\
-         Output as JSON. Do not include any other sections.",
-        sections.join(", ")
+        "{lang_prefix}Extract ONLY these sections: {sections}.\n\
+         Output as JSON. Do not include any other sections."
     );
 
     let body = serde_json::json!({
@@ -754,81 +762,21 @@ pub async fn extract_sds_from_pdf_vision(
         None => String::new(),
     };
 
-    let client = Client::builder()
-        .timeout(Duration::from_secs(180))
-        .connect_timeout(Duration::from_secs(10))
-        .build()
-        .expect("reqwest client build");
-
-    let (raw_a, raw_b) = tokio::join!(
+    let client = http_client(180);
+    let (client, pdf_b64, system, lang_prefix) = (&client, &pdf_b64, &system, &lang_prefix);
+    two_pass_extract("Vision ", |sections, _| async move {
         send_pdf_vision_request(
-            &client,
+            client,
             api_key,
             config,
-            &pdf_b64,
-            &system,
-            GROUP_A,
-            &lang_prefix
-        ),
-        send_pdf_vision_request(
-            &client,
-            api_key,
-            config,
-            &pdf_b64,
-            &system,
-            GROUP_B,
-            &lang_prefix
-        ),
-    );
-
-    let json_a = raw_a?;
-    let json_b = raw_b?;
-    tracing::trace!("Vision Group A JSON:\n{json_a}");
-    tracing::trace!("Vision Group B JSON:\n{json_b}");
-
-    let (sds_a, skipped_a) = lenient_deserialize(&json_a)?;
-    let (sds_b, skipped_b) = lenient_deserialize(&json_b)?;
-    let mut sds = merge_sds(sds_a, sds_b);
-    let mut all_skipped = [skipped_a, skipped_b].concat();
-
-    if !all_skipped.is_empty() {
-        let retry_keys: Vec<&str> = all_skipped.iter().map(String::as_str).collect();
-        tracing::warn!(
-            "Vision retry: {} skipped sections: {}",
-            retry_keys.len(),
-            retry_keys.join(", ")
-        );
-        match send_pdf_vision_request(
-            &client,
-            api_key,
-            config,
-            &pdf_b64,
-            &system,
-            &retry_keys,
-            &lang_prefix,
+            pdf_b64,
+            system,
+            &sections,
+            lang_prefix,
         )
         .await
-        {
-            Ok(raw_retry) => {
-                tracing::trace!("Vision retry JSON:\n{raw_retry}");
-                match lenient_deserialize(&raw_retry) {
-                    Ok((retry_sds, retry_skipped)) => {
-                        sds = merge_sds(sds, retry_sds);
-                        all_skipped = retry_skipped;
-                    }
-                    Err(e) => tracing::warn!("Vision retry JSON parse failed: {e}"),
-                }
-            }
-            Err(e) => tracing::warn!("Vision LLM retry call failed: {e}"),
-        }
-    }
-
-    let warnings: Vec<String> = all_skipped
-        .into_iter()
-        .map(|k| format!("{k}: skipped (schema mismatch — check logs for details)"))
-        .collect();
-
-    Ok((sds, warnings))
+    })
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -1088,5 +1036,26 @@ mod tests {
             tox.specific_target_organ_re.is_some(),
             "ToxicologicalInformation.SpecificTargetOrganRE must be present (as single struct)"
         );
+    }
+
+    #[tokio::test]
+    async fn only_skipped_sections_are_asked_again() {
+        use std::sync::Mutex;
+        let asked = Mutex::new(Vec::new());
+        let asked_ref = &asked;
+        let (sds, warnings) = two_pass_extract("", |sections, retry| async move {
+            asked_ref.lock().unwrap().push((sections, retry));
+            Ok(r#"{"Composition": "not an object"}"#.to_string())
+        })
+        .await
+        .unwrap();
+        assert!(sds.composition.is_none());
+        assert_eq!(
+            warnings,
+            ["Composition: skipped (schema mismatch — check logs for details)"]
+        );
+        let asked = asked.into_inner().unwrap();
+        assert_eq!(asked.len(), 3);
+        assert_eq!(asked[2], ("Composition, Composition".to_string(), true));
     }
 }
