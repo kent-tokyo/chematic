@@ -24,7 +24,7 @@ path = "src/main.rs"
 [features]
 default = ["hs"]
 # `chemilva hs`: HS code tables. `chematic` turns this off.
-hs = ["dep:chemilva-hs"]
+hs = ["dep:chemilva-hs", "chemilva-hs/structure"]
 # `chemilva mhlw` (ported from sdsforge). Off by default: it adds network,
 # LLM and document-parsing dependencies.
 mhlw = [

@@ -2,7 +2,8 @@
 
 Offline tariff tables for chemicals: HS chapters 28, 29 and 38, with Japan's
 nine-digit statistical codes for imports and exports. It looks up codes and
-searches descriptions in Japanese and English. It does **not** classify goods or
+searches descriptions in Japanese and English, and suggests candidates for a
+single substance. It does **not** classify goods or
 replace a ruling from customs.
 
 ```rust
@@ -26,7 +27,49 @@ assert_eq!(table.lookup(&"3004".parse()?, &day).state, State::OutOfScope);
 Through the facade crate: enable `chemilva`'s `hs` feature and use
 `chemilva::hs`. On the command line: `chemilva hs search methanol --as-of 2026-12-28`.
 
-## What a result means
+## Suggesting a code
+
+`Estimator::suggest` takes what is known about one product and returns
+candidates with their evidence. It is a starting point for review, never a
+ruling, and it reports no probability.
+
+```rust
+use chemilva_hs::{Composition, Direction, Estimator, Product, Status, Table};
+
+let estimator = Estimator::new(Table::japan(Direction::Import)?)?;
+let mut product = Product {
+    name: None,
+    cas: Some("1310-73-2".into()),
+    smiles: None,
+    composition: None,
+    intended_use: None,
+    direction: Direction::Import,
+    as_of: "2026-12-28".parse()?,
+};
+assert_eq!(estimator.suggest(&product)?.status, Status::NeedsInformation);
+
+product.composition = Some(Composition::AqueousSolution);
+assert_eq!(estimator.suggest(&product)?.candidates[0].code.as_str(), "281512");
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Candidates come from a list of about 90 substances that tariff lines name (CAS
+numbers added by chematic), from exact matches of a name with a tariff line,
+and, with the `structure` feature, from functional groups read out of a SMILES.
+Structure alone gives a four-digit heading of chapter 29, not a subheading. A
+group or element the rules do not recognise gives no heading. A preparation, a
+solvent that suits a use, and uses that belong to chapters 30 to 33 are
+`out_of_scope`.
+
+| Status | Meaning |
+|---|---|
+| `single_candidate` / `multiple_candidates` | Candidates that meet the conditions checked. |
+| `needs_information` | For example the composition is unknown. No candidate is given. |
+| `conflicting_evidence` | CAS, name and structure point to different lines. |
+| `out_of_scope` | A chapter note or the product form sends it elsewhere. |
+| `unknown` | Nothing here reads it. |
+
+## What a lookup means
 
 | State | Meaning |
 |---|---|

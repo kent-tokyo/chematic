@@ -19,3 +19,10 @@ def test_bad_arguments():
         hs.lookup("2914", as_of="2026-12-28", direction="transit")
     with pytest.raises(ValueError):
         hs.lookup("29141", as_of="2026-12-28")
+
+
+def test_suggest():
+    product = {"cas": "67-64-1", "direction": "import", "as_of": "2026-12-28"}
+    assert hs.suggest(product)["status"] == "needs_information"
+    product["composition"] = {"kind": "substance"}
+    assert hs.suggest(product)["candidates"][0]["code"] == "291411"

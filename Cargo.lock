@@ -930,6 +930,9 @@ dependencies = [
 name = "chemilva-hs"
 version = "0.1.0"
 dependencies = [
+ "chematic-core",
+ "chematic-smarts",
+ "chematic-smiles",
  "chemilva-core",
  "serde",
  "serde_json",

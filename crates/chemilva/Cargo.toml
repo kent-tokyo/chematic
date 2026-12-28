@@ -22,8 +22,10 @@ ghs = ["dep:chemilva-ghs"]
 sds = ["dep:chemilva-sds", "ghs", "regulatory"]
 # HS code tables. Not a default; it does not need SDS or GHS.
 hs = ["dep:chemilva-hs"]
+# Read SMILES in HS suggestions.
+hs-structure = ["hs", "chemilva-hs/structure"]
 # Every area. Nothing here starts network access by itself.
-full = ["sds", "ghs", "regulatory", "hs"]
+full = ["sds", "ghs", "regulatory", "hs", "hs-structure"]
 
 [dependencies]
 chemilva-core = { path = "../chemilva-core", version = "0.1.0" }

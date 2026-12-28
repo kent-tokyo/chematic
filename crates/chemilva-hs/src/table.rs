@@ -68,7 +68,7 @@ impl Table {
         &self.dataset
     }
 
-    fn basis(&self, as_of: &Date) -> Basis {
+    pub(crate) fn basis(&self, as_of: &Date) -> Basis {
         let d = &self.dataset;
         Basis {
             table_id: d.id.clone(),
@@ -82,7 +82,7 @@ impl Table {
         }
     }
 
-    fn covers(&self, day: &Date) -> bool {
+    pub(crate) fn covers(&self, day: &Date) -> bool {
         day >= &self.dataset.effective_from && day < &self.dataset.effective_until
     }
 

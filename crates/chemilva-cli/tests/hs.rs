@@ -34,3 +34,19 @@ fn lookup_and_search() {
     let (status, _) = run(&["hs", "lookup", "29141", "--as-of", "2026-12-28"]);
     assert_eq!(status, Some(2));
 }
+
+#[test]
+fn suggest_reads_a_product_file() {
+    let path = std::env::temp_dir().join(format!("chemilva-hs-{}.json", std::process::id()));
+    std::fs::write(
+        &path,
+        r#"{"smiles":"CCCCCCO","composition":{"kind":"substance"},"direction":"import","as_of":"2026-12-28"}"#,
+    )
+    .unwrap();
+    let (status, found) = run(&["hs", "suggest", path.to_str().unwrap()]);
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(status, Some(0));
+    assert_eq!(found["status"], "single_candidate");
+    assert_eq!(found["candidates"][0]["code"], "2905");
+    assert_eq!(found["requires_review"], true);
+}

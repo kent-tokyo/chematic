@@ -10,7 +10,7 @@ from typing import Any
 
 from . import _native as _ext
 
-__all__ = ["lookup", "search"]
+__all__ = ["lookup", "search", "suggest"]
 
 
 @lru_cache(maxsize=2)
@@ -30,3 +30,14 @@ def search(text: str, *, as_of: str, direction: str = "import",
            jurisdiction: str = "JP", limit: int = 20) -> dict[str, Any]:
     """Search descriptions in Japanese or English."""
     return json.loads(_table(jurisdiction, direction).search(text, as_of, limit))
+
+
+def suggest(product: dict[str, Any], *, jurisdiction: str = "JP") -> dict[str, Any]:
+    """Propose candidates for a product. Only customs can rule on a code.
+
+    ``product`` takes ``name``, ``cas``, ``smiles``, ``composition`` (for
+    example ``{"kind": "substance"}``), ``intended_use``, ``direction`` and
+    ``as_of``. Absent means unknown.
+    """
+    table = _table(jurisdiction, product.get("direction", "import"))
+    return json.loads(table.suggest(json.dumps(product, ensure_ascii=False)))

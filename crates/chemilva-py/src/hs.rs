@@ -1,4 +1,4 @@
-use chemilva_hs::{Direction, Table};
+use chemilva_hs::{Direction, Estimator, Product, Table};
 use pyo3::{exceptions::PyValueError, prelude::*};
 
 fn error(e: impl std::fmt::Display) -> PyErr {
@@ -26,6 +26,12 @@ impl PyHsTable {
             &as_of.parse().map_err(error)?,
         );
         serde_json::to_string(&result).map_err(error)
+    }
+
+    fn suggest(&self, product_json: &str) -> PyResult<String> {
+        let product: Product = serde_json::from_str(product_json).map_err(error)?;
+        let estimator = Estimator::new(self.0.clone()).map_err(error)?;
+        serde_json::to_string(&estimator.suggest(&product).map_err(error)?).map_err(error)
     }
 
     fn search(&self, text: &str, as_of: &str, limit: usize) -> PyResult<String> {
