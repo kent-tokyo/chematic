@@ -25,6 +25,8 @@ mod error_display_contract;
 mod feature_patterns;
 #[path = "fingerprint_input_and_io_edge_contract.rs"]
 mod fingerprint_input_and_io_edge_contract;
+#[path = "fingerprint_versions.rs"]
+mod fingerprint_versions;
 #[path = "fold_density.rs"]
 mod fold_density;
 #[path = "fps_interchange_safety.rs"]

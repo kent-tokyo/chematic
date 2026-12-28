@@ -1,0 +1,61 @@
+# Stored fingerprints across releases
+
+Fingerprints from two releases are comparable only if their **version** is the
+same. Ask the installed release for it and store it next to the bits:
+
+```python
+import chematic
+chematic.fingerprint_version("ecfp4_chiral")   # 66320 (0x00010310)
+```
+
+```rust
+assert_eq!(chematic_fp::fingerprint_version("mhfp"), Some(0x0001_0310));
+```
+
+## What changed
+
+| Fingerprint (`Mol` method) | Version up to 1.3.15 | Version from 1.3.16 | Rebuild when upgrading to 1.3.16 |
+|---|---|---|---|
+| `ecfp4_chiral` | `0x00010309` | `0x00010310` | yes |
+| `mhfp` (no longer encodes stereo) | `0x00010309` | `0x00010310` | yes |
+| `layered_fp` | `0x00010309` | `0x00010310` | yes |
+| `erg` | `0x00010309` | `0x00010310` | yes |
+| `ecfp4`, `ecfp6`, `fcfp4`, `maccs`, `topo_path`, `rdkit_ecfp4` | `0x00010309` | `0x00010309` | no |
+
+The BCUT values of `descriptors` also changed in 1.3.16; recompute stored
+descriptor tables that include them. Fingerprints not listed here have no
+version number yet.
+
+`fingerprint_version` itself is new in 1.3.17. For values saved by an earlier
+release, use the release number that wrote them and the table above.
+
+## How to rebuild
+
+1. Keep the source structures (SMILES or SDF); bits cannot be converted.
+2. Recompute every stored fingerprint of the affected kinds with one release.
+3. Replace the whole set at once. Do not mix old and new bits in one search.
+4. Record `chematic.__version__` and the fingerprint version with the data.
+
+## Saved search indexes
+
+An index snapshot records the fingerprint version of its profile. A snapshot of
+`ecfp4_chiral` written before 1.3.16 is refused when loaded; rebuild it from the
+structures. Snapshots of the other profiles load as before.
+`PreparedFingerprintIndex.inspect_snapshot(path)` shows the recorded version as
+`algorithm_epoch`.
+
+## Spelling of the input
+
+The native fingerprints (`ecfp4`, `ecfp4_chiral`, `mhfp`, `layered_fp`, `erg`)
+read bonds as written: `C1=CC=C(C=C1)O` and `Oc1ccccc1` give different bits.
+Write all structures one way (for example, aromatic) before comparing them.
+`rdkit_ecfp4` and `maccs` give the same bits for both spellings of phenol.
+
+## Checks
+
+A test pins the bits of a few molecules for every version listed above, so a
+change of bits cannot ship under an old number. A weekly workflow runs
+`scripts/validation/fingerprint_order_invariance.py` on 10,000 molecules: one
+molecule written in two atom orders must give the same bits, and inverting one
+stereocentre must change `ecfp4_chiral`. One bridged tertiary amine is a known
+exception to the first rule for `ecfp4_chiral`; the script names it.

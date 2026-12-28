@@ -13,18 +13,29 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "crates/chemilva-regulatory/data"
 MAX_AGE_DAYS, WARN_DAYS, FAIL_DAYS = 90, 30, 7
+ATTEMPTS = 3
+MAX_SHOWN = 40
 
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "chematic-source-check"})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return response.read()
+    for attempt in range(ATTEMPTS):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return response.read()
+        except OSError as error:  # includes timeouts and HTTP errors
+            if attempt == ATTEMPTS - 1:
+                raise
+            print(f"{url}: {error}; trying again", flush=True)
+            time.sleep(30 * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
 def load(path: Path) -> dict:
@@ -59,11 +70,25 @@ def workbook_change(snapshot: Path, importer: str, key: str):
                        check=True, cwd=ROOT)
 
         def rows(value):
-            # The source row number may move without the content changing.
-            return sorted(json.dumps({k: v for k, v in r.items() if k not in ("source_row", "source_locator", "id")},
-                                     ensure_ascii=False, sort_keys=True) for r in value[key])
+            # The row numbers and the order of one substance's designations
+            # differ between downloads without the content changing.
+            def content(record):
+                kept = {k: v for k, v in record.items() if k not in ("source_row", "source_locator", "id")}
+                if "designations" in kept:
+                    kept["designations"] = sorted(kept["designations"], key=lambda d: json.dumps(d, sort_keys=True))
+                return json.dumps(kept, ensure_ascii=False, sort_keys=True)
 
-        return None if rows(load(out)) == rows(data) else "contents differ from the archived workbook"
+            return {content(record) for record in value[key]}
+
+        old, new = load(snapshot), load(out)
+        gone, added = sorted(rows(old) - rows(new)), sorted(rows(new) - rows(old))
+        if not gone and not added and len(old[key]) == len(new[key]):
+            return None
+        for sign, lines in (("-", gone), ("+", added)):
+            for line in lines[:MAX_SHOWN]:
+                print(f"{sign} {line}")
+        return (f"contents differ from the archived workbook: {len(old[key])} -> {len(new[key])} records, "
+                f"{len(gone)} archived records gone or changed, {len(added)} new or changed")
 
 
 def verified_dates():
