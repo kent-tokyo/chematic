@@ -52,7 +52,7 @@ desc = chematic.descriptors_df(smiles, keep_invalid=True).set_index(df.index)
 df = df.join(desc[["mw", "logp", "tpsa"]])  # NaN on rows that did not parse
 ```
 
-`keep_invalid` is new after 1.3.15. In older releases, build the mask with
+`keep_invalid` needs 1.3.16 or later. In older releases, build the mask with
 `chematic.bulk.parse` and filter first. `chematic.bulk.rdkit_descriptors` and
 `chematic.bulk.rdkit_morgan` already keep one result per input.
 
@@ -81,7 +81,7 @@ desc = chematic.descriptors_df(df["SMILES"].fillna("").tolist(), keep_invalid=Tr
 knio.output_tables[0] = knio.Table.from_pandas(df.join(desc.set_index(df.index)))
 ```
 
-`keep_invalid` needs a release after 1.3.15. There is no dedicated chematic
+`keep_invalid` needs 1.3.16 or later. There is no dedicated chematic
 node. The pandas steps were run outside KNIME; the node itself was not tested.
 
 ## Databases

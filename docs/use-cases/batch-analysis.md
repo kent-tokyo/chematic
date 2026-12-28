@@ -171,12 +171,12 @@ import chematic
 
 raw_smiles = open("raw.smi").read().splitlines()
 
-# Uses chematic's documented bounded standardization profile
-clean_mols = chematic.bulk.standardize(raw_smiles)
+# parse() gives None for a SMILES it cannot read; standardize() takes molecules
+parsed = [(i, mol) for i, mol in enumerate(chematic.bulk.parse(raw_smiles)) if mol is not None]
+clean_mols = chematic.bulk.standardize([mol for _, mol in parsed])
 
-for mol in clean_mols:
-    if mol is not None:
-        print(mol.smiles)
+for (source_index, _), mol in zip(parsed, clean_mols):
+    print(source_index, mol.smiles)
 ```
 
 ## Parallel 3D generation
@@ -186,12 +186,12 @@ import chematic
 
 smiles = ["CCO", "c1ccccc1", "CC(=O)O", "c1cccnc1", "CCCC"]
 
-# Returns list[(Mol, coords)] where coords is a flat list of (x, y, z) triples
+# One entry per SMILES: [[x, y, z], ...] with one row per heavy atom, or None
 results = chematic.bulk.generate_3d(smiles, method="etkdg")
 
-for mol, coords in results:
-    if mol is not None:
-        print(mol.smiles, len(coords) // 3, "atoms")
+for source, coords in zip(smiles, results):
+    if coords is not None:
+        print(source, len(coords), "atoms")
 ```
 
 ## Substructure filter over a large library

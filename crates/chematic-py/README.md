@@ -180,29 +180,33 @@ place them yourself.
   with `TrajectoryReader(path)`), compute RMSD, RMSF and radial distribution functions,
   and extract isosurfaces from volumetric grids (`VolumetricGrid`:
   Cube, MRC, XSF, DelPhi PHI).
-- New in 1.3.5: select atoms in mmCIF complexes (`MmcifStructure`), extract
+- Select atoms in mmCIF complexes (`MmcifStructure`), extract
   the local environment of a selection, and write selections as mmCIF or
   PDB and ligands as SDF and JSON.
-- New in 1.3.5: RDKit embedding options on `Mol.rdkit_embed` /
+- RDKit embedding options on `Mol.rdkit_embed` /
   `rdkit_embed_multiple_confs` (random-coordinate starts, box size, failure
-  tracking with `track_failures=True`, timeouts and others), and a general
-  IUPAC namer behind `Mol.iupac_name()` (experimental) that names many more
-  drug-like structures and refuses structures it used to misname.
-- New in 1.3.5: bulk APIs that compute straight from a list of SMILES
+  tracking with `track_failures=True`, timeouts and others).
+- Offline names and NMR: `from_iupac_name` reads English systematic names,
+  `resolve(name, provider="local")` also looks up trivial names,
+  `Mol.iupac_name()` writes names (experimental; refuses what it cannot
+  name), and `predict_nmr_shifts` estimates 1H and 13C shifts with an
+  uncertainty per signal.
+- Convert between file formats with `convert`; `formats()` lists them.
+- Bulk APIs that compute straight from a list of SMILES
   with the GIL released and no `Mol` per row: `chematic.bulk.rdkit_tpsa`
   and `chematic.bulk.rdkit_morgan` (same values as the per-molecule
   methods; `None` for a SMILES that does not parse).
-- New in 1.3.9: more parallel bulk APIs with per-row-identical results:
+- More parallel bulk APIs with per-row-identical results:
   `chematic.bulk.canonical_smiles`, `bulk.rdkit_smiles`, `bulk.standard_inchi`,
   `bulk.standard_inchikey` (list of SMILES, `n_threads`) and `bulk.read_sdf`
   (same tuples as `iter_sdf_checked`, records parsed in parallel).
-- New in 1.3.6: `Mol.rdkit_mhfp` and `Mol.rdkit_secfp` provide RDKit-compatible
+- `Mol.rdkit_mhfp` and `Mol.rdkit_secfp` provide RDKit-compatible
   MinHash fingerprints. `chematic.bulk.rdkit_descriptors` accepts SMILES and
   `Mol` objects and returns aligned descriptor values and a validity mask.
-- New in 1.3.5: complete molecules from small-molecule crystal CIFs
+- Complete molecules from small-molecule crystal CIFs
   (`cif_molecules`), also when a CIF gives only its space group
   (`space_group`); BigSMILES random copolymers.
-- New in 1.3.5: check SDF files record by record (`validate_sdf`), compare
+- Check SDF files record by record (`validate_sdf`), compare
   two molecules aspect by aspect (`diff_molecules`), convert with a
   read-back check (`convert_checked`), and explain why a SMARTS query does
   not match (`Mol.explain_substructure`, `Mol.explain_substructure_svg`).
@@ -240,10 +244,12 @@ DataStructs.BulkTanimotoSimilarity(fp, [fp])  # [1.0]
 import numpy as np
 arr = DataStructs.ConvertToNumpyArray(fp)  # (2048,) int8 for sklearn / PyTorch
 
-# Explain RDKit atom-pair / topological-torsion codes
-code = mol.rdkit_atom_code(0)
+# Explain RDKit atom-pair / topological-torsion codes (chematic's own Mol)
+import chematic
+native = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")
+code = native.rdkit_atom_code(0)
 chematic.explain_rdkit_atom_code(code)  # (symbol, branches, pi_electrons)
-path_code = mol.rdkit_topological_torsion_path_code([0, 1, 2, 3])
+path_code = native.rdkit_topological_torsion_path_code([0, 1, 3, 4])
 chematic.explain_rdkit_topological_torsion_code(path_code)
 
 # Atom / Bond traversal
@@ -312,7 +318,7 @@ index.save_snapshot("library.cidx")
 restored = chematic.PreparedFingerprintIndex.load_snapshot("library.cidx", max_entries=1_000_000)
 ```
 
-Files saved by this version cannot be opened by chematic 1.3.13 or earlier;
+Files saved by 1.3.14 or later cannot be opened by chematic 1.3.13 or earlier;
 older files still load.
 
 The snapshot retains valid SMILES, original input positions and rejected

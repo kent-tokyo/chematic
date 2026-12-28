@@ -57,11 +57,12 @@ or a trust-boundary violation, report it privately so impact can be assessed.
 
 - The common Rust, Python, and WASM chemistry paths are pure Rust and perform
   no implicit network access.
-- `chematic-mcp` is mostly local, but its explicit `name_to_smiles` tool calls
-  the PubChem REST API. Deployments must apply their own egress, privacy,
-  timeout, and availability policy to that tool.
-- The optional `native-inchi` feature uses a reviewed vendored C FFI boundary
-  and is unavailable to WASM. The default pure-Rust InChI path is approximate.
+- `chematic-mcp` is mostly local, but its `name_to_smiles` and
+  `resolve_compound` tools call the PubChem REST API. Deployments must apply
+  their own egress, privacy, timeout, and availability policy to those tools.
+- The optional `native-inchi` feature uses a reviewed vendored C FFI boundary.
+  The published Python wheels and the full npm package enable it, compiled to
+  WebAssembly in the latter. The default pure-Rust InChI path is approximate.
 - Filesystem access occurs only through APIs or commands that the caller
   explicitly invokes. Applications remain responsible for path permissions,
   quotas, and sandboxing.
@@ -75,7 +76,7 @@ Repository-local controls include:
 
 - finite parser, search, binding, MCP, CLI, and serialization limits with
   typed failures;
-- four fuzz targets and minimized regression corpora;
+- six fuzz targets and minimized regression corpora;
 - focused Miri and Linux ASan/LSan/TSan lanes;
 - Rust/Python/Node/WASM contract tests and Chromium/Firefox/WebKit smoke tests;
 - dependency and license checks, immutable GitHub Action pins, SBOM,
@@ -96,10 +97,10 @@ Reproduction commands and evidence boundaries are documented in
 - Validate chemistry output for the intended scientific or regulatory use.
 - Keep 3D/MMFF94 output behind the documented sanity and failure
   checks.
-- Restrict or disable the PubChem-backed MCP tool when network access or data
+- Restrict or disable the PubChem-backed MCP tools when network access or data
   disclosure is not acceptable.
 
 Copyright and third-party notices are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 and [`NOTICE`](NOTICE).
 
-Last updated: 2026-12-10.
+Last updated: 2026-12-29.

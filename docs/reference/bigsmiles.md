@@ -17,7 +17,7 @@ reader or writer.
 import chematic
 
 pp = chematic.AnnotatedMol.from_bigsmiles("CC{[>][<]CC(C)[>][<]}CC(C)=C")
-pp.sgroups()                      # one SRU over the CC(C) repeat unit
+pp.sgroups                        # one SRU over the CC(C) repeat unit
 molblock, omitted = pp.to_molblock(v3000=True)   # ... SRU ... CONNECT=HT
 pp.to_bigsmiles()                 # 'C(C){[>][<]CC(C)[>][<]}CC(C)=C'
 

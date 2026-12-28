@@ -17,8 +17,10 @@ Rich-document issue boundaries are listed in the
   guessed.
 - Python `RWMol`, RDKit-style APIs, CDXML editing, Markush/polymer expansion,
   and R-group decomposition are documented subsets.
-- 3D generation (ETKDGv3) and MMFF94/UFF follow RDKit's defaults and match
-  RDKit 2026.09.2 on the recorded development sets. A successful result does
+- 3D generation (ETKDGv3) and MMFF94/UFF follow RDKit's defaults. Seeded
+  ETKDGv3 and MMFF94 gave RDKit 2026.09.3's coordinates on 299 unseen PDB
+  ligands on Linux and Windows
+  ([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)). A successful result does
   not establish universal parameter coverage, convergence, or conformer
   quality on unused inputs.
 - Rust is the reference implementation. Python and WASM/Node expose selected,

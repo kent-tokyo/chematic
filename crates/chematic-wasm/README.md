@@ -251,6 +251,11 @@ interpretation, or cross-engine semantic compatibility.
 
 ## Bundle size
 
+| npm package, 1.3.17 | WebAssembly file | gzip -9 |
+|---|---:|---:|
+| `@kent-tokyo/chematic` | 18.8 MB | 6.9 MB |
+| `@kent-tokyo/chematic-lite` | 2.2 MB | 0.8 MB |
+
 Bundle size depends on the release, enabled features, and toolchain. Measure
 the installed npm artifact for the version you deploy. The retained
 [three-browser packet](../../benchmarks/2026-10-03-v1030-published-linux-three-browser-paired20.md)
