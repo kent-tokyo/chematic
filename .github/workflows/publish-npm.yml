@@ -2,6 +2,15 @@ name: Publish to npm
 
 on:
   workflow_call:
+    inputs:
+      tag:
+        description: Release tag to publish
+        required: true
+        type: string
+      commit:
+        description: Commit the tag names
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -10,11 +19,17 @@ jobs:
   publish:
     name: Build WASM + publish to npm
     runs-on: ubuntu-latest
+    env:
+      RELEASE_COMMIT: ${{ inputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          ref: ${{ github.ref }}
+          ref: refs/tags/${{ inputs.tag }}
+
+      # npm records the checked-out commit as gitHead.
+      - name: Require the release commit
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
 
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
         with:
@@ -66,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           npm whoami >/dev/null
-          python3 "$GITHUB_WORKSPACE/scripts/release/check_npm_published.py" --package-json package.json --commit "$GITHUB_SHA"
+          python3 "$GITHUB_WORKSPACE/scripts/release/check_npm_published.py" --package-json package.json --commit "$RELEASE_COMMIT"
 
       - name: Load the full package before publishing
         run: node scripts/release/smoke_npm_package.mjs crates/chematic-wasm/pkg
@@ -107,7 +122,7 @@ jobs:
         working-directory: crates/chematic-wasm-lite/pkg
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: python3 "$GITHUB_WORKSPACE/scripts/release/check_npm_published.py" --package-json package.json --commit "$GITHUB_SHA"
+        run: python3 "$GITHUB_WORKSPACE/scripts/release/check_npm_published.py" --package-json package.json --commit "$RELEASE_COMMIT"
 
       - name: Load the lite package before publishing
         run: node scripts/release/smoke_npm_lite_package.mjs crates/chematic-wasm-lite/pkg

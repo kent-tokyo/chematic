@@ -24,12 +24,23 @@ on:
         type: boolean
         required: false
         default: false
+      recover_tag:
+        description: >-
+          Finish the release of this tag (e.g. v1.3.17) when its Release run
+          never got a macOS x86_64 runner. Needs recover_run_id; run from main.
+        required: false
+        default: ''
+      recover_run_id:
+        description: Id of the tag's own Release run, whose other wheels are reused.
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  # A recovery waits for, and is never run beside, the Release run of its tag.
+  group: release-${{ inputs.recover_tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -58,6 +69,39 @@ jobs:
           python3 scripts/release/release_stereo_record.py check --version "$version"
           python3 scripts/checks/check_publish_graph.py
           python3 -m unittest scripts.tests.test_check_release_tag scripts.tests.test_reuse_main_qualification scripts.tests.test_release_stereo_record scripts.tests.test_check_npm_published -v
+
+  # Finishing a release from main: see check_release_recovery.py. Nothing below
+  # publishes in a recovery unless this job has passed.
+  recover-check:
+    name: Verify release recovery
+    if: github.event_name == 'workflow_dispatch' && inputs.recover_tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      commit: ${{ steps.check.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Check the tag, its Release run and every registry
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.recover_tag }}
+          RUN_ID: ${{ inputs.recover_run_id }}
+          OTHER_INPUTS: ${{ inputs.names_cjk_tag }}${{ inputs.macos_wheel_dry_run && 'x' || '' }}${{ inputs.riscv64_wheel_dry_run && 'x' || '' }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test -z "$OTHER_INPUTS"
+          python3 -m unittest scripts.tests.test_check_release_recovery -v
+          python3 scripts/release/check_release_recovery.py --tag "$TAG" --run-id "$RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   # The tag names a commit on main, and every push to main already runs CI,
   # Coverage and Security for it with the same push-event semantics. Reuse
@@ -141,11 +185,15 @@ jobs:
     # so a failed build cannot leave a release half published.
     if: >-
       ${{ !cancelled() && !contains(github.ref_name, '-')
-      && needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
       && needs.macos.result == 'success'
-      && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
-    needs: [preflight, qualified, linux, linux-riscv64-test, macos, windows, sdist]
+      && (needs.recover-check.result == 'success'
+      || (needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
+      && needs.windows.result == 'success' && needs.sdist.result == 'success')) }}
+    needs: [preflight, recover-check, qualified, linux, linux-riscv64-test, macos, windows, sdist]
     uses: ./.github/workflows/publish-crates.yml
+    with:
+      tag: ${{ inputs.recover_tag || github.ref_name }}
+      commit: ${{ needs.recover-check.outputs.commit || github.sha }}
     secrets: inherit
 
   publish-npm:
@@ -154,11 +202,15 @@ jobs:
     # so a failed build cannot leave a release half published.
     if: >-
       ${{ !cancelled() && !contains(github.ref_name, '-')
-      && needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
       && needs.macos.result == 'success'
-      && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
-    needs: [preflight, qualified, linux, linux-riscv64-test, macos, windows, sdist]
+      && (needs.recover-check.result == 'success'
+      || (needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
+      && needs.windows.result == 'success' && needs.sdist.result == 'success')) }}
+    needs: [preflight, recover-check, qualified, linux, linux-riscv64-test, macos, windows, sdist]
     uses: ./.github/workflows/publish-npm.yml
+    with:
+      tag: ${{ inputs.recover_tag || github.ref_name }}
+      commit: ${{ needs.recover-check.outputs.commit || github.sha }}
     secrets: inherit
 
   linux:
@@ -268,20 +320,24 @@ jobs:
     if: >-
       ${{ !cancelled() && (
         (needs.qualified.result == 'success' && !contains(github.ref_name, '-'))
+        || needs.recover-check.result == 'success'
         || (github.event_name == 'workflow_dispatch' && inputs.macos_wheel_dry_run)) }}
-    needs: [preflight, qualified]
-    runs-on: macos-latest
+    needs: [preflight, recover-check, qualified]
+    # A recovery builds only x86_64, on a (slower) Intel runner: it exists
+    # because the default macOS runners ran out.
+    runs-on: ${{ inputs.recover_tag != '' && 'macos-15-intel' || 'macos-latest' }}
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         # One job per target builds every interpreter: macOS runners are
         # scarce, and a job that never gets one blocks the whole release.
-        target: [x86_64, aarch64]
+        target: ${{ fromJSON(inputs.recover_tag != '' && '["x86_64"]' || '["x86_64", "aarch64"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          ref: ${{ github.ref }}
+          ref: ${{ needs.recover-check.outputs.commit || github.ref }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: |
@@ -304,6 +360,18 @@ jobs:
           name: wheels-macos-${{ matrix.target }}
           path: dist
           if-no-files-found: error
+      # The normal build cross-compiles x86_64 and tests it after publication;
+      # an Intel runner can test it before.
+      - name: Run the x86_64 wheel before a recovery publishes it
+        if: needs.recover-check.result == 'success'
+        env:
+          VERSION: ${{ needs.recover-check.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3.13 -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/python" -m pip install -q --require-hashes -r .github/requirements/numpy.txt
+          "$RUNNER_TEMP/smoke/bin/python" -m pip install -q --no-deps dist/chematic-*-cp313-cp313-*.whl
+          "$RUNNER_TEMP/smoke/bin/python" scripts/release/release_package_smoke.py --version "$VERSION" --output "$RUNNER_TEMP/smoke.json"
 
   windows:
     if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
@@ -366,23 +434,27 @@ jobs:
     # job, so each post-qualification job states its own success condition.
     if: >-
       ${{ !cancelled() && !contains(github.ref_name, '-')
-      && needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
       && needs.macos.result == 'success'
-      && needs.windows.result == 'success' && needs.sdist.result == 'success' }}
+      && (needs.recover-check.result == 'success'
+      || (needs.linux.result == 'success' && needs.linux-riscv64-test.result == 'success'
+      && needs.windows.result == 'success' && needs.sdist.result == 'success')) }}
     name: Publish to PyPI
     runs-on: ubuntu-latest
-    needs: [linux, linux-riscv64-test, macos, windows, sdist]
+    needs: [recover-check, linux, linux-riscv64-test, macos, windows, sdist]
     environment:
       name: pypi
       url: https://pypi.org/project/chematic/
     permissions:
+      actions: read
       contents: read
       id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.recover_tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          ref: ${{ github.ref }}
+          ref: ${{ needs.recover-check.outputs.commit || github.ref }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
@@ -391,15 +463,26 @@ jobs:
           pattern: wheels-*
           merge-multiple: true
           path: dist
+      # In a recovery the step above brought only this run's macOS x86_64 wheels.
+      - name: Take the other distributions from the tag's Release run
+        if: needs.recover-check.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.recover_run_id }}
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release-run" \
+            --pattern 'wheels-linux-*' --pattern 'wheels-windows-*' --pattern wheels-macos-aarch64 --pattern wheels-sdist
+          find "$RUNNER_TEMP/release-run" -type f -exec mv -n -t dist {} +
+          test -z "$(find "$RUNNER_TEMP/release-run" -type f)"
       - name: Validate complete distribution matrix and wheel stubs
         run: |
-          python scripts/release/check_pypi_dist.py --dist dist --version "${GITHUB_REF_NAME#v}"
+          python scripts/release/check_pypi_dist.py --dist dist --version "${RELEASE_TAG#v}"
           python scripts/checks/check_python_stubs.py --wheel "dist/chematic-*.whl"
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           skip-existing: true
       - name: Verify published file hashes against the built distributions
-        run: python scripts/release/check_pypi_dist.py --dist dist --version "${GITHUB_REF_NAME#v}" --verify-published
+        run: python scripts/release/check_pypi_dist.py --dist dist --version "${RELEASE_TAG#v}" --verify-published
 
   # chematic[names] depends on chematic-names-cjk (pure-Python offline
   # CJK dictionary). It is built and published separately from the chematic
@@ -407,10 +490,11 @@ jobs:
   # dispatch with names_cjk_tag backfills it for an already released tag.
   names-cjk-dist:
     name: Build chematic-names-cjk
-    needs: [preflight, qualified]
+    needs: [preflight, recover-check, qualified]
     if: >-
       ${{ !cancelled() && (
-        (github.event_name == 'push' && needs.qualified.result == 'success'
+        needs.recover-check.result == 'success'
+        || (github.event_name == 'push' && needs.qualified.result == 'success'
          && !contains(github.ref_name, '-'))
         || (github.event_name == 'workflow_dispatch' && inputs.names_cjk_tag != '')) }}
     runs-on: ubuntu-latest
@@ -420,7 +504,7 @@ jobs:
       - name: Choose release tag
         id: ver
         env:
-          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.names_cjk_tag }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.recover_tag || inputs.names_cjk_tag }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a release tag: $TAG"; exit 1; }
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -457,7 +541,7 @@ jobs:
     # On a tag push, publish only after chematic itself is on PyPI.
     if: >-
       ${{ !cancelled() && needs.names-cjk-dist.result == 'success'
-      && (github.event_name == 'workflow_dispatch' || needs.publish.result == 'success') }}
+      && (inputs.names_cjk_tag != '' || needs.publish.result == 'success') }}
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -492,25 +576,26 @@ jobs:
 
   published-wheel-smoke:
     name: Verify published wheels
-    needs: [preflight, publish]
+    needs: [preflight, recover-check, publish]
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     uses: ./.github/workflows/release-package-smoke.yml
     with:
-      version: ${{ needs.preflight.outputs.version }}
+      version: ${{ needs.recover-check.outputs.version || needs.preflight.outputs.version }}
 
   published-wheel-chemistry:
     name: Verify published chemistry
-    needs: [preflight, publish]
+    needs: [preflight, recover-check, publish]
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     uses: ./.github/workflows/published-wheel-chemistry-gates.yml
     with:
-      version: ${{ needs.preflight.outputs.version }}
+      version: ${{ needs.recover-check.outputs.version || needs.preflight.outputs.version }}
       biotransformer_corpus: true
 
   release:
     name: Create GitHub Release
     needs:
       - preflight
+      - recover-check
       - publish-crates
       - publish-npm
       - publish
@@ -526,22 +611,25 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+    env:
+      RELEASE_TAG: ${{ inputs.recover_tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
+          ref: ${{ inputs.recover_tag != '' && format('refs/tags/{0}', inputs.recover_tag) || github.ref }}
       - name: Extract release notes
         run: |
           OLD=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null | sed 's/^v//' || echo '0.0.0')
-          python3 scripts/release/make_release_notes.py --old "$OLD" --expect-version "${GITHUB_REF_NAME#v}" --notes-file /tmp/release_notes.md
+          python3 scripts/release/make_release_notes.py --old "$OLD" --expect-version "${RELEASE_TAG#v}" --notes-file /tmp/release_notes.md
       - name: Generate machine-readable release metadata
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          COMMIT="$(git rev-list -1 "$GITHUB_REF_NAME")"
-          RELEASED_AT="$(git for-each-ref --format='%(taggerdate:iso-strict)' "refs/tags/${GITHUB_REF_NAME}")"
+          VERSION="${RELEASE_TAG#v}"
+          COMMIT="$(git rev-list -1 "$RELEASE_TAG")"
+          RELEASED_AT="$(git for-each-ref --format='%(taggerdate:iso-strict)' "refs/tags/${RELEASE_TAG}")"
           if [ -z "$RELEASED_AT" ]; then
-            RELEASED_AT="$(git log -1 --format=%cI "${GITHUB_REF_NAME}^{commit}")"
+            RELEASED_AT="$(git log -1 --format=%cI "${RELEASE_TAG}^{commit}")"
           fi
           python3 scripts/release/generate_release_metadata.py \
             --version "$VERSION" \
@@ -563,24 +651,24 @@ jobs:
         env:
           BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           jq -c . "$BUNDLE_PATH" > "/tmp/chematic-release-metadata-${VERSION}.json.intoto.jsonl"
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ github.ref_name }}" \
-            --title "${{ github.ref_name }}" \
+          gh release create "${RELEASE_TAG}" \
+            --title "${RELEASE_TAG}" \
             --notes-file /tmp/release_notes.md \
             --verify-tag \
-            "/tmp/chematic-release-metadata-${GITHUB_REF_NAME#v}.json" \
-            "/tmp/chematic-release-metadata-${GITHUB_REF_NAME#v}.json.intoto.jsonl"
+            "/tmp/chematic-release-metadata-${RELEASE_TAG#v}.json" \
+            "/tmp/chematic-release-metadata-${RELEASE_TAG#v}.json.intoto.jsonl"
 
   recover-v122-pypi:
     name: Recover v1.2.2 PyPI publication
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-      && inputs.names_cjk_tag == '' && !inputs.macos_wheel_dry_run
+      && inputs.names_cjk_tag == '' && inputs.recover_tag == '' && !inputs.macos_wheel_dry_run
       && !inputs.riscv64_wheel_dry_run
     runs-on: ubuntu-24.04
     environment:
