@@ -39,8 +39,7 @@ the draft lacks most sections.
 - More input formats and `render --to md|txt|xlsx`; see the
   [crate README](https://github.com/kent-tokyo/chematic/blob/main/crates/chemilva-mhlw/README.md#file-formats).
 - PDF output and PDF text extraction use `harumi` 1.x instead of `harumi` 0.4
-  and `pdf-extract`. Tables are written as `key: value` lines, and fonts need
-  TrueType outlines (Arial Unicode, Meiryo, IPA Gothic; not Hiragino or Noto CJK).
+  and `pdf-extract`.
 - DOCX is read and written by local code instead of `docx-rust` and `docx-rs`;
   HTML is read with `html5ever` instead of `scraper`.
 - `eval-corpus` falls back to a bundled copy of the quality-check script (it

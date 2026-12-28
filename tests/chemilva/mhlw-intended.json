@@ -58,7 +58,7 @@
   "exit": 0,
   "files": {},
   "stderr": "",
-  "stdout": "安全データシート — 合成テキスト113：<&>\"\n値\" 国際\n1. 化学品及び会社情報\nSupplierInformation Address合成テキスト109：<&>\"値\" 国際\nCompanyName合成テキスト110：<&>\"値\" 国際\nEmergencyContact\nPhone\n03-1234-5678\nFax03-1234-5678\nPhone03-1234-5678\nTradeProductIdentity ProductNoUser\nsynthetic text 111\nTradeNameENsynthetic text 112\nTradeNameJP合成テキスト113：<&>\"値\" 国際\nUseAndUseAdvisedAgai Use\nnst 合成テキスト114：<&>\"値\" 国際\n2. 危険有害性の要約\nClassification EnvironmentalEffect\nAquaticToxicityAcute合成テキスト34：<&>\"値\" 国際\nHealthEffect\nAcuteToxicityInhalationVapour合成テキスト35：<&>\"値\" 国際\nAcuteToxicityOral合成テキスト36：<&>\"値\" 国際\nEyeDamageOrIrritation合成テキスト37：<&>\"値\" 国際\nReproductiveToxicity\nCategory合成テキスト38：<&>\"値\" 国際\nSkinCorrosionIrritation合成テキスト39：<&>\"値\" 国際\nSpecificTargetOrganRE\nCategoryTargetOrgan\n合成テキスト40：<&>\"値\" 国際合成テキスト41：<&>\"値\" 国際,\n合成テキスト42：<&>\"値\" 国際, 合成テキスト43：<&>\"値\" 国際,\n合成テキスト44：<&>\"値\" 国際\nSpecificTargetOrganSE\nCategoryTargetOrgan\n合成テキスト45：<&>\"値\" 国際合成テキスト46：<&>\"値\" 国際,\n合成テキスト47：<&>\"値\" 国際, 合成テキスト48：<&>\"値\" 国際,\n合成テキスト49：<&>\"値\" 国際, 合成テキスト50：<&>\"値\" 国際\n合成テキスト51：<&>\"値\" 国際合成テキスト52：<&>\"値\" 国際\nPhysicochemicalEffect\nCorrosiveToMetals合成テキスト53：<&>\"値\" 国際\nExplosives合成テキスト54：<&>\"値\" 国際\nFlammableAerosols合成テキスト55：<&>\"値\" 国際\nFlammableGases合成テキスト56：<&>\"値\" 国際\nFlammableLiquids合成テキスト57：<&>\"値\" 国際\nFlammableSolids合成テキスト58：<&>\"値\" 国際\nGasesUnderPressure合成テキスト59：<&>\"値\" 国際\nOrganicPeroxides合成テキスト60：<&>\"値\" 国際\nOxidisingGases合成テキスト61：<&>\"値\" 国際\nOxidisingLiquids合成テキスト62：<&>\"値\" 国際\nOxidisingSolids合成テキスト63：<&>\"値\" 国際\nPyrophoricLiquids合成テキスト64：<&>\"値\" 国際\nPyrophoricSolids合成テキスト65：<&>\"値\" 国際\nHazardLabelling HazardStatement\nFullTextHazardStatementCode\n合成テキスト66：<&>\"値\" 国際H225\n合成テキスト67：<&>\"値\" 国際H302\n合成テキスト68：<&>\"値\" 国際H331\n合成テキスト69：<&>\"値\" 国際H315\n合成テキスト70：<&>\"値\" 国際H318\n合成テキスト71：<&>\"値\" 国際\n合成テキスト72：<&>\"値\" 国際\n合成テキスト73：<&>\"値\" 国際\n合成テキスト74：<&>\"値\" 国際\n合成テキスト75：<&>\"値\" 国際\n合成テキスト76：<&>\"値\" 国際\nPrecautionaryStatements\nDisposal\nFullTextPrecautionaryStatementCode\n合成テキスト77：<&>\"値\" 国際P501\nPrevention\n合成テキスト78：<&>\"値\" 国際P210\n合成テキスト79：<&>\"値\" 国際P233\n合成テキスト80：<&>\"値\" 国際\n合成テキスト81：<&>\"値\" 国際P241\n合成テキスト82：<&>\"値\" 国際P242\n合成テキスト83：<&>\"値\" 国際P243\n合成テキスト84：<&>\"値\" 国際P280\n合成テキスト85：<&>\"値\" 国際P264\n合成テキスト86：<&>\"値\" 国際P270\n合成テキスト87：<&>\"値\" 国際P271\n合成テキスト88：<&>\"値\" 国際P201\n合成テキスト89：<&>\"値\" 国際P202\n合成テキスト90：<&>\"値\" 国際\n合成テキスト91：<&>\"値\" 国際P260\n合成テキスト92：<&>\"値\" 国際P273\nResponse\n合成テキスト93：<&>\"値\" 国際P303+P361+P353\n合成テキスト94：<&>\"値\" 国際P370+P378\n合成テキスト95：<&>\"値\" 国際P301+P312\n合成テキスト96：<&>\"値\" 国際P330\n合成テキスト97：<&>\"値\" 国際P304+P340\n合成テキスト98：<&>\"値\" 国際P311\n合成テキスト99：<&>\"値\" 国際P302+P352\n合成テキスト100：<&>\"値\" 国際P333+P313\n合成テキスト101：<&>\"値\" 国際P362\n合成テキスト102：<&>\"値\" 国際P305+P351+P338\n合成テキスト103：<&>\"値\" 国際P310\n合成テキスト104：<&>\"値\" 国際P308+P313\n合成テキスト105：<&>\"値\" 国際P314\nStorage\n合成テキスト106：<&>\"値\" 国際P403+P235\n合成テキスト107：<&>\"値\" 国際P405\nSignalWord合成テキスト108：<&>\"値\" 国際\n3. 組成及び成分情報\nCompositionAndConcen ConcentrationMolecularFormulaMolecularWeightSubstanc\ntration eIdentifiers\nC3H5Cl76.52\nCompositionType 合成テキスト6：<&>\"値\" 国際\n4. 応急措置\nExposureRoute FirstAidEye\nFullText合成テキスト26：<&>\"値\" 国際\nFirstAidIngestion\nFullText合成テキスト27：<&>\"値\" 国際\nFirstAidInhalation\nFullText合成テキスト28：<&>\"値\" 国際\nFirstAidSkin\nFullText合成テキスト29：<&>\"値\" 国際\n5. 火災時の措置\nFireAndExplosionHazard FullText合成テキスト22：<&>\"値\" 国際\ns\nFireFightingProcedures FullText合成テキスト23：<&>\"値\" 国際\nMediaToBeUsed FullText合成テキスト24：<&>\"値\" 国際\nSpecialProtectiveEquip FullText合成テキスト25：<&>\"値\" 国際\nmentForFirefighters\n6. 漏出時の措置\nContainmentAndCleanin FullText合成テキスト1：<&>\"値\" 国際\ngUp\nEnvironmentalPrecautio FullText合成テキスト2：<&>\"値\" 国際\nns\nHumanExposureAndEm FullText合成テキスト3：<&>\"値\" 国際\nergencyMeasuress\n7. 取扱い及び保管上の注意\nSafeHandling HandlingPrecautions合成テキスト30：<&>\"値\" 国際\nTechnicalMeasuresAndStorageConditions\nProtectiveMeasures合成テキスト31：<&>\"値\" 国際\nVentilationCondition合成テキスト32：<&>\"値\" 国際\nStorage ConditionsForSafeStorage\nTechnicalMeasuresAndStorageConditions合成テキスト33：\n<&>\"値\" 国際\n8. ばく露防止及び保護措置\nAppropriateEngineering 合成テキスト13：<&>\"値\" 国際\nControls 合成テキスト14：<&>\"値\" 国際\nOccupationalExposureLi AdditionalInfo\nmits\nPersonalProtectionEqui EyeProtection\npment FullText\n合成テキスト18：<&>\"値\" 国際\nHandProtection\nFullText\n合成テキスト19：<&>\"値\" 国際\nRespiratoryProtection\nFullText\n合成テキスト20：<&>\"値\" 国際\nSkinProtection\nFullText\n合成テキスト21：<&>\"値\" 国際\n9. 物理的及び化学的性質\nBasePhysicalChemicalPr Colour合成テキスト117：<&>\"値\" 国際\noperties Odour合成テキスト118：<&>\"値\" 国際\nPhysicalState合成テキスト119：<&>\"値\" 国際\nBoilingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト121：<&>\"値\" 国際\nDensities AdditionalInfoNumericRangeWithUnitAndQualifier\nFlashPoint AdditionalInfoNumericRangeWithUnitAndQualifier\nMeltingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト128：<&>\"値\" 国際\nOtherPhysicalChemicalP AdditionalInfoItemName\nroperty 合成テキスト133：<&>\"値\" 国際\n合成テキスト135：<&>\"値\" 国際\n合成テキスト137：<&>\"値\" 国際\n合成テキスト139：<&>\"値\" 国際\n合成テキスト141：<&>\"値\" 国際\n合成テキスト143：<&>\"値\" 国際\n合成テキスト146：<&>\"値\" 国際\nSolubilities WaterSolubility\nAdditionalInfo\nVapourPressure AdditionalInfoNumericRangeWithUnitAndQualifier\n10. 安定性及び反応性\nConditionsToAvoid 合成テキスト177：<&>\"値\" 国際\nHazardousDecompositio Substance合成テキスト178：<&>\"値\" 国際\nnProducts\nHazardousReactions FullText合成テキスト179：<&>\"値\" 国際\nMaterialsToAvoid 合成テキスト180：<&>\"値\" 国際\nStabilityDescription 合成テキスト181：<&>\"値\" 国際\n11. 有害性情報\nAcuteToxicity AspirationHazard\n12. 環境影響情報\nAdditionalEcotoxInform EcotoxicologicalInformation\nation\n合成テキスト10：<&>\"値\"\n国際\n13. 廃棄上の注意\nFullText 合成テキスト7：<&>\"値\" 国際\nPackagingWaste 合成テキスト8：<&>\"値\" 国際\nProductWaste 合成テキスト9：<&>\"値\" 国際\n14. 輸送上の注意\nDomesticRegulations FullTextTransportationType\n合成テキスト222：<&>\"値\" 国際合成テキスト223：<&>\"値\" 国際\n合成テキスト224：<&>\"値\" 国際合成テキスト225：<&>\"値\" 国際\n合成テキスト226：<&>\"値\" 国際合成テキスト227：<&>\"値\" 国際\nInternationalRegulations RegulationName\n15. 適用法令\nOtherLegislation Legislation\nLegislationNameRegulations\n合成テキスト150：<&>\"値\" 国際\n合成テキスト153：<&>\"値\" 国際\n合成テキスト162：<&>\"値\" 国際\n合成テキスト165：<&>\"値\" 国際\n合成テキスト168：<&>\"値\" 国際\n合成テキスト171：<&>\"値\" 国際\n合成テキスト174：<&>\"値\" 国際\n16. その他の情報\nRelatedDocuments 合成テキスト115：<&>\"値\" 国際\nRevisionInformation FullTextLastUpdateDate\n合成テキスト116：<&>\"値\" 国際2010-03-31\n"
+  "stdout": "安全データシート — 合成テキスト113：<&>\"\n値\" 国際\n1. 化学品及び会社情報\nSupplierInformation Address合成テキスト109：<&>\"値\" 国際\nCompanyName合成テキスト110：<&>\"値\" 国際\nEmergencyContact\nPhone\n03-1234-5678\nFax03-1234-5678\nPhone03-1234-5678\nTradeProductIdentity ProductNoUser\nsynthetic text 111\nTradeNameENsynthetic text 112\nTradeNameJP合成テキスト113：<&>\"値\" 国際\nUseAndUseAdvisedAgai Use\nnst 合成テキスト114：<&>\"値\" 国際\n2. 危険有害性の要約\nClassification EnvironmentalEffect\nAquaticToxicityAcute合成テキスト34：<&>\"値\" 国際\nHealthEffect\nAcuteToxicityInhalationVapour合成テキスト35：<&>\"値\" 国際\nAcuteToxicityOral合成テキスト36：<&>\"値\" 国際\nEyeDamageOrIrritation合成テキスト37：<&>\"値\" 国際\nReproductiveToxicity\nCategory合成テキスト38：<&>\"値\" 国際\nSkinCorrosionIrritation合成テキスト39：<&>\"値\" 国際\nSpecificTargetOrganRE\nCategoryTargetOrgan\n合成テキスト40：<&>\"値\" 国際合成テキスト41：<&>\"値\" 国際,\n合成テキスト42：<&>\"値\" 国際, 合成テキスト43：<&>\"値\" 国際,\n合成テキスト44：<&>\"値\" 国際\nSpecificTargetOrganSE\nCategoryTargetOrgan\n合成テキスト45：<&>\"値\" 国際合成テキスト46：<&>\"値\" 国際,\n合成テキスト47：<&>\"値\" 国際, 合成テキスト48：<&>\"値\" 国際,\n合成テキスト49：<&>\"値\" 国際, 合成テキスト50：<&>\"値\" 国際\n合成テキスト51：<&>\"値\" 国際合成テキスト52：<&>\"値\" 国際\nPhysicochemicalEffect\nCorrosiveToMetals合成テキスト53：<&>\"値\" 国際\nExplosives合成テキスト54：<&>\"値\" 国際\nFlammableAerosols合成テキスト55：<&>\"値\" 国際\nFlammableGases合成テキスト56：<&>\"値\" 国際\nFlammableLiquids合成テキスト57：<&>\"値\" 国際\nFlammableSolids合成テキスト58：<&>\"値\" 国際\nGasesUnderPressure合成テキスト59：<&>\"値\" 国際\nOrganicPeroxides合成テキスト60：<&>\"値\" 国際\nOxidisingGases合成テキスト61：<&>\"値\" 国際\nOxidisingLiquids合成テキスト62：<&>\"値\" 国際\nOxidisingSolids合成テキスト63：<&>\"値\" 国際\nPyrophoricLiquids合成テキスト64：<&>\"値\" 国際\nPyrophoricSolids合成テキスト65：<&>\"値\" 国際\nHazardLabelling HazardStatement\nFullTextHazardStatementCode\n合成テキスト66：<&>\"値\" 国際H225\n合成テキスト67：<&>\"値\" 国際H302\n合成テキスト68：<&>\"値\" 国際H331\n合成テキスト69：<&>\"値\" 国際H315\n合成テキスト70：<&>\"値\" 国際H318\n合成テキスト71：<&>\"値\" 国際\n合成テキスト72：<&>\"値\" 国際\n合成テキスト73：<&>\"値\" 国際\n合成テキスト74：<&>\"値\" 国際\n合成テキスト75：<&>\"値\" 国際\n合成テキスト76：<&>\"値\" 国際\nPrecautionaryStatements\nDisposal\nFullTextPrecautionaryStatementCode\n合成テキスト77：<&>\"値\" 国際P501\nPrevention\n合成テキスト78：<&>\"値\" 国際P210\n合成テキスト79：<&>\"値\" 国際P233\n合成テキスト80：<&>\"値\" 国際\n合成テキスト81：<&>\"値\" 国際P241\n合成テキスト82：<&>\"値\" 国際P242\n合成テキスト83：<&>\"値\" 国際P243\n合成テキスト84：<&>\"値\" 国際P280\n合成テキスト85：<&>\"値\" 国際P264\n合成テキスト86：<&>\"値\" 国際P270\n合成テキスト87：<&>\"値\" 国際P271\n合成テキスト88：<&>\"値\" 国際P201\n合成テキスト89：<&>\"値\" 国際P202\n合成テキスト90：<&>\"値\" 国際\n合成テキスト91：<&>\"値\" 国際P260\n合成テキスト92：<&>\"値\" 国際P273\nResponse\n合成テキスト93：<&>\"値\" 国際P303+P361+P353\n合成テキスト94：<&>\"値\" 国際P370+P378\n合成テキスト95：<&>\"値\" 国際P301+P312\n合成テキスト96：<&>\"値\" 国際P330\n合成テキスト97：<&>\"値\" 国際P304+P340\n合成テキスト98：<&>\"値\" 国際P311\n合成テキスト99：<&>\"値\" 国際P302+P352\n合成テキスト100：<&>\"値\" 国際P333+P313\n合成テキスト101：<&>\"値\" 国際P362\n合成テキスト102：<&>\"値\" 国際P305+P351+P338\n合成テキスト103：<&>\"値\" 国際P310\n合成テキスト104：<&>\"値\" 国際P308+P313\n合成テキスト105：<&>\"値\" 国際P314\nStorage\n合成テキスト106：<&>\"値\" 国際P403+P235\n3. 組成及び成分情報\nCompositionAndConcen ConcentrationMolecularFormulaMolecularWeightSubstanc\ntration eIdentifiers\nC3H5Cl76.52\nCompositionType 合成テキスト6：<&>\"値\" 国際\n4. 応急措置\nExposureRoute FirstAidEye\nFullText合成テキスト26：<&>\"値\" 国際\nFirstAidIngestion\nFullText合成テキスト27：<&>\"値\" 国際\nFirstAidInhalation\nFullText合成テキスト28：<&>\"値\" 国際\nFirstAidSkin\nFullText合成テキスト29：<&>\"値\" 国際\n5. 火災時の措置\nFireAndExplosionHazard FullText合成テキスト22：<&>\"値\" 国際\ns\nFireFightingProcedures FullText合成テキスト23：<&>\"値\" 国際\nMediaToBeUsed FullText合成テキスト24：<&>\"値\" 国際\nSpecialProtectiveEquip FullText合成テキスト25：<&>\"値\" 国際\nmentForFirefighters\n6. 漏出時の措置\nContainmentAndCleanin FullText合成テキスト1：<&>\"値\" 国際\ngUp\nEnvironmentalPrecautio FullText合成テキスト2：<&>\"値\" 国際\nns\nHumanExposureAndEm FullText合成テキスト3：<&>\"値\" 国際\nergencyMeasuress\n7. 取扱い及び保管上の注意\nSafeHandling HandlingPrecautions合成テキスト30：<&>\"値\" 国際\nTechnicalMeasuresAndStorageConditions\nProtectiveMeasures合成テキスト31：<&>\"値\" 国際\nVentilationCondition合成テキスト32：<&>\"値\" 国際\nStorage ConditionsForSafeStorage\nTechnicalMeasuresAndStorageConditions合成テキスト33：\n<&>\"値\" 国際\n8. ばく露防止及び保護措置\nAppropriateEngineering 合成テキスト13：<&>\"値\" 国際\nControls 合成テキスト14：<&>\"値\" 国際\nOccupationalExposureLi AdditionalInfo\nmits\nPersonalProtectionEqui EyeProtection\npment FullText\n合成テキスト18：<&>\"値\" 国際\nHandProtection\nFullText\n合成テキスト19：<&>\"値\" 国際\nRespiratoryProtection\nFullText\n合成テキスト20：<&>\"値\" 国際\nSkinProtection\nFullText\n合成テキスト21：<&>\"値\" 国際\n9. 物理的及び化学的性質\nBasePhysicalChemicalPr Colour合成テキスト117：<&>\"値\" 国際\noperties Odour合成テキスト118：<&>\"値\" 国際\nPhysicalState合成テキスト119：<&>\"値\" 国際\nBoilingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト121：<&>\"値\" 国際\nDensities AdditionalInfoNumericRangeWithUnitAndQualifier\nFlashPoint AdditionalInfoNumericRangeWithUnitAndQualifier\nMeltingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト128：<&>\"値\" 国際\nOtherPhysicalChemicalP AdditionalInfoItemName\nroperty 合成テキスト133：<&>\"値\" 国際\n合成テキスト135：<&>\"値\" 国際\n合成テキスト137：<&>\"値\" 国際\n合成テキスト139：<&>\"値\" 国際\n合成テキスト141：<&>\"値\" 国際\n合成テキスト143：<&>\"値\" 国際\n合成テキスト146：<&>\"値\" 国際\nSolubilities WaterSolubility\nAdditionalInfo\nVapourPressure AdditionalInfoNumericRangeWithUnitAndQualifier\n10. 安定性及び反応性\nConditionsToAvoid 合成テキスト177：<&>\"値\" 国際\nHazardousDecompositio Substance合成テキスト178：<&>\"値\" 国際\nnProducts\nHazardousReactions FullText合成テキスト179：<&>\"値\" 国際\nMaterialsToAvoid 合成テキスト180：<&>\"値\" 国際\nStabilityDescription 合成テキスト181：<&>\"値\" 国際\n11. 有害性情報\nAcuteToxicity AspirationHazard\n12. 環境影響情報\nAdditionalEcotoxInform EcotoxicologicalInformation\nation\n合成テキスト10：<&>\"値\"\n国際\n13. 廃棄上の注意\nFullText 合成テキスト7：<&>\"値\" 国際\nPackagingWaste 合成テキスト8：<&>\"値\" 国際\nProductWaste 合成テキスト9：<&>\"値\" 国際\n14. 輸送上の注意\nDomesticRegulations FullTextTransportationType\n合成テキスト222：<&>\"値\" 国際合成テキスト223：<&>\"値\" 国際\n合成テキスト224：<&>\"値\" 国際合成テキスト225：<&>\"値\" 国際\n合成テキスト226：<&>\"値\" 国際合成テキスト227：<&>\"値\" 国際\nInternationalRegulations RegulationName\n15. 適用法令\nOtherLegislation Legislation\nLegislationNameRegulations\n合成テキスト150：<&>\"値\" 国際\n合成テキスト153：<&>\"値\" 国際\n合成テキスト162：<&>\"値\" 国際\n合成テキスト165：<&>\"値\" 国際\n合成テキスト168：<&>\"値\" 国際\n合成テキスト171：<&>\"値\" 国際\n合成テキスト174：<&>\"値\" 国際\n16. その他の情報\nRelatedDocuments 合成テキスト115：<&>\"値\" 国際\nRevisionInformation FullTextLastUpdateDate\n合成テキスト116：<&>\"値\" 国際2010-03-31\n"
  },
  "extract-text latin.pdf": {
   "exit": 0,
@@ -75,7 +75,7 @@
  "render blocked pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "a1e2e845421bae81275b4e657a8d96f9fd2ad831e126a396a823f4ca4b1692a9"
+   "r.pdf": "6df7d9f3a1b20d2ad6429b42a220dba57fb74997c0f552ddfe755d62cc3c8b0e"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -83,7 +83,7 @@
  "render blocked pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "e25c5b3892372846f4bd78b9a2900d3aa4e4dfaba54de71d622c0a56725b92c2"
+   "r.pdf": "a77e13e836342e08303f976c27bfbb2d17d10c9db5b08bc0682151f8668273dc"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -91,7 +91,7 @@
  "render blocked pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "475f85d649013d762a81c4ecfa6091a59ba2945f201cf237ef2549ed7214f102"
+   "r.pdf": "aac38ee92e6802def507938015910d2dbe6aa91ea66edafb521846626cdd1afd"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -99,7 +99,7 @@
  "render blocked pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "2ee8325a8cd738c47190e10179c7030b2242266c259b7971d9654a5a60ba799d"
+   "r.pdf": "6d9f8345074fb4e833387e7099b7d82a137d0a4da24df3c4df1e1d715aa79f44"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -107,7 +107,7 @@
  "render empty pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "a8366fc2ffaefafbe2123afade383626890b81a4961de1e6d896aa51be47007f"
+   "r.pdf": "22f75eec6d8fcc86997e8675f9d3b732c31a2a358b18a57d7b41fb4fc8dc4626"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -115,7 +115,7 @@
  "render empty pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "a58fe51bf46621d4be713bea2ce46ea0cb34b316910e131026842f3cb6a87ef7"
+   "r.pdf": "98670d096f26a11237341a3d1a48191e2d6b36002867f892f3d44b4727c72ee0"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -123,7 +123,7 @@
  "render empty pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "913cfb422cac4b074582cdd0fc03e7a1422abd900a97157b145795c019687e11"
+   "r.pdf": "5478c6331b8bb12846bdd5017acf8d42c44c9389bddf3cf0b2f1085767f928a7"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -131,7 +131,7 @@
  "render empty pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "36637de7a9f95fbbf4c0308490dc8786f479a80aee783abbf039fd5aed6ecd21"
+   "r.pdf": "bcf7e0edf4891a7b2edfc35b82ee501820c7fc20fc098757224bc0d04fe13f18"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -139,7 +139,7 @@
  "render ethanol pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "c580da46493737992a93f5d2a6ba3239686aa6ea75c8fac374452b12a61b3a62"
+   "r.pdf": "d30cc31c9b4e2e6b3d56754f18b33bc6384c36dbe70e8008e36cb8a4a7a97d04"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -147,7 +147,7 @@
  "render ethanol pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "472795c7a601fac3b928d3c4b19a53cd1c0c49dee9b9104c48e4ef687f5ac2be"
+   "r.pdf": "5381383d050a5c24acd995ef1a149824f3f62cce264cc85dee078230ca34db77"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -155,7 +155,7 @@
  "render ethanol pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "72ef938b6bbc8cb7ea33aeaf42436afc8364a257c9f4d63a905446d754d4de8d"
+   "r.pdf": "0757f92e0cdb8bc8ec2327bd40af066c33181dfbbcb8f457e6d2c5a6ecb9db1a"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -163,7 +163,7 @@
  "render ethanol pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "c697a782058f946977f108404f92f463401c7b52c0ec6bdf764d6b966ba1552f"
+   "r.pdf": "564364ecf9b81a1e48f7139876cc83e11f2549911806725eb30129ee58ceb2f0"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -171,7 +171,7 @@
  "render mixture pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "c27b9ff1fee150ed0d53bb660cf530572c799d30a9088cd24b2bc7dec85ec74c"
+   "r.pdf": "bbddfdf46b2f37eb8d9e3351f949c48f07640981e98577171d8a1bfa092e6151"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -179,7 +179,7 @@
  "render mixture pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "79e5888cd8d6e00bfc7673506b1993619aea879064ab2a7023e86c9b155ace30"
+   "r.pdf": "1ca8093ff677ce9126589e41a16c79e107b1133ff269c3317334cbbec9ed98ec"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -187,7 +187,7 @@
  "render mixture pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "2354b4471a25f0988db5ff5f08236318ba8203bd75295dceeeecaa5e7c5b8abf"
+   "r.pdf": "602400e90849d41a56454b575251d9d31b6ff81f2a9806c8e7b92c491daf0f48"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -195,7 +195,7 @@
  "render mixture pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "4e27477597870b921202e882dfc6b4b0297ab4a0efd75c48b981a128f5614f86"
+   "r.pdf": "b7c2eee8ec8da8977315c7eacc124bf202c8e7bb09e47618f34d53c383d2c9e2"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -203,7 +203,7 @@
  "render populated pdf en": {
   "exit": 0,
   "files": {
-   "r.pdf": "193889e339fa4ee3f050c86595855ea7b21dfb9ebbda8c71454d99969bacf1a3"
+   "r.pdf": "f02a5a498d24d8e4716ba74b28d5dae701f3188acb5901c801c064172abca682"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -211,7 +211,7 @@
  "render populated pdf ja": {
   "exit": 0,
   "files": {
-   "r.pdf": "e10fcdd60097f63af7c9b3d76860c5401f892e5385f19cf09d704f49db470d2e"
+   "r.pdf": "c572fad042ebc82669f10b08a88e48313df9ed21eabe06c55e71b9cc88575867"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -219,7 +219,7 @@
  "render populated pdf zh-cn": {
   "exit": 0,
   "files": {
-   "r.pdf": "07c030943549f8c109f46f79b45bde8a4db8ebd23776af348b44e1ec2fa27cdb"
+   "r.pdf": "444792091ac6c307ccebdc390eb7fc41b813f5df8cdfe8beb39ba8189faa0a9c"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
@@ -227,7 +227,7 @@
  "render populated pdf zh-tw": {
   "exit": 0,
   "files": {
-   "r.pdf": "0fd27ce880df406687a9cdc530800b58db05446e6928348d02cbf32ea922ae15"
+   "r.pdf": "a87b68dba722cec0f54c1e8447992397aca4ec87be5582915b99582d503d1b6d"
   },
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""

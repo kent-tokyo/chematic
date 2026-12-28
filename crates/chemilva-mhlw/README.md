@@ -37,10 +37,9 @@ local files run offline.
 
 - The `chematic-normalization` feature and `ChematicNormalizer` are not ported.
   `ChemicalNormalizer` and `UnavailableNormalizer` remain.
-- PDF rendering needs a system CJK font with TrueType outlines (Arial Unicode
-  on macOS, Meiryo on Windows, IPA Gothic on Linux). `harumi` cannot embed CFF
-  fonts such as Hiragino or Noto Sans CJK. The PDF lists each field as a
-  `key: value` line; `sdsforge` drew them in tables.
+- PDF rendering needs a system CJK font (Hiragino or Arial Unicode on macOS,
+  Meiryo on Windows, Noto Sans CJK or IPA Gothic on Linux). Fields are drawn as
+  tables by `harumi`.
 ## Source
 
 `SdsRoot` and the related types were generated from the item-definition workbook

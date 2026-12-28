@@ -1432,6 +1432,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
+name = "fax"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "70ed8646f3993cad0585c6669ffba6f7e5440a0bfb0a1f16600cae33ce7cf307"
+
+[[package]]
 name = "fdeflate"
 version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1670,17 +1676,23 @@ dependencies = [
 
 [[package]]
 name = "harumi"
-version = "1.31.0"
+version = "1.37.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd899f4f7998f359046a2d96216c67445df59bc1905a91773bb1a06fddcef2a3"
+checksum = "916ce6ec6418748c14cceba7cf92f70153fe2ba575340278cc7d2fc2a3e5670d"
 dependencies = [
  "aes",
  "encoding_rs",
+ "fax",
+ "flate2",
  "getrandom 0.4.3",
+ "jpeg-decoder",
  "lopdf",
+ "miniz_oxide 0.9.1",
  "png 0.17.16",
+ "rayon",
  "roxmltree 0.20.0",
  "skrifa",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -2026,6 +2038,12 @@ dependencies = [
  "getrandom 0.4.3",
  "libc",
 ]
+
+[[package]]
+name = "jpeg-decoder"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00810f1d8b74be64b13dbf3db89ac67740615d6c891f0e7b6179326533011a07"
 
 [[package]]
 name = "js-sys"
