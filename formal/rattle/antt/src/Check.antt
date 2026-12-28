@@ -1,0 +1,35 @@
+-- Compares what Rust computed with the models. Used by the generated `Cases`.
+from Prim.Native.Nat use suc, zero, ℕ
+from chematic.BitVec use get, lanes, popcount, set_bit, vand, vor
+from chematic.Similarity use Frac, dice, inter, tanimoto
+from native.Bool use eqb
+from std.Bool use Bool, false, true, ◌&&◌
+from std.List use List, [], ◌∷◌
+
+abbrev pub same : List ℕ → List ℕ → Bool
+same [] [] = true
+same (x ∷ xs) (y ∷ ys) = eqb x y && same xs ys
+same _ _ = false
+
+abbrev pub same_bool : Bool → Bool → Bool
+same_bool true true = true
+same_bool false false = true
+same_bool _ _ = false
+
+abbrev pub same_frac : Frac → ℕ → ℕ → Bool
+same_frac f n d = eqb f.num n && eqb f.den d
+
+-- one case: two word lists, a bit to set and a bit to read, and Rust's answers
+abbrev pub agree :
+    (a b : List ℕ) (i j : ℕ) (aset aand aor : List ℕ) (got : Bool)
+    (pop both tn td dn dd : ℕ) → Bool
+agree a b i j aset aand aor got pop both tn td dn dd =
+    same (set_bit a i) aset
+    && same (vand a b) aand
+    && same (vor a b) aor
+    && same_bool (get (set_bit a i) j) got
+    && eqb (popcount a) pop
+    && eqb (inter a b) both
+    && eqb (lanes a b 0 0 0 0) both
+    && same_frac (tanimoto a b) tn td
+    && same_frac (dice a b) dn dd

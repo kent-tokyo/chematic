@@ -1,0 +1,117 @@
+-- Model of `BitVec2048::tanimoto` / `dice` as exact fractions. The Rust code
+-- divides the same two integers in f64; the harness checks that step.
+from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from chematic.BitVec use count_below, ones, popcount, vand
+from native.Bits use bit_and_comm, bit_and_self, test_bit, test_bit-bit_and
+from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.List use List, [], zip_with, ◌∷◌
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+abbrev pub inter : List ℕ → List ℕ → ℕ
+inter a b = popcount (vand a b)
+
+pub record Frac : Type 0 where
+  pub num : ℕ
+  pub den : ℕ
+
+-- `if denominator == 0 { 1.0 } else { num / den }`
+abbrev pub frac : ℕ → ℕ → Frac
+frac n zero = record { num = 1; den = 1 }
+frac n (suc d) = record { num = n; den = suc d }
+
+abbrev pub tanimoto : List ℕ → List ℕ → Frac
+tanimoto a b = frac (inter a b) (popcount a + popcount b - inter a b)
+
+abbrev pub dice : List ℕ → List ℕ → Frac
+dice a b = frac (2 * inter a b) (popcount a + popcount b)
+
+-- what every similarity value satisfies: a fraction in [0, 1]
+abbrev pub InUnit : Frac → Type 0
+InUnit f = (0 < f.den) × (f.num ≤ f.den)
+
+pub frac-in-unit : (n d : ℕ) → n ≤ d → InUnit (frac n d)
+frac-in-unit n zero h = (omega, omega)
+frac-in-unit n (suc d) h = (omega, h)
+
+pub frac-self : (n d : ℕ) → n ≡ d → (frac n d).num ≡ (frac n d).den
+frac-self n zero h = refl
+frac-self n (suc d) h = h
+
+pub count_below-mono : (n : ℕ) (p q : ℕ → Bool) → ((i : ℕ) → cond (p i) 1 0 ≤ cond (q i) 1 0) → count_below n p ≤ count_below n q
+count_below-mono zero p q h = omega
+count_below-mono (suc n) p q h = omega (count_below-mono n p q h, h n)
+
+bit-le : (x y i : ℕ) → cond (test_bit (bit_and x y) i) 1 0 ≤ cond (test_bit x i) 1 0
+bit-le x y i =
+    let same : test_bit (bit_and x y) i ≡ (test_bit x i && test_bit y i) = test_bit-bit_and x y i in
+    let weaker : (s t : Bool) → cond (s && t) 1 0 ≤ cond s 1 0 = bool-le in
+    rw same (weaker (test_bit x i) (test_bit y i))
+  where
+    bool-le : (s t : Bool) → cond (s && t) 1 0 ≤ cond s 1 0
+    bool-le false t = omega
+    bool-le true false = omega
+    bool-le true true = omega
+
+pub ones-and-le : (x y : ℕ) → ones (bit_and x y) ≤ ones x
+ones-and-le x y = count_below-mono 64 (test_bit (bit_and x y)) (test_bit x) (bit-le x y)
+
+pub inter-comm : (a b : List ℕ) → inter a b ≡ inter b a
+unfolding zip_with
+inter-comm [] [] = refl
+inter-comm [] (y ∷ ys) = refl
+inter-comm (x ∷ xs) [] = refl
+inter-comm (x ∷ xs) (y ∷ ys) =
+    let head : ones (bit_and x y) ≡ ones (bit_and y x) = ap ones (bit_and_comm x y) in
+    let tail : popcount (vand xs ys) ≡ popcount (vand ys xs) = inter-comm xs ys in
+    ap (λ c. c + popcount (vand xs ys)) head ∙ ap (λ c. ones (bit_and y x) + c) tail
+
+pub inter-le-left : (a b : List ℕ) → inter a b ≤ popcount a
+unfolding zip_with
+inter-le-left [] b = omega
+inter-le-left (x ∷ xs) [] = omega
+inter-le-left (x ∷ xs) (y ∷ ys) = omega (inter-le-left xs ys, ones-and-le x y)
+
+pub inter-le-right : (a b : List ℕ) → inter a b ≤ popcount b
+inter-le-right a b = omega (inter-comm a b, inter-le-left b a)
+
+pub inter-self : (a : List ℕ) → inter a a ≡ popcount a
+unfolding zip_with
+inter-self [] = refl
+inter-self (x ∷ xs) =
+    let head : ones (bit_and x x) ≡ ones x = ap ones (bit_and_self x) in
+    let tail : popcount (vand xs xs) ≡ popcount xs = inter-self xs in
+    ap (λ c. c + popcount (vand xs xs)) head ∙ ap (λ c. ones x + c) tail
+
+-- FP07
+pub tanimoto-in-unit : (a b : List ℕ) → InUnit (tanimoto a b)
+tanimoto-in-unit a b =
+    let l : inter a b ≤ popcount a = inter-le-left a b in
+    let r : inter a b ≤ popcount b = inter-le-right a b in
+    frac-in-unit (inter a b) (popcount a + popcount b - inter a b) (omega (l, r))
+
+pub dice-in-unit : (a b : List ℕ) → InUnit (dice a b)
+dice-in-unit a b =
+    let l : inter a b ≤ popcount a = inter-le-left a b in
+    let r : inter a b ≤ popcount b = inter-le-right a b in
+    frac-in-unit (2 * inter a b) (popcount a + popcount b) (omega (l, r))
+
+-- FP08
+pub tanimoto-sym : (a b : List ℕ) → tanimoto a b ≡ tanimoto b a
+tanimoto-sym a b =
+    let union : popcount a + popcount b - inter a b ≡ popcount b + popcount a - inter b a = omega (inter-comm a b) in
+    ap (λ n. frac n (popcount a + popcount b - inter a b)) (inter-comm a b)
+    ∙ ap (frac (inter b a)) union
+
+pub dice-sym : (a b : List ℕ) → dice a b ≡ dice b a
+dice-sym a b =
+    let top : 2 * inter a b ≡ 2 * inter b a = omega (inter-comm a b) in
+    let bottom : popcount a + popcount b ≡ popcount b + popcount a = omega in
+    ap (λ n. frac n (popcount a + popcount b)) top ∙ ap (frac (2 * inter b a)) bottom
+
+-- FP09
+pub tanimoto-self : (a : List ℕ) → (tanimoto a a).num ≡ (tanimoto a a).den
+tanimoto-self a =
+    frac-self (inter a a) (popcount a + popcount a - inter a a) (omega (inter-self a))
+
+pub dice-self : (a : List ℕ) → (dice a a).num ≡ (dice a a).den
+dice-self a = frac-self (2 * inter a a) (popcount a + popcount a) (omega (inter-self a))

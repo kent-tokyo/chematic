@@ -1,0 +1,52 @@
+-- The main theorems, written out again. A proof file that weakens one of them
+-- no longer type-checks here, so a change of statement shows up in this file.
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌/◌, ◌<◌
+from chematic.BitVec use
+    count_below, get, get-vand, get-vor, lanes, lanes-popcount, popcount, popcount-count, set-get_other,
+    set-get_same, set-set_bit, set_bit, vand, vor
+from chematic.Similarity use
+    InUnit, dice, dice-in-unit, dice-self, dice-sym, tanimoto, tanimoto-in-unit, tanimoto-self, tanimoto-sym
+from native.List use length
+from std.Bool use Bool, true, ◌&&◌, ◌||◌
+from std.List use List
+from std.Logic use ◌≢◌
+from std.Path use ◌≡◌
+
+fp01 : (v : List ℕ) (i : ℕ) → i / 64 < length v → get (set_bit v i) i ≡ true
+fp01 = set-get_same
+
+fp02 : (v : List ℕ) (i j : ℕ) → i ≢ j → get (set_bit v i) j ≡ get v j
+fp02 = set-get_other
+
+fp03 : (v : List ℕ) (i : ℕ) → set_bit (set_bit v i) i ≡ set_bit v i
+fp03 = set-set_bit
+
+fp04 : (v : List ℕ) → popcount v ≡ count_below (64 * length v) (get v)
+fp04 = popcount-count
+
+fp05 : (a b : List ℕ) → length a ≡ length b → (i : ℕ) → get (vand a b) i ≡ (get a i && get b i)
+fp05 = get-vand
+
+fp06 : (a b : List ℕ) → length a ≡ length b → (i : ℕ) → get (vor a b) i ≡ (get a i || get b i)
+fp06 = get-vor
+
+fp07-tanimoto : (a b : List ℕ) → InUnit (tanimoto a b)
+fp07-tanimoto = tanimoto-in-unit
+
+fp07-dice : (a b : List ℕ) → InUnit (dice a b)
+fp07-dice = dice-in-unit
+
+fp08-tanimoto : (a b : List ℕ) → tanimoto a b ≡ tanimoto b a
+fp08-tanimoto = tanimoto-sym
+
+fp08-dice : (a b : List ℕ) → dice a b ≡ dice b a
+fp08-dice = dice-sym
+
+fp09-tanimoto : (a : List ℕ) → (tanimoto a a).num ≡ (tanimoto a a).den
+fp09-tanimoto = tanimoto-self
+
+fp09-dice : (a : List ℕ) → (dice a a).num ≡ (dice a a).den
+fp09-dice = dice-self
+
+fp10 : (n : ℕ) (a b : List ℕ) → length a ≡ 4 * n → length b ≡ 4 * n → lanes a b 0 0 0 0 ≡ popcount (vand a b)
+fp10 = lanes-popcount
