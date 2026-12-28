@@ -32,7 +32,7 @@ the draft lacks most sections.
 ## Python
 
 `import sdsforge` becomes `from chemilva import mhlw`, in a wheel built with
-`--features mhlw` (see the [package README](../../crates/chemilva-py/README.md)).
+`--features mhlw` (see the [package README](https://github.com/kent-tokyo/chematic/blob/main/crates/chemilva-py/README.md)).
 
 ## Different from sdsforge
 
