@@ -36,7 +36,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The SDS, GHS, regulation and mixture entry points left in chematic: use
   [Chemilva](docs/chemilva/README.md). They work as before and will be removed
-  in a future release. Python functions and catalogs emit `DeprecationWarning`,
+  in 1.4.0. Python functions and catalogs emit `DeprecationWarning`,
   `chematic sds`, `ghs`, `regulatory` and `mixture` print a notice on stderr,
   and the three facade crates are marked deprecated.
 

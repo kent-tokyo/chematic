@@ -5,7 +5,7 @@ Chemilva (SDS, GHS, chemical regulation and mixture checks) is developed in
 until 0.1.0.
 
 chematic still accepts the old names on top of the published Chemilva crates, but
-they are deprecated, get no new features and will be removed in a future release:
+they are deprecated, get no new features and will be removed in 1.4.0:
 the `chematic-regulatory`, `-ghs` and `-sds` crates, the `sds`, `ghs`,
 `regulatory` and `mixture` commands, the Python modules and the WASM exports.
 See [Moving from chematic to Chemilva](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md).

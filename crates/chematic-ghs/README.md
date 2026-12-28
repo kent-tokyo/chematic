@@ -1,7 +1,7 @@
 # chematic-ghs
 
 **Deprecated: use [`chemilva-ghs`](https://crates.io/crates/chemilva-ghs) in new code.** This crate gets no new
-features and will be removed in a future release.
+features and will be removed in 1.4.0.
 
 Compatibility facade over [`chemilva-ghs`](https://github.com/kent-tokyo/chemilva/blob/master/crates/chemilva-ghs/README.md), where the
 implementation and documentation now live. Every item is re-exported and is the
