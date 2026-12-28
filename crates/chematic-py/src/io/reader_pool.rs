@@ -9,14 +9,17 @@
 //! held it inherits it held, with no thread to release it, and reads on one
 //! thread instead. Modelled in `formal/tla/ReaderPool.tla`.
 //!
+//! The reading thread waits for a background batch on a condition variable and
+//! never parks: on macOS a parked thread waits on a libdispatch semaphore, and
+//! a forked child that reuses its parent's traps (SIGTRAP).
+//!
 //! A fork waits for batches being parsed in the background and keeps new ones
 //! off the pool until it is done; the child starts its counts afresh. Modelled
 //! in `formal/tla/ReaderAhead.tla`.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 
 use pyo3::prelude::*;
 use pyo3::types::{PyCFunction, PyDict};
@@ -77,29 +80,70 @@ impl Drop for InFlight {
     }
 }
 
+/// `None` while parsing; `Some(None)` if parsing panicked.
+struct Slot<U> {
+    result: Mutex<Option<Option<Vec<U>>>>,
+    ready: Condvar,
+}
+
+/// The worker's end. Dropping it unfilled, as a panic does, still wakes the
+/// reader.
+struct Outbox<U> {
+    slot: Arc<Slot<U>>,
+}
+
+impl<U> Outbox<U> {
+    fn fill(&self, result: Option<Vec<U>>) {
+        if let Ok(mut slot) = self.slot.result.lock() {
+            slot.get_or_insert(result);
+            self.slot.ready.notify_all();
+        }
+    }
+}
+
+impl<U> Drop for Outbox<U> {
+    fn drop(&mut self) {
+        self.fill(None);
+    }
+}
+
 /// Where a batch's result arrives, in the process that started it.
 struct Inbox<U> {
     owner: u32,
-    receiver: Option<Mutex<Receiver<Vec<U>>>>,
+    slot: Option<Arc<Slot<U>>>,
 }
 
 impl<U> Inbox<U> {
+    fn new() -> (Outbox<U>, Self) {
+        let slot = Arc::new(Slot {
+            result: Mutex::new(None),
+            ready: Condvar::new(),
+        });
+        let inbox = Self {
+            owner: std::process::id(),
+            slot: Some(Arc::clone(&slot)),
+        };
+        (Outbox { slot }, inbox)
+    }
+
     /// The result; `None` if parsing panicked or happens in another process.
     fn wait(mut self) -> Option<Vec<U>> {
         if self.owner != std::process::id() {
             return None;
         }
-        let receiver = self.receiver.take()?.into_inner().ok()?;
-        receiver.recv().ok()
+        let slot = self.slot.take()?;
+        let result = slot.result.lock().ok()?;
+        let mut result = slot.ready.wait_while(result, |r| r.is_none()).ok()?;
+        result.take().flatten()
     }
 }
 
 impl<U> Drop for Inbox<U> {
     fn drop(&mut self) {
-        // A forked child has no thread that would send, and the channel may be
-        // mid-send, which dropping it would wait for: leak it.
+        // A forked child has no thread that would finish the parse, and the
+        // lock or condition variable may be in use: leak them.
         if self.owner != std::process::id() {
-            std::mem::forget(self.receiver.take());
+            std::mem::forget(self.slot.take());
         }
     }
 }
@@ -122,21 +166,16 @@ impl<T: Send + Sync + 'static, U: Send + 'static> Ahead<T, U> {
             if FORKS.load(Ordering::SeqCst) > 0 {
                 return None;
             }
-            let (sender, receiver) = channel();
+            let (outbox, inbox) = Inbox::new();
             let work = Arc::clone(&items);
             pool.spawn(move || {
                 let _counted = counted;
-                // A panic drops the sender, and `take` repeats the work on the
-                // caller's thread, where it surfaces as an exception.
+                // After a panic `take` repeats the work on the caller's
+                // thread, where it surfaces as an exception.
                 let done = catch_unwind(AssertUnwindSafe(|| work.par_iter().map(parse).collect()));
-                if let Ok(done) = done {
-                    let _ = sender.send(done);
-                }
+                outbox.fill(done.ok());
             });
-            Some(Inbox {
-                owner: std::process::id(),
-                receiver: Some(Mutex::new(receiver)),
-            })
+            Some(inbox)
         });
         Self {
             items,
@@ -212,20 +251,26 @@ mod tests {
             [2, 4, 6]
         );
     }
+    #[test]
+    fn a_dropped_outbox_wakes_the_reader() {
+        let (outbox, inbox) = Inbox::<i32>::new();
+        let worker = std::thread::spawn(move || drop(outbox));
+        assert_eq!(inbox.wait(), None);
+        worker.join().unwrap();
+    }
+
     /// Dropping what a forked child inherited must not wait for the parent's
     /// worker, and the child parses the batch itself.
     #[test]
     fn another_process_leaves_the_inbox_alone() {
-        let (sender, receiver) = channel::<Vec<i32>>();
+        let (outbox, mut inbox) = Inbox::<i32>::new();
         let foreign = || Inbox {
             owner: std::process::id().wrapping_add(1),
-            receiver: None,
+            slot: None,
         };
-        drop(Inbox {
-            receiver: Some(Mutex::new(receiver)),
-            ..foreign()
-        });
-        assert!(sender.send(vec![1]).is_ok(), "the channel was leaked");
+        inbox.owner = std::process::id().wrapping_add(1);
+        drop(inbox);
+        assert_eq!(Arc::strong_count(&outbox.slot), 2, "the slot was leaked");
         let ahead = Ahead {
             items: Arc::new(vec![1, 2, 3]),
             parse: |n: &i32| n * 2,
