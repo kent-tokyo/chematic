@@ -19,7 +19,7 @@ pub fn generate_pdf(sds: &SdsRoot, lang: Language) -> Result<Vec<u8>, SdsError> 
 /// using harumi. A system CJK font is loaded automatically; returns an error if
 /// none can be found.
 pub fn render_pdf(sds: &SdsRoot, lang: Language) -> Result<Vec<u8>, SdsError> {
-    let html = render_html(sds, lang)?;
+    let html = jis_inequalities(&render_html(sds, lang)?);
     let font_bytes = load_cjk_font()?;
     let options = harumi::HtmlRenderOptions {
         font_bytes,
@@ -29,6 +29,12 @@ pub fn render_pdf(sds: &SdsRoot, lang: Language) -> Result<Vec<u8>, SdsError> {
     };
     harumi::render_html_to_pdf(&html, options)
         .map_err(|e| SdsError::Extract(format!("PDF render error: {e}")))
+}
+
+/// Japanese fonts such as IPA Gothic have `≦` and `≧` but not `≤` and `≥`, and
+/// harumi drops a character its font lacks. The two forms mean the same.
+fn jis_inequalities(html: &str) -> String {
+    html.replace('≤', "≦").replace('≥', "≧")
 }
 
 fn load_cjk_font() -> Result<Vec<u8>, SdsError> {
@@ -91,6 +97,11 @@ mod tests {
         for lang in [Language::Japanese, Language::English] {
             assert!(render_pdf(&sds, lang).unwrap().starts_with(b"%PDF"));
         }
+    }
+
+    #[test]
+    fn inequalities_use_the_forms_japanese_fonts_have() {
+        assert_eq!(jis_inequalities("≤1 ≥2 <3"), "≦1 ≧2 <3");
     }
 
     #[test]

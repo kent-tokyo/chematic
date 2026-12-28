@@ -637,25 +637,31 @@ fn render_properties_table(doc: Docx, val: &Value, lang: Language) -> Docx {
     doc.add_table(Table::new(rows))
 }
 
-/// An exact value or a range, and its unit.
+/// The number with its comparison symbol and qualifier, or the two ends of a
+/// range, followed by the unit.
 fn numeric_range_text(range: &Value) -> String {
-    let value = |key: &str| {
-        range
-            .get(key)
-            .and_then(|v| v.get("Value"))
-            .map(value_to_text)
+    let text = |v: &Value, key: &str| v.get(key).map(value_to_text).unwrap_or_default();
+    let bound = |key: &str| {
+        range.get(key).and_then(|v| {
+            let number = v.get("Value").map(value_to_text)?;
+            Some((text(v, "ValueSymbol"), number))
+        })
     };
-    let number = value("ExactValue").unwrap_or_else(|| {
-        match (
-            value("LowerValue").unwrap_or_default(),
-            value("UpperValue").unwrap_or_default(),
-        ) {
-            (lo, hi) if lo.is_empty() && hi.is_empty() => String::new(),
-            (lo, hi) => format!("{lo}–{hi}"),
-        }
-    });
-    let unit = range.get("Unit").map(value_to_text).unwrap_or_default();
-    format!("{number} {unit}").trim().to_string()
+    let number = match bound("ExactValue") {
+        Some((symbol, number)) => format!("{symbol}{number}"),
+        None => match (bound("LowerValue"), bound("UpperValue")) {
+            (Some((ls, lo)), Some((us, hi))) => format!("{ls}{lo}–{us}{hi}"),
+            (Some((symbol, lo)), None) if symbol.is_empty() => format!("{lo}–"),
+            (None, Some((symbol, hi))) if symbol.is_empty() => format!("–{hi}"),
+            (Some((symbol, number)), None) | (None, Some((symbol, number))) => {
+                format!("{symbol}{number}")
+            }
+            (None, None) => String::new(),
+        },
+    };
+    let qualifier = text(range, "Qualifier");
+    let unit = text(range, "Unit");
+    format!("{qualifier} {number} {unit}").trim().to_string()
 }
 
 /// Extract a readable text value from a physical property node.
@@ -696,6 +702,25 @@ mod tests {
     /// `generate` is reserved for the future CAS/composition SDS-authoring
     /// workflow; the deprecated re-export here must still only ever mean
     /// "render an existing SdsRoot", never build one from scratch.
+    #[test]
+    fn comparison_symbols_and_every_value_stay_in_docx() {
+        let range = |json| numeric_range_text(&json);
+        let exact =
+            serde_json::json!({"ExactValue": {"ValueSymbol": "<", "Value": 1.0}, "Unit": "%"});
+        assert_eq!(range(exact), "<1.0 %");
+        let lower =
+            serde_json::json!({"LowerValue": {"ValueSymbol": "≥", "Value": 10}, "Unit": "%"});
+        assert_eq!(range(lower), "≥10 %");
+        let both = serde_json::json!({"LowerValue": {"Value": 1}, "UpperValue": {"ValueSymbol": "<", "Value": 5}});
+        assert_eq!(range(both), "1–<5");
+        let cell = Run::new().add_text("64-17-5\n67-56-1");
+        let cell = TableCell::new(1, Paragraph::new().add_run(cell));
+        let xml = Docx::new()
+            .add_table(Table::new(vec![TableRow::new(vec![cell])]))
+            .document_xml();
+        assert!(xml.contains("64-17-5</w:t><w:br />"), "{xml}");
+    }
+
     #[test]
     #[allow(deprecated)]
     fn deprecated_generate_docx_delegates_to_render_docx() {
