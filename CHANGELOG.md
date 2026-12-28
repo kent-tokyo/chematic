@@ -15,6 +15,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   per-area SDS diagnostics. See [docs/chemilva](docs/chemilva/README.md).
 - Opt-in `chemilva-mhlw` crate and `chemilva mhlw` commands: MHLW-format SDS
   generation, conversion, validation and rendering ported from sdsforge.
+- `chemilva mhlw` reads CSV, TSV, Markdown, ODS, XLSB, DOCM, RTF, ODT, PPTX and
+  scanned images (PNG, JPEG, TIFF; needs `tesseract`), and text files in
+  Shift_JIS and other non-UTF-8 encodings.
+- `chemilva mhlw render --to` also writes Markdown, plain text and XLSX.
+- `to-json --input-dir` now converts every readable format, including TXT,
+  Markdown and HTML files, which sends them to the chosen LLM provider.
 
 ### Changed
 

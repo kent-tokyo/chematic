@@ -6,7 +6,7 @@ use crate::language::Language;
 // ---------------------------------------------------------------------------
 
 /// Structural wrapper keys whose children are rendered directly without a label.
-pub(super) const TRANSPARENT_KEYS: &[&str] = &[
+pub(crate) const TRANSPARENT_KEYS: &[&str] = &[
     "BasePhysicalChemicalProperties",
     "NumericRangeWithUnitAndQualifier",
     "SingleValueWithUnit",
@@ -1384,7 +1384,7 @@ const KEY_LABELS: &[(&str, &str, &str, &str, &str)] = &[
 
 /// Translate a JSON field key to the display label for the given language.
 /// Falls back to the raw key name if no translation is registered.
-pub(super) fn translate_key(key: &str, lang: Language) -> String {
+pub(crate) fn translate_key(key: &str, lang: Language) -> String {
     let li = lang_index(lang);
     for &(k, ja, en, zh_cn, zh_tw) in KEY_LABELS {
         if k == key {

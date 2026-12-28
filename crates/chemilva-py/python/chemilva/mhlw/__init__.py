@@ -68,7 +68,7 @@ def _resolve_api_key(api_key: str | None, backend: str) -> str:
 # ---------------------------------------------------------------------------
 
 def extract_text(path: str | Path, *, max_chars: int = 80_000) -> str:
-    """Extract raw text from a PDF/DOCX/XLSX/HTML/TXT file."""
+    """Extract raw text from a document, spreadsheet, text file or scanned image."""
     return _extract_text(str(path), max_chars)
 
 

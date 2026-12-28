@@ -31,7 +31,21 @@ pub enum InputFormat {
     Xlsx,
     Html,
     Url,
+    Csv,
+    Tsv,
+    Markdown,
+    Rtf,
+    Odt,
+    Pptx,
+    /// Scanned pages, read with the `tesseract` command.
+    Image,
 }
+
+/// File extensions that [`extract_text`] accepts.
+pub const SUPPORTED_EXTENSIONS: &[&str] = &[
+    "pdf", "docx", "docm", "xlsx", "xls", "xlsm", "xlsb", "ods", "csv", "tsv", "txt", "md",
+    "markdown", "html", "htm", "rtf", "odt", "pptx", "png", "jpg", "jpeg", "tif", "tiff",
+];
 
 pub fn detect_format(path: &Path) -> Result<InputFormat, SdsError> {
     detect_format_str(
@@ -51,10 +65,17 @@ pub fn detect_format_str(input: &str) -> Result<InputFormat, SdsError> {
         .map(|e| e.to_ascii_lowercase());
     match ext.as_deref() {
         Some("pdf") => Ok(InputFormat::Pdf),
-        Some("docx") => Ok(InputFormat::Docx),
+        Some("docx" | "docm") => Ok(InputFormat::Docx),
         Some("txt") => Ok(InputFormat::Txt),
-        Some("xlsx") | Some("xls") | Some("xlsm") => Ok(InputFormat::Xlsx),
-        Some("html") | Some("htm") => Ok(InputFormat::Html),
+        Some("xlsx" | "xls" | "xlsm" | "xlsb" | "ods") => Ok(InputFormat::Xlsx),
+        Some("html" | "htm") => Ok(InputFormat::Html),
+        Some("csv") => Ok(InputFormat::Csv),
+        Some("tsv") => Ok(InputFormat::Tsv),
+        Some("md" | "markdown") => Ok(InputFormat::Markdown),
+        Some("rtf") => Ok(InputFormat::Rtf),
+        Some("odt") => Ok(InputFormat::Odt),
+        Some("pptx") => Ok(InputFormat::Pptx),
+        Some("png" | "jpg" | "jpeg" | "tif" | "tiff") => Ok(InputFormat::Image),
         Some(e) => Err(SdsError::UnsupportedFormat(e.to_string())),
         None => Err(SdsError::UnsupportedFormat("(no extension)".to_string())),
     }
@@ -176,7 +197,7 @@ pub async fn extract_text_from_url_limited(
             bytes.len()
         )));
     }
-    let html = String::from_utf8_lossy(&bytes).into_owned();
+    let html = super::decode::decode_text(&bytes);
     let raw = extract_text_from_html_str(&html);
     Ok(clean_extracted_text(&raw, max_chars))
 }
@@ -287,7 +308,12 @@ async fn extract_pdf_text(path: &Path) -> Result<String, SdsError> {
 pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<String, SdsError> {
     let input_format = detect_format(path)?;
     let size_limit = match &input_format {
-        InputFormat::Txt | InputFormat::Html => MAX_TEXT_INPUT_BYTES,
+        InputFormat::Txt
+        | InputFormat::Html
+        | InputFormat::Csv
+        | InputFormat::Tsv
+        | InputFormat::Markdown
+        | InputFormat::Rtf => MAX_TEXT_INPUT_BYTES,
         _ => MAX_BINARY_INPUT_BYTES,
     };
     let file_size = std::fs::metadata(path)
@@ -302,43 +328,78 @@ pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<Strin
     }
     let raw = match input_format {
         InputFormat::Pdf => extract_pdf_text(path).await?,
-        InputFormat::Docx => {
-            let path = path.to_path_buf();
-            tokio::task::spawn_blocking(move || extract_text_from_docx(&path))
-                .await
-                .unwrap_or_else(|e| Err(SdsError::Extract(e.to_string())))?
-        }
-        InputFormat::Txt => {
-            let path = path.to_path_buf();
-            tokio::task::spawn_blocking(move || {
-                std::fs::read_to_string(&path).map_err(|e| SdsError::Extract(e.to_string()))
-            })
-            .await
-            .unwrap_or_else(|e| Err(SdsError::Extract(e.to_string())))?
-        }
-        InputFormat::Xlsx => {
-            let path = path.to_path_buf();
-            tokio::task::spawn_blocking(move || extract_text_from_xlsx(&path))
-                .await
-                .unwrap_or_else(|e| Err(SdsError::Extract(e.to_string())))?
-        }
-        InputFormat::Html => {
-            let path = path.to_path_buf();
-            tokio::task::spawn_blocking(move || {
-                let html =
-                    std::fs::read_to_string(&path).map_err(|e| SdsError::Extract(e.to_string()))?;
-                Ok(extract_text_from_html_str(&html))
-            })
-            .await
-            .unwrap_or_else(|e| Err(SdsError::Extract(e.to_string())))?
-        }
         InputFormat::Url => {
             return Err(SdsError::Extract(
                 "Use extract_text_from_url() for URL inputs".to_string(),
             ));
         }
+        format => {
+            let path = path.to_path_buf();
+            tokio::task::spawn_blocking(move || extract_file_text(&format, &path))
+                .await
+                .unwrap_or_else(|e| Err(SdsError::Extract(e.to_string())))?
+        }
     };
     Ok(clean_extracted_text(&raw, max_chars))
+}
+
+/// Every format that is read from a file without further tools, and images.
+fn extract_file_text(format: &InputFormat, path: &Path) -> Result<String, SdsError> {
+    match format {
+        InputFormat::Docx => extract_text_from_docx(path),
+        InputFormat::Xlsx => extract_text_from_xlsx(path),
+        InputFormat::Odt => super::office::odt_text(path),
+        InputFormat::Pptx => super::office::pptx_text(path),
+        InputFormat::Image => ocr_image_with_tesseract(path),
+        InputFormat::Txt | InputFormat::Markdown => read_decoded(path),
+        InputFormat::Html => Ok(extract_text_from_html_str(&read_decoded(path)?)),
+        InputFormat::Csv => delimited_text(&read_decoded(path)?, b','),
+        InputFormat::Tsv => delimited_text(&read_decoded(path)?, b'\t'),
+        InputFormat::Rtf => super::rtf::text(&read_bytes(path)?)
+            .ok_or_else(|| SdsError::Extract("not an RTF document".into())),
+        InputFormat::Pdf | InputFormat::Url => Err(SdsError::Extract(
+            "this format is not read from a local file here".into(),
+        )),
+    }
+}
+
+fn read_bytes(path: &Path) -> Result<Vec<u8>, SdsError> {
+    std::fs::read(path).map_err(|e| SdsError::Extract(e.to_string()))
+}
+
+fn read_decoded(path: &Path) -> Result<String, SdsError> {
+    Ok(super::decode::decode_text(&read_bytes(path)?))
+}
+
+/// Non-empty cells of each record, tab-separated like spreadsheet rows.
+fn delimited_text(text: &str, delimiter: u8) -> Result<String, SdsError> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let mut reader = csv::ReaderBuilder::new()
+        .delimiter(delimiter)
+        // TSV has no quoting convention.
+        .quoting(delimiter != b'\t')
+        .has_headers(false)
+        .flexible(true)
+        .from_reader(text.as_bytes());
+    let mut out = String::new();
+    for record in reader.records() {
+        let record = record.map_err(|e| SdsError::Extract(format!("delimited text: {e}")))?;
+        let cells: Vec<&str> = record.iter().filter(|c| !c.is_empty()).collect();
+        if !cells.is_empty() {
+            out.push_str(&cells.join("\t"));
+            out.push('\n');
+        }
+    }
+    Ok(out)
+}
+
+fn ocr_image_with_tesseract(path: &Path) -> Result<String, SdsError> {
+    let tmp = tempfile::tempdir().map_err(|e| SdsError::Extract(format!("OCR tmpdir: {e}")))?;
+    let stem = tmp.path().join("ocr");
+    // An absolute path cannot be mistaken for a tesseract option.
+    let path = std::path::absolute(path).map_err(|e| SdsError::Extract(e.to_string()))?;
+    try_tesseract(&path, &stem, "jpn+eng").or_else(|_| try_tesseract(&path, &stem, "eng"))?;
+    read_decoded(&stem.with_extension("txt"))
 }
 
 // ---------------------------------------------------------------------------

@@ -36,9 +36,10 @@
 //!
 //! # Features
 //!
-//! - **SDS → JSON**: PDF/DOCX/XLSX/TXT → MHLW standard JSON via LLM (parallel extraction,
-//!   automatic retry, JSON repair).
-//! - **JSON → DOCX**: Generates a JIS Z 7253-compliant Word document with localized headings.
+//! - **SDS → JSON**: PDF/Office/OpenDocument/RTF/HTML/CSV/text/image files → MHLW
+//!   standard JSON via LLM (parallel extraction, automatic retry, JSON repair).
+//! - **JSON → documents**: DOCX, HTML, PDF, Markdown, plain text and XLSX with localized
+//!   headings.
 //! - **Multilingual**: `ja` / `en` / `zh-CN` / `zh-TW` source documents and output headings.
 //! - **Pluggable LLM**: Ships with [`AnthropicBackend`] and [`OpenAiCompatBackend`].
 //!   Implement [`converter::LlmBackend`] to bring your own.
@@ -61,7 +62,7 @@ pub use assist::{
 };
 pub use converter::extractor::{
     detect_format_str, detect_language_from_file, detect_language_from_url, extract_text,
-    extract_text_from_url, extract_text_limited,
+    extract_text_from_url, extract_text_limited, SUPPORTED_EXTENSIONS,
 };
 pub use converter::validator::{validate, validate_typed, Finding};
 pub use converter::{

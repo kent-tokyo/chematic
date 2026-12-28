@@ -38,7 +38,11 @@ except ImportError:
 
 from chemilva import mhlw
 
-SDS_EXTENSIONS = {".pdf", ".docx", ".xlsx", ".xls", ".txt", ".html", ".htm"}
+SDS_EXTENSIONS = {
+    ".pdf", ".docx", ".docm", ".xlsx", ".xls", ".xlsm", ".xlsb", ".ods", ".csv", ".tsv",
+    ".txt", ".md", ".markdown", ".html", ".htm", ".rtf", ".odt", ".pptx",
+    ".png", ".jpg", ".jpeg", ".tif", ".tiff",
+}
 
 # ---------------------------------------------------------------------------
 # Score / grade helpers
@@ -81,6 +85,24 @@ def _precision(src: set, jsn: set) -> float:
         return 1.0
     return len(src & jsn) / len(jsn)
 
+def _output_stems(files: list[Path]) -> dict[Path, str]:
+    """Unique output stems, so that ``a.pdf`` and ``a.txt`` do not collide.
+
+    The formats of earlier releases keep the plain stem.
+    """
+    used: set[str] = set()
+    stems: dict[Path, str] = {}
+    earlier = {".pdf", ".docx", ".xlsx", ".xls"}
+    for path in sorted(files, key=lambda p: p.suffix.lower() not in earlier):
+        name, number = path.stem, 1
+        while name.lower() in used:
+            number += 1
+            suffix = path.suffix.lstrip(".").lower()
+            name = f"{path.stem}_{suffix}" + ("" if number == 2 else f"_{number}")
+        used.add(name.lower())
+        stems[path] = name
+    return stems
+
 # ---------------------------------------------------------------------------
 # Single-file evaluation
 # ---------------------------------------------------------------------------
@@ -97,11 +119,15 @@ def eval_one(
     correct: bool = False,
     enrich: bool = False,
     max_chars: int = 80_000,
+    stem: str | None = None,
 ) -> dict[str, Any]:
-    """Evaluate a single SDS file. Returns a record dict."""
+    """Evaluate a single SDS file. Returns a record dict.
+
+    ``stem`` names the output files; it defaults to the input file's stem.
+    """
     path = Path(path)
     out  = Path(output_dir)
-    stem = path.stem
+    stem = stem or path.stem
 
     record: dict[str, Any] = {
         "filename": path.name,
@@ -280,9 +306,10 @@ def eval_corpus(
         max_chars=max_chars,
     )
 
+    stems = _output_stems(files)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {
-            pool.submit(eval_one, f, output_dir, **kwargs): f
+            pool.submit(eval_one, f, output_dir, stem=stems[f], **kwargs): f
             for f in files
         }
         for fut in _progress(as_completed(futures), total=len(files), desc="eval"):

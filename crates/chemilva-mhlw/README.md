@@ -8,6 +8,20 @@ classification; review every generated or extracted document.
 This is a different document model from `chemilva-sds`: `SdsRoot` here follows
 the MHLW item definitions, and the two validators are independent.
 
+## File formats
+
+| Direction | Formats |
+|---|---|
+| Read | PDF; DOCX, DOCM, ODT, RTF, PPTX; XLSX, XLS, XLSM, XLSB, ODS, CSV, TSV; TXT, Markdown, HTML, URL; PNG, JPEG, TIFF |
+| Write | MHLW JSON, DOCX, HTML, PDF, Markdown, plain text, XLSX |
+
+Text, CSV and HTML files may use UTF-8, UTF-16 with a byte order mark,
+Shift_JIS, EUC-JP, ISO-2022-JP, GBK, Big5 or EUC-KR. The encoding is guessed
+when the file is not UTF-8. Images and scanned PDFs need the `tesseract`
+command with the `jpn` and `eng` data. RTF text is decoded with the document's
+code page; per-font character sets are not read. PPTX speaker notes and legacy
+`.doc` files are not read.
+
 ## What uses the network
 
 | Function | Sends |
@@ -16,8 +30,8 @@ the MHLW item definitions, and the two validators are independent.
 | URL input | a request to that URL |
 | CAS enrichment | CAS numbers only, to PubChem |
 
-Validation, generation without enrichment, HTML/DOCX/PDF rendering and text
-extraction from local files run offline.
+Validation, generation without enrichment, rendering and text extraction from
+local files run offline.
 
 ## Differences from sdsforge-core
 

@@ -125,3 +125,48 @@ fn render_missing_required_output_fails_cleanly() {
     let output = run(&["render", "--input", fixture_json(), "--to", "docx"]);
     assert!(!output.status.success());
 }
+
+#[test]
+fn render_to_text_formats_and_xlsx() {
+    for (to, expected) in [("md", "# "), ("txt", ""), ("xlsx", "PK")] {
+        let out = out_file(&format!(".{to}"));
+        let output = run(&[
+            "render",
+            "--input",
+            fixture_json(),
+            "--to",
+            to,
+            "--output",
+            out.to_str().unwrap(),
+        ]);
+        assert!(
+            output.status.success(),
+            "{to}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let bytes = std::fs::read(&out).unwrap();
+        assert!(
+            !bytes.is_empty() && bytes.starts_with(expected.as_bytes()),
+            "{to}"
+        );
+    }
+}
+
+#[test]
+fn render_directory_to_markdown() {
+    let dir = tempfile::tempdir().unwrap();
+    let (input, out) = (dir.path().join("in"), dir.path().join("out"));
+    std::fs::create_dir_all(&input).unwrap();
+    std::fs::copy(fixture_json(), input.join("a.json")).unwrap();
+    let output = run(&[
+        "render",
+        "--input-dir",
+        input.to_str().unwrap(),
+        "--to",
+        "md",
+        "--output-dir",
+        out.to_str().unwrap(),
+    ]);
+    assert!(output.status.success());
+    assert!(out.join("a.md").is_file());
+}

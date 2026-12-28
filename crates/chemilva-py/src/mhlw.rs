@@ -74,7 +74,7 @@ fn make_config(
 // Exposed Python functions
 // ---------------------------------------------------------------------------
 
-/// Extract raw text from a PDF/DOCX/XLSX/HTML/TXT file.
+/// Extract raw text from a document, spreadsheet, text file or scanned image.
 #[pyfunction]
 #[pyo3(signature = (path, max_chars = 80_000))]
 fn extract_text(py: Python<'_>, path: &str, max_chars: usize) -> PyResult<String> {

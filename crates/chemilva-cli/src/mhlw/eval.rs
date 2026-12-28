@@ -12,7 +12,7 @@ use chemilva_mhlw::{Language, SourceCountry, extract_text_limited};
 use futures::stream::{self, StreamExt};
 
 use super::evidence::{Evidence, EvidenceCoverage, extract_evidence, match_evidence};
-use super::tasks::{self, LogFn, Provider, Quality, ToJsonParams, collect_files};
+use super::tasks::{self, LogFn, Provider, Quality, ToJsonParams, collect_documents};
 
 /// Used when neither `--qc-script` nor `tools/quality_check.py` exists.
 const BUNDLED_QC_SCRIPT: &str = include_str!("../../tools/quality_check.py");
@@ -81,8 +81,7 @@ pub async fn run_eval_corpus(params: EvalCorpusParams, log: LogFn) -> anyhow::Re
         std::fs::create_dir_all(out.join(sub))?;
     }
 
-    let extensions = ["pdf", "docx", "xlsx", "xls", "txt", "html", "htm"];
-    let mut files = collect_files(&params.input_dir, &extensions);
+    let mut files = collect_documents(&params.input_dir);
     files.truncate(params.max_files.unwrap_or(usize::MAX));
     let total = files.len();
     if total == 0 {
@@ -108,11 +107,11 @@ pub async fn run_eval_corpus(params: EvalCorpusParams, log: LogFn) -> anyhow::Re
     });
 
     let results: Vec<(EvalRecord, bool)> = stream::iter(files)
-        .map(|path| {
+        .map(|(path, stem)| {
             let run = Arc::clone(&run);
             let manifest = &manifest;
             async move {
-                let result = evaluate(&run, &path).await?;
+                let result = evaluate(&run, &path, stem).await?;
                 if let Ok(line) = serde_json::to_string(&result.0) {
                     let _ = manifest.lock().map(|mut f| writeln!(f, "{line}"));
                 }
@@ -164,8 +163,7 @@ fn resolve_qc_script(given: Option<&Path>, out: &Path) -> anyhow::Result<PathBuf
 }
 
 /// The record of one file, and whether it could be evaluated at all.
-async fn evaluate(run: &Run, path: &Path) -> Option<(EvalRecord, bool)> {
-    let stem = path.file_stem()?.to_str()?.to_string();
+async fn evaluate(run: &Run, path: &Path, stem: String) -> Option<(EvalRecord, bool)> {
     (run.log)(format!("eval-corpus: {stem}"));
     let file_type = path
         .extension()

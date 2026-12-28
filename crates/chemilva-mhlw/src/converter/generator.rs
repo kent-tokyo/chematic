@@ -8,7 +8,7 @@ use crate::language::Language;
 use crate::schema::SdsRoot;
 
 mod labels;
-use labels::{translate_key, TRANSPARENT_KEYS};
+pub(crate) use labels::{translate_key, TRANSPARENT_KEYS};
 
 // JIS Z 7253 section names in 4 languages.
 // Order: (Japanese, English, ChineseSimplified, ChineseTraditional)

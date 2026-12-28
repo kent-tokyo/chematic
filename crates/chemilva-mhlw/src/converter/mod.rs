@@ -1,12 +1,16 @@
 pub mod compliance;
 pub mod corrector;
+mod decode;
 mod docx_text;
 mod docx_write;
+pub mod export;
 pub mod extractor;
 pub mod generator;
 pub mod html;
 pub mod llm;
+mod office;
 pub mod pdf;
+mod rtf;
 pub mod template;
 pub mod validator;
 
@@ -181,7 +185,8 @@ impl ConversionReport {
 
 pub use compliance::{generate_compliance_diff, ComplianceDiffReport, ComplianceGap};
 pub use corrector::{CorrectionConfig, CorrectionResult};
-pub use extractor::InputFormat;
+pub use export::{render_markdown, render_text, render_xlsx};
+pub use extractor::{InputFormat, SUPPORTED_EXTENSIONS};
 #[allow(deprecated)]
 pub use generator::generate_docx;
 pub use generator::render_docx;

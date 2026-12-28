@@ -36,6 +36,8 @@ the draft lacks most sections.
 
 ## Different from sdsforge
 
+- More input formats and `render --to md|txt|xlsx`; see the
+  [crate README](https://github.com/kent-tokyo/chematic/blob/main/crates/chemilva-mhlw/README.md#file-formats).
 - PDF output and PDF text extraction use `harumi` 1.x instead of `harumi` 0.4
   and `pdf-extract`. Tables are written as `key: value` lines, and fonts need
   TrueType outlines (Arial Unicode, Meiryo, IPA Gothic; not Hiragino or Noto CJK).
