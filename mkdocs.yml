@@ -88,6 +88,12 @@ nav:
     - "RDKit Migration: Check Compatibility": reference/rdkit-migration.md
     - "RDKit Migration: Translate Code": reference/rdkit_cheatsheet.md
     - Upgrading from older releases: reference/upgrading.md
+  - Chemilva (SDS, GHS, regulation):
+    - Overview: chemilva/README.md
+    - Migration: chemilva/migration.md
+    - Moving from sdsforge: chemilva/sdsforge.md
+    - SDS diagnostics: chemilva/diagnostics.md
+    - Data sources: chemilva/data-sources.md
   - Formats & Bindings:
     - Format Capability Matrix: reference/format-capabilities.md
     - Any-to-any Conversion: reference/format-conversion.md

@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
-DATA=ROOT/"crates/chematic-regulatory/data/mixture"
+DATA=ROOT/"crates/chemilva-regulatory/data/mixture"
 
 def nodes(value):
     if isinstance(value,dict):

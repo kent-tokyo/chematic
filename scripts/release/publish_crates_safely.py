@@ -159,6 +159,25 @@ def package_with_retry(name: str, target: str, *, run=run_command, sleep=time.sl
         sleep(min(30 * (2 ** attempt), 120))
 
 
+def required_chemilva(crates: list[str], root: Path = ROOT) -> dict[str, str]:
+    """{chemilva crate: version} that the listed chematic crates depend on."""
+    needed = {}
+    for name in crates:
+        manifest = tomllib.loads((root / "crates" / name / "Cargo.toml").read_text())
+        for dep, spec in manifest.get("dependencies", {}).items():
+            if dep.startswith("chemilva"):
+                needed[dep] = spec["version"]
+    return needed
+
+
+def require_chemilva_published(crates: list[str], *, observe=registry_observation) -> None:
+    for name, version in sorted(required_chemilva(crates).items()):
+        if observe(name, version)[0] != "present":
+            raise PublicationError(
+                f"{name} {version} is not on crates.io; publish Chemilva first (docs/chemilva/release.md)"
+            )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
@@ -177,6 +196,8 @@ def main() -> int:
     crates = tail.split()
     if not separator or not crates or len(set(crates)) != len(crates) or any(not NAME.fullmatch(n) for n in crates):
         raise PublicationError("invalid publish order")
+    # Fail before publishing anything if a hand-published dependency is absent.
+    require_chemilva_published(crates)
     # Fix the output directory even when the runner inherits CARGO_TARGET_DIR.
     target = str(ROOT / "target")
     for name in crates:

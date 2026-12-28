@@ -1,0 +1,49 @@
+# Example input for `sdsforge generate`.
+#
+# Fictional product, not real confidential formulation data. Demonstrates:
+# - a two-component formulation with both an exact and a ranged concentration
+# - one evidence-backed measured property (flash point, ProductTestReport)
+# - several properties left intentionally unresolved (no evidence supplied),
+#   so the generated draft stays truthfully incomplete rather than guessing
+#
+# Empty optional collections (other_names, unsupplied measured_properties
+# entries, unused supplier contact fields) are omitted here rather than
+# spelled out as [] / null -- see this directory's README for exactly which
+# keys may be omitted and which remain required.
+trade_name: "AllClean Multi-Surface Cleaner"
+supplier:
+  company_name: "Example Chemical Co., Ltd."
+  address: "1-1 Example, Chiyoda-ku, Tokyo"
+  phone: "03-1234-5678"
+  email: "safety@example.com"
+components:
+  - cas_number: "7732-18-5"
+    name: "Water"
+    concentration:
+      exact: 85.0
+      unit: "%"
+  - cas_number: "151-21-3"
+    name: "Sodium Lauryl Sulfate"
+    concentration:
+      lower: 5.0
+      upper: 15.0
+      unit: "%"
+measured_properties:
+  # Left unsupplied: no evidence for these, so `generate` reports them as
+  # unresolved rather than inferring or estimating a value. Only the
+  # properties with actual evidence need to be listed.
+  flash_point:
+    - value: 100.0
+      unit: "degC"
+      method: "Closed Cup (ASTM D93)"
+      conditions:
+        temperature_c: 20.0
+      sample_id: "LOT-2026-0341"
+      evidence_id: "ev-flash-point-1"
+evidence:
+  - id: "ev-flash-point-1"
+    level: "product_test_report"
+    reference: "Internal Lab Report FP-2026-0341"
+    issuer: "Example Chemical Co. QA Lab"
+    document_date: "2026-05-12"
+    applies_to: "finished_product"

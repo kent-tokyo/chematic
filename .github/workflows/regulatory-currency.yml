@@ -12,7 +12,7 @@ on:
   # depends on the publishers' sites.
   pull_request:
     paths:
-      - 'crates/chematic-regulatory/data/**'
+      - 'crates/chemilva-regulatory/data/**'
       - 'scripts/checks/check_regulatory_currency.py'
       - '.github/workflows/regulatory-currency.yml'
 

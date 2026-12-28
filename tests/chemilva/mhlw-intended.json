@@ -1,0 +1,357 @@
+{
+ "eval-corpus jp strict": {
+  "exit": 0,
+  "files": {
+   "causasv_features.csv": "2057326d49eba1be2ad88e0a20bcff2fe02332a7f2957e1dfdbcd4db6be36d52",
+   "evidence_reports/doc_ev.json": "8dcf077dbbca22780f8f27611e1a77b721c71f8a10851beee8b6687e7237b023",
+   "evidence_reports/page_ev.json": "3581ff5213bdfb32511969270d7f99d72a9718821224502f7cdf2fc4fe6ec662",
+   "evidence_reports/sheet_ev.json": "e5c41fc27cb668320b594b032837835cf7d26162047d49d9c1036a4ad2641d58",
+   "extracted_text/doc.txt": "d2eded43bf6952293b050794d044b42e1799f09a238047ddce9779a711df5ed8",
+   "extracted_text/page.txt": "f9e2990a5f33ea4213c853909f41a8a934dd3f612cecdc480317ae269f39e055",
+   "extracted_text/sheet.txt": "39ee076e8269c173f84d008679f62e024d22e412d95f9c1a19f606e986a44eff",
+   "failures_by_rule.csv": "890aef84ecdf0460a9d1d633c49b6524fadad84a3e3c1cf7814862a38c9daea1",
+   "failures_by_section.csv": "bcce88f5f610d69866b9146aad0b4448d7ede4d5380e4af3422100d9b3a515ce",
+   "generated_json/doc.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "generated_json/doc_compliance_jp.json": "32ebc2b63e16d63c3ea1126d19ebd66f33ee8dc53405dc8252c4fdca4bfb7ac7",
+   "generated_json/doc_report.json": "5f7264709eee06c0c08fe0ed7555e596aee91990dc1d8930c616e381305caa93",
+   "generated_json/page.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "generated_json/page_compliance_jp.json": "32ebc2b63e16d63c3ea1126d19ebd66f33ee8dc53405dc8252c4fdca4bfb7ac7",
+   "generated_json/page_report.json": "5f7264709eee06c0c08fe0ed7555e596aee91990dc1d8930c616e381305caa93",
+   "generated_json/sheet.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "generated_json/sheet_compliance_jp.json": "32ebc2b63e16d63c3ea1126d19ebd66f33ee8dc53405dc8252c4fdca4bfb7ac7",
+   "generated_json/sheet_report.json": "c5590567deb035e12368c948badce1b7603d84dbf2cad7677cd532057ad0e6ae",
+   "manifest.jsonl": "8d623eb44e787c62746365090e9862ba75d68efb0d1e26bae4e47aa0a3eb64d7",
+   "summary.json": "2a5184846c31130fd5e29a975942e0fcf6c85a8766bd042ef4536971e85a54cd",
+   "summary.md": "022c26888b0388f8d268570e43c7ac98a3f5e8ae19eefd3d4f6fbc488bdbc328",
+   "validation_reports/doc_qc.jsonl": "7c12a4337797f7866cb1bd4caf2808bce00a179db11405a89c17fa587f20d707",
+   "validation_reports/page_qc.jsonl": "ca3ce1dd6b61d724b18d85ac87caee9174e348d5a076fc5254cebaa18dbe834e",
+   "validation_reports/sheet_qc.jsonl": "6e4a3f53cafc1b4d1705296d0bcb87c4d4d3d49a0702818eda4d0de64b4df691"
+  }
+ },
+ "eval-corpus plain": {
+  "exit": 0,
+  "files": {
+   "causasv_features.csv": "2057326d49eba1be2ad88e0a20bcff2fe02332a7f2957e1dfdbcd4db6be36d52",
+   "evidence_reports/doc_ev.json": "8dcf077dbbca22780f8f27611e1a77b721c71f8a10851beee8b6687e7237b023",
+   "evidence_reports/page_ev.json": "3581ff5213bdfb32511969270d7f99d72a9718821224502f7cdf2fc4fe6ec662",
+   "evidence_reports/sheet_ev.json": "e5c41fc27cb668320b594b032837835cf7d26162047d49d9c1036a4ad2641d58",
+   "extracted_text/doc.txt": "d2eded43bf6952293b050794d044b42e1799f09a238047ddce9779a711df5ed8",
+   "extracted_text/page.txt": "f9e2990a5f33ea4213c853909f41a8a934dd3f612cecdc480317ae269f39e055",
+   "extracted_text/sheet.txt": "39ee076e8269c173f84d008679f62e024d22e412d95f9c1a19f606e986a44eff",
+   "failures_by_rule.csv": "890aef84ecdf0460a9d1d633c49b6524fadad84a3e3c1cf7814862a38c9daea1",
+   "failures_by_section.csv": "bcce88f5f610d69866b9146aad0b4448d7ede4d5380e4af3422100d9b3a515ce",
+   "generated_json/doc.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "generated_json/doc_report.json": "5f7264709eee06c0c08fe0ed7555e596aee91990dc1d8930c616e381305caa93",
+   "generated_json/page.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "generated_json/page_report.json": "5f7264709eee06c0c08fe0ed7555e596aee91990dc1d8930c616e381305caa93",
+   "generated_json/sheet.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "generated_json/sheet_report.json": "c5590567deb035e12368c948badce1b7603d84dbf2cad7677cd532057ad0e6ae",
+   "manifest.jsonl": "8d623eb44e787c62746365090e9862ba75d68efb0d1e26bae4e47aa0a3eb64d7",
+   "summary.json": "2a5184846c31130fd5e29a975942e0fcf6c85a8766bd042ef4536971e85a54cd",
+   "summary.md": "022c26888b0388f8d268570e43c7ac98a3f5e8ae19eefd3d4f6fbc488bdbc328",
+   "validation_reports/doc_qc.jsonl": "7c12a4337797f7866cb1bd4caf2808bce00a179db11405a89c17fa587f20d707",
+   "validation_reports/page_qc.jsonl": "ca3ce1dd6b61d724b18d85ac87caee9174e348d5a076fc5254cebaa18dbe834e",
+   "validation_reports/sheet_qc.jsonl": "6e4a3f53cafc1b4d1705296d0bcb87c4d4d3d49a0702818eda4d0de64b4df691"
+  }
+ },
+ "extract-text japanese.pdf": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "安全データシート — 合成テキスト113：<&>\"\n値\" 国際\n1. 化学品及び会社情報\nSupplierInformation Address合成テキスト109：<&>\"値\" 国際\nCompanyName合成テキスト110：<&>\"値\" 国際\nEmergencyContact\nPhone\n03-1234-5678\nFax03-1234-5678\nPhone03-1234-5678\nTradeProductIdentity ProductNoUser\nsynthetic text 111\nTradeNameENsynthetic text 112\nTradeNameJP合成テキスト113：<&>\"値\" 国際\nUseAndUseAdvisedAgai Use\nnst 合成テキスト114：<&>\"値\" 国際\n2. 危険有害性の要約\nClassification EnvironmentalEffect\nAquaticToxicityAcute合成テキスト34：<&>\"値\" 国際\nHealthEffect\nAcuteToxicityInhalationVapour合成テキスト35：<&>\"値\" 国際\nAcuteToxicityOral合成テキスト36：<&>\"値\" 国際\nEyeDamageOrIrritation合成テキスト37：<&>\"値\" 国際\nReproductiveToxicity\nCategory合成テキスト38：<&>\"値\" 国際\nSkinCorrosionIrritation合成テキスト39：<&>\"値\" 国際\nSpecificTargetOrganRE\nCategoryTargetOrgan\n合成テキスト40：<&>\"値\" 国際合成テキスト41：<&>\"値\" 国際,\n合成テキスト42：<&>\"値\" 国際, 合成テキスト43：<&>\"値\" 国際,\n合成テキスト44：<&>\"値\" 国際\nSpecificTargetOrganSE\nCategoryTargetOrgan\n合成テキスト45：<&>\"値\" 国際合成テキスト46：<&>\"値\" 国際,\n合成テキスト47：<&>\"値\" 国際, 合成テキスト48：<&>\"値\" 国際,\n合成テキスト49：<&>\"値\" 国際, 合成テキスト50：<&>\"値\" 国際\n合成テキスト51：<&>\"値\" 国際合成テキスト52：<&>\"値\" 国際\nPhysicochemicalEffect\nCorrosiveToMetals合成テキスト53：<&>\"値\" 国際\nExplosives合成テキスト54：<&>\"値\" 国際\nFlammableAerosols合成テキスト55：<&>\"値\" 国際\nFlammableGases合成テキスト56：<&>\"値\" 国際\nFlammableLiquids合成テキスト57：<&>\"値\" 国際\nFlammableSolids合成テキスト58：<&>\"値\" 国際\nGasesUnderPressure合成テキスト59：<&>\"値\" 国際\nOrganicPeroxides合成テキスト60：<&>\"値\" 国際\nOxidisingGases合成テキスト61：<&>\"値\" 国際\nOxidisingLiquids合成テキスト62：<&>\"値\" 国際\nOxidisingSolids合成テキスト63：<&>\"値\" 国際\nPyrophoricLiquids合成テキスト64：<&>\"値\" 国際\nPyrophoricSolids合成テキスト65：<&>\"値\" 国際\nHazardLabelling HazardStatement\nFullTextHazardStatementCode\n合成テキスト66：<&>\"値\" 国際H225\n合成テキスト67：<&>\"値\" 国際H302\n合成テキスト68：<&>\"値\" 国際H331\n合成テキスト69：<&>\"値\" 国際H315\n合成テキスト70：<&>\"値\" 国際H318\n合成テキスト71：<&>\"値\" 国際\n合成テキスト72：<&>\"値\" 国際\n合成テキスト73：<&>\"値\" 国際\n合成テキスト74：<&>\"値\" 国際\n合成テキスト75：<&>\"値\" 国際\n合成テキスト76：<&>\"値\" 国際\nPrecautionaryStatements\nDisposal\nFullTextPrecautionaryStatementCode\n合成テキスト77：<&>\"値\" 国際P501\nPrevention\n合成テキスト78：<&>\"値\" 国際P210\n合成テキスト79：<&>\"値\" 国際P233\n合成テキスト80：<&>\"値\" 国際\n合成テキスト81：<&>\"値\" 国際P241\n合成テキスト82：<&>\"値\" 国際P242\n合成テキスト83：<&>\"値\" 国際P243\n合成テキスト84：<&>\"値\" 国際P280\n合成テキスト85：<&>\"値\" 国際P264\n合成テキスト86：<&>\"値\" 国際P270\n合成テキスト87：<&>\"値\" 国際P271\n合成テキスト88：<&>\"値\" 国際P201\n合成テキスト89：<&>\"値\" 国際P202\n合成テキスト90：<&>\"値\" 国際\n合成テキスト91：<&>\"値\" 国際P260\n合成テキスト92：<&>\"値\" 国際P273\nResponse\n合成テキスト93：<&>\"値\" 国際P303+P361+P353\n合成テキスト94：<&>\"値\" 国際P370+P378\n合成テキスト95：<&>\"値\" 国際P301+P312\n合成テキスト96：<&>\"値\" 国際P330\n合成テキスト97：<&>\"値\" 国際P304+P340\n合成テキスト98：<&>\"値\" 国際P311\n合成テキスト99：<&>\"値\" 国際P302+P352\n合成テキスト100：<&>\"値\" 国際P333+P313\n合成テキスト101：<&>\"値\" 国際P362\n合成テキスト102：<&>\"値\" 国際P305+P351+P338\n合成テキスト103：<&>\"値\" 国際P310\n合成テキスト104：<&>\"値\" 国際P308+P313\n合成テキスト105：<&>\"値\" 国際P314\nStorage\n合成テキスト106：<&>\"値\" 国際P403+P235\n合成テキスト107：<&>\"値\" 国際P405\nSignalWord合成テキスト108：<&>\"値\" 国際\n3. 組成及び成分情報\nCompositionAndConcen ConcentrationMolecularFormulaMolecularWeightSubstanc\ntration eIdentifiers\nC3H5Cl76.52\nCompositionType 合成テキスト6：<&>\"値\" 国際\n4. 応急措置\nExposureRoute FirstAidEye\nFullText合成テキスト26：<&>\"値\" 国際\nFirstAidIngestion\nFullText合成テキスト27：<&>\"値\" 国際\nFirstAidInhalation\nFullText合成テキスト28：<&>\"値\" 国際\nFirstAidSkin\nFullText合成テキスト29：<&>\"値\" 国際\n5. 火災時の措置\nFireAndExplosionHazard FullText合成テキスト22：<&>\"値\" 国際\ns\nFireFightingProcedures FullText合成テキスト23：<&>\"値\" 国際\nMediaToBeUsed FullText合成テキスト24：<&>\"値\" 国際\nSpecialProtectiveEquip FullText合成テキスト25：<&>\"値\" 国際\nmentForFirefighters\n6. 漏出時の措置\nContainmentAndCleanin FullText合成テキスト1：<&>\"値\" 国際\ngUp\nEnvironmentalPrecautio FullText合成テキスト2：<&>\"値\" 国際\nns\nHumanExposureAndEm FullText合成テキスト3：<&>\"値\" 国際\nergencyMeasuress\n7. 取扱い及び保管上の注意\nSafeHandling HandlingPrecautions合成テキスト30：<&>\"値\" 国際\nTechnicalMeasuresAndStorageConditions\nProtectiveMeasures合成テキスト31：<&>\"値\" 国際\nVentilationCondition合成テキスト32：<&>\"値\" 国際\nStorage ConditionsForSafeStorage\nTechnicalMeasuresAndStorageConditions合成テキスト33：\n<&>\"値\" 国際\n8. ばく露防止及び保護措置\nAppropriateEngineering 合成テキスト13：<&>\"値\" 国際\nControls 合成テキスト14：<&>\"値\" 国際\nOccupationalExposureLi AdditionalInfo\nmits\nPersonalProtectionEqui EyeProtection\npment FullText\n合成テキスト18：<&>\"値\" 国際\nHandProtection\nFullText\n合成テキスト19：<&>\"値\" 国際\nRespiratoryProtection\nFullText\n合成テキスト20：<&>\"値\" 国際\nSkinProtection\nFullText\n合成テキスト21：<&>\"値\" 国際\n9. 物理的及び化学的性質\nBasePhysicalChemicalPr Colour合成テキスト117：<&>\"値\" 国際\noperties Odour合成テキスト118：<&>\"値\" 国際\nPhysicalState合成テキスト119：<&>\"値\" 国際\nBoilingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト121：<&>\"値\" 国際\nDensities AdditionalInfoNumericRangeWithUnitAndQualifier\nFlashPoint AdditionalInfoNumericRangeWithUnitAndQualifier\nMeltingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト128：<&>\"値\" 国際\nOtherPhysicalChemicalP AdditionalInfoItemName\nroperty 合成テキスト133：<&>\"値\" 国際\n合成テキスト135：<&>\"値\" 国際\n合成テキスト137：<&>\"値\" 国際\n合成テキスト139：<&>\"値\" 国際\n合成テキスト141：<&>\"値\" 国際\n合成テキスト143：<&>\"値\" 国際\n合成テキスト146：<&>\"値\" 国際\nSolubilities WaterSolubility\nAdditionalInfo\nVapourPressure AdditionalInfoNumericRangeWithUnitAndQualifier\n10. 安定性及び反応性\nConditionsToAvoid 合成テキスト177：<&>\"値\" 国際\nHazardousDecompositio Substance合成テキスト178：<&>\"値\" 国際\nnProducts\nHazardousReactions FullText合成テキスト179：<&>\"値\" 国際\nMaterialsToAvoid 合成テキスト180：<&>\"値\" 国際\nStabilityDescription 合成テキスト181：<&>\"値\" 国際\n11. 有害性情報\nAcuteToxicity AspirationHazard\n12. 環境影響情報\nAdditionalEcotoxInform EcotoxicologicalInformation\nation\n合成テキスト10：<&>\"値\"\n国際\n13. 廃棄上の注意\nFullText 合成テキスト7：<&>\"値\" 国際\nPackagingWaste 合成テキスト8：<&>\"値\" 国際\nProductWaste 合成テキスト9：<&>\"値\" 国際\n14. 輸送上の注意\nDomesticRegulations FullTextTransportationType\n合成テキスト222：<&>\"値\" 国際合成テキスト223：<&>\"値\" 国際\n合成テキスト224：<&>\"値\" 国際合成テキスト225：<&>\"値\" 国際\n合成テキスト226：<&>\"値\" 国際合成テキスト227：<&>\"値\" 国際\nInternationalRegulations RegulationName\n15. 適用法令\nOtherLegislation Legislation\nLegislationNameRegulations\n合成テキスト150：<&>\"値\" 国際\n合成テキスト153：<&>\"値\" 国際\n合成テキスト162：<&>\"値\" 国際\n合成テキスト165：<&>\"値\" 国際\n合成テキスト168：<&>\"値\" 国際\n合成テキスト171：<&>\"値\" 国際\n合成テキスト174：<&>\"値\" 国際\n16. その他の情報\nRelatedDocuments 合成テキスト115：<&>\"値\" 国際\nRevisionInformation FullTextLastUpdateDate\n合成テキスト116：<&>\"値\" 国際2010-03-31\n"
+ },
+ "extract-text latin.pdf": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "Safety Data Sheet\nSection 4: First-aid measures\nIf inhaled: move to fresh air.\nCAS 64-17-5 100 %\nLine 1: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 2: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 3: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 4: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 5: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 6: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 7: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 8: keep the container tightly closed in a cool, dry and well ventilated place.\n"
+ },
+ "render blocked html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "005e6a550ae1d09bfc148684a0b14e4f1309a5145e1d8e4094d913c1417ce236"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "886b432b530972cfb02a3f8979d4e8b5f9e83587f02edb2cb58be3dc7ac48e6b"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "40e7b5a715efd27d7d50df8488c9fed1860c1c274feeee14bd6944f594b489b9"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "5b6f25ca5ab312ac1eb0814931fcc65f860febc64a12ad0dd488c3857f13b9f1"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "fac5907c43027da7c5376636a4112fd6037929906141e880a5c00231794c3cbc"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render blocked pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "2ba6cdbfe17060f52cd5fc85c03d878da7f754217e20ba14ae73bd82f96d9d0c"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render blocked pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "251eb55d5691293dabfdd1daecf6152fe81caa0f9fa542de8345fb4f459149d5"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render blocked pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "4859bc7ce8f65427a437add97b9d6c200785d5cc65459d873ff328a5da44277b"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "a8366fc2ffaefafbe2123afade383626890b81a4961de1e6d896aa51be47007f"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "a58fe51bf46621d4be713bea2ce46ea0cb34b316910e131026842f3cb6a87ef7"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "913cfb422cac4b074582cdd0fc03e7a1422abd900a97157b145795c019687e11"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "36637de7a9f95fbbf4c0308490dc8786f479a80aee783abbf039fd5aed6ecd21"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "ddd42ca2d794b52966a0908f18780770a6e370580d29051b27914446f1207481"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "e034787dd4405e0d5fc9f872e85f73d723bd7ad451188262cdbed0fc70cadb59"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "81e93e3d2e0caada67bf72db791ae32c6aba4e68ca26746d8f30d41468f736d6"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "533e9e48994220ac93d7fa1b265865664596ce735b8661de3a3e23aa40591388"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "bc78f1b37aafbdc3a652395bdea77cab371d312f5a8575e6c0c0781604b36897"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "8969ea6e68d785dbf13f3bc4071ab4b724c9a6d36adf00a8776f5fba9e94a5c9"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "5575f292936d07999a747e8ec325945db469232f5af0083cc19906c122a21aeb"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "5166e2a08fe3113222797075da43f64ed7bc7e29340e4549752941279859c9de"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "066b2e4e97c41ffbb65f0e4968d1b926c6874a5e8ef163f8af8ba2c6e34d4c10"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "9f9832f9682c8d003492f3bf0eee86ff5ccdfe3582d3c399b321da0cfcd3db78"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "64cc486eaab0c2cc5ad8c8c32752ea88b0ecaae018e6c7132cd5a6aa08ef64c3"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "ada8e0911b42b2e8c2344347a3d731dcb48157dfb64de7873ae042f7da26770e"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "6dd519ae54504feaebe0ebbe974a5672983b9d6ca3f5e6ef2f2cbadd7800c294"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "5bff41dad4135d26c7e71ad0f235c3dc44e3f71da05b0f119a5034c7afdf2e34"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "373fcfdfb1a01c0ff6e36fc9456dbda17328576ff559ac28fdc8c6b25798fe23"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "42fd1e91880aef9eda6b534d26f94720764a16cb29b5325d4acb9c10f795cfce"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "80f04f24a5938efc13218f72c0f8d59afcf8e55897be271c74a38490b265f519"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "d1a3bb75ec21b474eae089525288137032e853d101d1f3deac141e0c0d679e48"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "9523c8e5cd0a698039b7c2db6e552c1d8ea9b5a3cf640ef1e522ad8c289ea4a2"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "7762fbb785d31e463439c44633417ccef20c27157d8623b1b84197163a150f96"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "0db1a1c9233dafedd7b76f3784030e057227efd7e3880f52d0761d904d5b4898"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "44debf8bb71eb4da6158b861125c516be3ca7a21a0a6e865553fd1b8116b5ce7"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "5dd404fae9d8aa234b07e6a08ff9a051adfc1369df2421be0c34ac8695536c19"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "ecf01133ca96178a0d71a7954c4d6f6749a2de3b1dcfe4778b7fdcd57bc0c109"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ }
+}

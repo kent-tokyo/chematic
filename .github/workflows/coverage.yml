@@ -93,7 +93,7 @@ jobs:
           python3 scripts/checks/coverage_shard.py --shards 4 --shard "${{ matrix.shard }}" -- \
             --locked --workspace --lib --bins --tests \
             --features chematic-inchi/native-inchi,chematic-mol/native-inchi,chematic-chem/rdkit-sa-score-table \
-            --exclude chematic-py --exclude chematic-wasm --exclude chematic-wasm-lite --exclude gen-sa-table
+            --exclude chematic-py --exclude chemilva-py --exclude chematic-wasm --exclude chematic-wasm-lite --exclude gen-sa-table
       - name: Disk usage after build
         if: always()
         run: |

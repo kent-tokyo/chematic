@@ -8,6 +8,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
+  independent `chemilva-*` crates, a `chemilva` command and Python package, and
+  per-area SDS diagnostics. See [docs/chemilva](docs/chemilva/README.md).
+- Opt-in `chemilva-mhlw` crate and `chemilva mhlw` commands: MHLW-format SDS
+  generation, conversion, validation and rendering ported from sdsforge.
+
+### Changed
+
+- `chematic-regulatory`, `chematic-ghs` and `chematic-sds` are now facades over
+  the Chemilva crates. Their APIs, the facade features, CLI commands, Python
+  modules and WASM exports are unchanged. Publishing the next release requires
+  the Chemilva crates on crates.io first.
+
 ## [1.3.17] - 2026-12-28
 
 A stabilization release. It fixes a crash in forked macOS processes that read
@@ -35,6 +50,12 @@ and adds the missing license files to the packages.
 - `fingerprint_version` (Python and Rust) returns the version of the bits a
   fingerprint produces, to store next to saved fingerprints. See
   [the compatibility guide](docs/reference/fingerprint-compatibility.md).
+
+- Regulatory list screening no longer stops the day after the bundled data was
+  retrieved. A later date is answered from the newest edition and marked
+  `outside_snapshot_period`; mixture rules are calculated and marked
+  `outside_verified_rule_period`, without an `applicable` or `not_applicable`
+  conclusion.
 
 ## [1.3.16] - 2026-12-27
 

@@ -1,0 +1,1130 @@
+{
+ "cases": {
+  "ghs/absent": {
+   "argv": [
+    "ghs",
+    "--catalog",
+    "synthetic-catalog.json",
+    "--jurisdiction",
+    "TEST",
+    "--as-of",
+    "2026-12-27",
+    "--cas",
+    "71-43-2"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-catalog.json": "a9f40a0fa537085c9dcaf3c34f925d3c837c779c65fe558c792ebcbd637ba9b5"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"conflicting_endpoints\":[],\"jurisdiction\":\"TEST\",\"matches\":[],\"sources\":{\"synthetic-ghs-unit-test-not-chemical-data\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"state\":\"not_in_source\"}"
+  },
+  "ghs/bad-cas": {
+   "argv": [
+    "ghs",
+    "--catalog",
+    "synthetic-catalog.json",
+    "--jurisdiction",
+    "TEST",
+    "--as-of",
+    "2026-12-27",
+    "--cas",
+    "71-43-3"
+   ],
+   "exit": 2,
+   "input_sha256": {
+    "synthetic-catalog.json": "a9f40a0fa537085c9dcaf3c34f925d3c837c779c65fe558c792ebcbd637ba9b5"
+   },
+   "stderr": "chematic: invalid CAS registry number\n",
+   "stdout": ""
+  },
+  "ghs/cas": {
+   "argv": [
+    "ghs",
+    "--catalog",
+    "synthetic-catalog.json",
+    "--jurisdiction",
+    "TEST",
+    "--as-of",
+    "2026-12-27",
+    "--cas",
+    "9999999-99-5"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-catalog.json": "a9f40a0fa537085c9dcaf3c34f925d3c837c779c65fe558c792ebcbd637ba9b5"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"conflicting_endpoints\":[],\"jurisdiction\":\"TEST\",\"matches\":[{\"dataset_id\":\"synthetic-ghs-unit-test-not-chemical-data\",\"record\":{\"cas_numbers\":[\"9999999-99-5\"],\"classifications\":[{\"categories\":[\"1\",\"3\"],\"classified_in\":null,\"endpoint\":\"Synthetic QA endpoint\",\"guidance\":null,\"hazard_statements\":[{\"code\":\"H225\",\"text\":\"Synthetic test statement; not chemical advice\"}],\"label_elements_reported\":true,\"pictograms\":[\"GHS02\"],\"precautionary_statements\":[{\"code\":\"P303+P361+P353\",\"text\":\"Synthetic test statement\"}],\"raw\":\"区分1（条件A）、区分3（条件B）\",\"signal_words\":[\"危険\",\"警告\"],\"source_locator\":\"synthetic-only\",\"state\":\"classified\"}],\"id\":\"synthetic-A\",\"names\":[\"Synthetic QA material\"],\"source_cas_raw\":\"9999999-99-5\"}}],\"sources\":{\"synthetic-ghs-unit-test-not-chemical-data\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"state\":\"found\"}"
+  },
+  "ghs/jsonl": {
+   "argv": [
+    "ghs",
+    "--catalog",
+    "synthetic-catalog.json",
+    "--jurisdiction",
+    "TEST",
+    "--as-of",
+    "2026-12-27",
+    "--input",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-catalog.json": "a9f40a0fa537085c9dcaf3c34f925d3c837c779c65fe558c792ebcbd637ba9b5"
+   },
+   "stderr": "",
+   "stdin_sha256": "91c4246cc9bd6241738cf240fb7a3ca81dc08960f6dc41d4cee23d472dffcfca",
+   "stdout": "{\"line\":\"#num:1\",\"result\":{\"as_of\":\"2026-12-27\",\"conflicting_endpoints\":[],\"jurisdiction\":\"TEST\",\"matches\":[{\"dataset_id\":\"synthetic-ghs-unit-test-not-chemical-data\",\"record\":{\"cas_numbers\":[\"9999999-99-5\"],\"classifications\":[{\"categories\":[\"1\",\"3\"],\"classified_in\":null,\"endpoint\":\"Synthetic QA endpoint\",\"guidance\":null,\"hazard_statements\":[{\"code\":\"H225\",\"text\":\"Synthetic test statement; not chemical advice\"}],\"label_elements_reported\":true,\"pictograms\":[\"GHS02\"],\"precautionary_statements\":[{\"code\":\"P303+P361+P353\",\"text\":\"Synthetic test statement\"}],\"raw\":\"区分1（条件A）、区分3（条件B）\",\"signal_words\":[\"危険\",\"警告\"],\"source_locator\":\"synthetic-only\",\"state\":\"classified\"}],\"id\":\"synthetic-A\",\"names\":[\"Synthetic QA material\"],\"source_cas_raw\":\"9999999-99-5\"}}],\"sources\":{\"synthetic-ghs-unit-test-not-chemical-data\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"state\":\"found\"}}\n{\"error\":\"EOF while parsing a value at line 2 column 0\",\"line\":\"#num:2\"}\n{\"line\":\"#num:3\",\"result\":{\"as_of\":\"2026-12-27\",\"conflicting_endpoints\":[],\"jurisdiction\":\"TEST\",\"matches\":[],\"sources\":{\"synthetic-ghs-unit-test-not-chemical-data\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"state\":\"not_in_source\"}}\n{\"error\":\"invalid CAS registry number\",\"line\":\"#num:4\"}\n"
+  },
+  "ghs/jurisdiction": {
+   "argv": [
+    "ghs",
+    "--catalog",
+    "synthetic-catalog.json",
+    "--as-of",
+    "2026-12-27",
+    "--cas",
+    "9999999-99-5"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-catalog.json": "a9f40a0fa537085c9dcaf3c34f925d3c837c779c65fe558c792ebcbd637ba9b5"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"conflicting_endpoints\":[],\"jurisdiction\":\"JP\",\"matches\":[],\"sources\":{},\"state\":\"no_source_for_jurisdiction\"}"
+  },
+  "ghs/name": {
+   "argv": [
+    "ghs",
+    "--catalog",
+    "synthetic-catalog.json",
+    "--jurisdiction",
+    "TEST",
+    "--as-of",
+    "2026-12-27",
+    "--name",
+    "Synthetic QA material"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-catalog.json": "a9f40a0fa537085c9dcaf3c34f925d3c837c779c65fe558c792ebcbd637ba9b5"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"conflicting_endpoints\":[],\"jurisdiction\":\"TEST\",\"matches\":[{\"dataset_id\":\"synthetic-ghs-unit-test-not-chemical-data\",\"record\":{\"cas_numbers\":[\"9999999-99-5\"],\"classifications\":[{\"categories\":[\"1\",\"3\"],\"classified_in\":null,\"endpoint\":\"Synthetic QA endpoint\",\"guidance\":null,\"hazard_statements\":[{\"code\":\"H225\",\"text\":\"Synthetic test statement; not chemical advice\"}],\"label_elements_reported\":true,\"pictograms\":[\"GHS02\"],\"precautionary_statements\":[{\"code\":\"P303+P361+P353\",\"text\":\"Synthetic test statement\"}],\"raw\":\"区分1（条件A）、区分3（条件B）\",\"signal_words\":[\"危険\",\"警告\"],\"source_locator\":\"synthetic-only\",\"state\":\"classified\"}],\"id\":\"synthetic-A\",\"names\":[\"Synthetic QA material\"],\"source_cas_raw\":\"9999999-99-5\"}}],\"sources\":{\"synthetic-ghs-unit-test-not-chemical-data\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"state\":\"found\"}"
+  },
+  "ghs/no-catalog": {
+   "argv": [
+    "ghs",
+    "--as-of",
+    "2026-12-27",
+    "--cas",
+    "71-43-2"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "error: the following required arguments were not provided:\n  --catalog <CATALOG>\n\nUsage: chematic ghs --as-of <AS_OF> --catalog <CATALOG> <--cas <CAS>|--name <NAME>|--input <INPUT>>\n\nFor more information, try '--help'.\n",
+   "stdout": ""
+  },
+  "ghs/outside-period": {
+   "argv": [
+    "ghs",
+    "--catalog",
+    "synthetic-catalog.json",
+    "--jurisdiction",
+    "TEST",
+    "--as-of",
+    "2026-12-28",
+    "--cas",
+    "9999999-99-5"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-catalog.json": "a9f40a0fa537085c9dcaf3c34f925d3c837c779c65fe558c792ebcbd637ba9b5"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-28\",\"conflicting_endpoints\":[],\"jurisdiction\":\"TEST\",\"matches\":[],\"sources\":{},\"state\":\"outside_source_period\"}"
+  },
+  "mixture/default-rules": {
+   "argv": [
+    "mixture",
+    "-",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "481913b46333f5735e807c587b22c9f7a3dd46aeed561617b4c2b23e4e84e61c",
+   "stdout_bytes": 1841219,
+   "stdout_sha256": "e12b5a1f8b5b6d1b487dc3ef6d23e32c4e256b9279a84e5e355a0d8e1b8f3e25"
+  },
+  "mixture/incomplete": {
+   "argv": [
+    "mixture",
+    "-",
+    "--as-of",
+    "2026-12-27",
+    "--rules",
+    "synthetic-rules.json"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-rules.json": "186474453eeb0d10835a67c552bce0949e489694a40dd3e1ccfdc1dd53c97a1b"
+   },
+   "stderr": "",
+   "stdin_sha256": "c8102c304ea794902bf77fe0d82e9855eb7df807cbf9e7c05c23e3fe88c15156",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"assessments\":[{\"basis\":\"mass_percent\",\"contributions\":[{\"component_id\":\"a\",\"interval\":{\"max\":\"0.3\",\"min\":\"0.3\"},\"reasons\":[],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false},{\"component_id\":\"b\",\"interval\":{\"max\":\"0\",\"min\":\"0\"},\"reasons\":[\"outside_explicit_rule_scope\"],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false},{\"component_id\":\"<unlisted material>\",\"interval\":{\"max\":\"100\",\"min\":\"0\"},\"reasons\":[\"incomplete_composition\"],\"references\":[],\"uncertain\":true}],\"conversion_basis\":null,\"law\":\"jp_prtr\",\"reasons\":[\"missing_scope_concentration_basis_or_conditions\"],\"rule\":{\"basis\":\"mass_percent\",\"conversion_basis\":null,\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"exemptions\":[\"exempt\"],\"forms\":[\"parent\"],\"id\":\"qa-rule\",\"law\":\"jp_prtr\",\"manual_review\":false,\"notes\":\"Original synthetic algorithm fixture\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"required_facts\":[\"business\"],\"target\":{\"cas\":\"9999999-99-5\",\"kind\":\"cas\"},\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"title\":\"Synthetic QA rule; no legal claim\"},\"rule_id\":\"qa-rule\",\"status\":\"insufficient_information\",\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"total\":{\"max\":\"100\",\"min\":\"0.3\"}}],\"facts\":[{\"key\":\"business\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"yes\"},{\"key\":\"exempt\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"no\"}],\"input_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"mixture_id\":\"qa-mixture\",\"rule_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"ruleset_id\":\"qa-rules\"}"
+  },
+  "mixture/mixed-basis": {
+   "argv": [
+    "mixture",
+    "-",
+    "--as-of",
+    "2026-12-27",
+    "--rules",
+    "synthetic-rules.json"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-rules.json": "186474453eeb0d10835a67c552bce0949e489694a40dd3e1ccfdc1dd53c97a1b"
+   },
+   "stderr": "",
+   "stdin_sha256": "be2e70e15f43270506dd2acc4a731cf778152ff7e13d32582f4e5da4cdb44f86",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"assessments\":[{\"basis\":\"mass_percent\",\"contributions\":[{\"component_id\":\"a\",\"interval\":{\"max\":\"0.3\",\"min\":\"0.3\"},\"reasons\":[],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false},{\"component_id\":\"b\",\"interval\":{\"max\":\"0\",\"min\":\"0\"},\"reasons\":[\"outside_explicit_rule_scope\"],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false}],\"conversion_basis\":null,\"law\":\"jp_prtr\",\"reasons\":[\"threshold_and_reviewed_conditions_satisfied\"],\"rule\":{\"basis\":\"mass_percent\",\"conversion_basis\":null,\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"exemptions\":[\"exempt\"],\"forms\":[\"parent\"],\"id\":\"qa-rule\",\"law\":\"jp_prtr\",\"manual_review\":false,\"notes\":\"Original synthetic algorithm fixture\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"required_facts\":[\"business\"],\"target\":{\"cas\":\"9999999-99-5\",\"kind\":\"cas\"},\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"title\":\"Synthetic QA rule; no legal claim\"},\"rule_id\":\"qa-rule\",\"status\":\"applicable\",\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"total\":{\"max\":\"0.3\",\"min\":\"0.3\"}}],\"facts\":[{\"key\":\"business\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"yes\"},{\"key\":\"exempt\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"no\"}],\"input_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"mixture_id\":\"qa-mixture\",\"rule_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"ruleset_id\":\"qa-rules\"}"
+  },
+  "mixture/no-facts": {
+   "argv": [
+    "mixture",
+    "-",
+    "--as-of",
+    "2026-12-27",
+    "--rules",
+    "synthetic-rules.json"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-rules.json": "186474453eeb0d10835a67c552bce0949e489694a40dd3e1ccfdc1dd53c97a1b"
+   },
+   "stderr": "",
+   "stdin_sha256": "388a5b986a68e681dd42982e01593687520cca29c86e405a00a7426b9207f3b2",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"assessments\":[{\"basis\":\"mass_percent\",\"contributions\":[{\"component_id\":\"a\",\"interval\":{\"max\":\"0.3\",\"min\":\"0.3\"},\"reasons\":[],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false},{\"component_id\":\"b\",\"interval\":{\"max\":\"0\",\"min\":\"0\"},\"reasons\":[\"outside_explicit_rule_scope\"],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false}],\"conversion_basis\":null,\"law\":\"jp_prtr\",\"reasons\":[\"condition_unresolved:business\",\"condition_unresolved:exempt\",\"missing_scope_concentration_basis_or_conditions\"],\"rule\":{\"basis\":\"mass_percent\",\"conversion_basis\":null,\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"exemptions\":[\"exempt\"],\"forms\":[\"parent\"],\"id\":\"qa-rule\",\"law\":\"jp_prtr\",\"manual_review\":false,\"notes\":\"Original synthetic algorithm fixture\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"required_facts\":[\"business\"],\"target\":{\"cas\":\"9999999-99-5\",\"kind\":\"cas\"},\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"title\":\"Synthetic QA rule; no legal claim\"},\"rule_id\":\"qa-rule\",\"status\":\"insufficient_information\",\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"total\":{\"max\":\"0.3\",\"min\":\"0.3\"}}],\"facts\":[],\"input_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"mixture_id\":\"qa-mixture\",\"rule_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"ruleset_id\":\"qa-rules\"}"
+  },
+  "mixture/ok": {
+   "argv": [
+    "mixture",
+    "-",
+    "--as-of",
+    "2026-12-27",
+    "--rules",
+    "synthetic-rules.json"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-rules.json": "186474453eeb0d10835a67c552bce0949e489694a40dd3e1ccfdc1dd53c97a1b"
+   },
+   "stderr": "",
+   "stdin_sha256": "481913b46333f5735e807c587b22c9f7a3dd46aeed561617b4c2b23e4e84e61c",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"assessments\":[{\"basis\":\"mass_percent\",\"contributions\":[{\"component_id\":\"a\",\"interval\":{\"max\":\"0.3\",\"min\":\"0.3\"},\"reasons\":[],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false},{\"component_id\":\"b\",\"interval\":{\"max\":\"0\",\"min\":\"0\"},\"reasons\":[\"outside_explicit_rule_scope\"],\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"uncertain\":false}],\"conversion_basis\":null,\"law\":\"jp_prtr\",\"reasons\":[\"threshold_and_reviewed_conditions_satisfied\"],\"rule\":{\"basis\":\"mass_percent\",\"conversion_basis\":null,\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"exemptions\":[\"exempt\"],\"forms\":[\"parent\"],\"id\":\"qa-rule\",\"law\":\"jp_prtr\",\"manual_review\":false,\"notes\":\"Original synthetic algorithm fixture\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"required_facts\":[\"business\"],\"target\":{\"cas\":\"9999999-99-5\",\"kind\":\"cas\"},\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"title\":\"Synthetic QA rule; no legal claim\"},\"rule_id\":\"qa-rule\",\"status\":\"applicable\",\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"total\":{\"max\":\"0.3\",\"min\":\"0.3\"}}],\"facts\":[{\"key\":\"business\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"yes\"},{\"key\":\"exempt\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"no\"}],\"input_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"mixture_id\":\"qa-mixture\",\"rule_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"ruleset_id\":\"qa-rules\"}"
+  },
+  "mixture/outside": {
+   "argv": [
+    "mixture",
+    "-",
+    "--as-of",
+    "2027-06-01",
+    "--rules",
+    "synthetic-rules.json"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-rules.json": "186474453eeb0d10835a67c552bce0949e489694a40dd3e1ccfdc1dd53c97a1b"
+   },
+   "stderr": "",
+   "stdin_sha256": "481913b46333f5735e807c587b22c9f7a3dd46aeed561617b4c2b23e4e84e61c",
+   "stdout": "{\"as_of\":\"2027-06-01\",\"assessments\":[{\"basis\":\"mass_percent\",\"contributions\":[],\"conversion_basis\":null,\"law\":\"jp_prtr\",\"reasons\":[\"input_facts_date_mismatch\"],\"rule\":{\"basis\":\"mass_percent\",\"conversion_basis\":null,\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"exemptions\":[\"exempt\"],\"forms\":[\"parent\"],\"id\":\"qa-rule\",\"law\":\"jp_prtr\",\"manual_review\":false,\"notes\":\"Original synthetic algorithm fixture\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"required_facts\":[\"business\"],\"target\":{\"cas\":\"9999999-99-5\",\"kind\":\"cas\"},\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"title\":\"Synthetic QA rule; no legal claim\"},\"rule_id\":\"qa-rule\",\"status\":\"insufficient_information\",\"threshold\":{\"inclusive\":true,\"value\":\"0.3\"},\"total\":{\"max\":\"0\",\"min\":\"0\"}}],\"facts\":[{\"key\":\"business\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"yes\"},{\"key\":\"exempt\",\"references\":[{\"locator\":\"synthetic rule/fact only\",\"source_id\":\"qa\"}],\"state\":\"no\"}],\"input_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"mixture_id\":\"qa-mixture\",\"rule_sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"ruleset_id\":\"qa-rules\"}"
+  },
+  "mixture/tenth-decimal": {
+   "argv": [
+    "mixture",
+    "-",
+    "--as-of",
+    "2026-12-27",
+    "--rules",
+    "synthetic-rules.json"
+   ],
+   "exit": 2,
+   "input_sha256": {
+    "synthetic-rules.json": "186474453eeb0d10835a67c552bce0949e489694a40dd3e1ccfdc1dd53c97a1b"
+   },
+   "stderr": "chematic: percent must be an unsigned decimal with at most 9 fractional digits at line 1 column 191\n",
+   "stdin_sha256": "4ea2ce29c17224d8ac89c2fb85e515de568e457284e01f50c0ec00a7d80339f3",
+   "stdout": ""
+  },
+  "regulatory/absent": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "64-17-5",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"JP\",\"matches\":[],\"query\":{\"cas\":\"64-17-5\"},\"reasons\":[\"not_in_source_list\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/after": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-28"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-28\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"JP\",\"matches\":[],\"query\":{\"cas\":\"71-43-2\"},\"reasons\":[\"outside_snapshot_period\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/bad-cas": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "71-43-3",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: invalid CAS registry number\n",
+   "stdout": ""
+  },
+  "regulatory/bad-date": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-02-30"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "error: invalid value '2026-02-30' for '--as-of <AS_OF>': invalid Gregorian date\n\nFor more information, try '--help'.\n",
+   "stdout": ""
+  },
+  "regulatory/before": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2023-03-31"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2023-03-31\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"JP\",\"matches\":[],\"query\":{\"cas\":\"71-43-2\"},\"reasons\":[\"outside_snapshot_period\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/cas": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"JP\",\"matches\":[{\"cas\":\"71-43-2\",\"cas_identity_note\":\"\",\"chrip_id\":\"C004-660-51A\",\"designations\":[{\"category\":\"specified_class_i\",\"legal_name\":\"ベンゼン\",\"management_number\":\"400\",\"notes\":\"\",\"ordinance_number\":\"1-452\"}],\"name\":\"ベンゼン\",\"source_row\":\"#num:33\"}],\"query\":{\"cas\":\"71-43-2\"},\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/cn_iecsc/code-in": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "cn_iecsc",
+    "--namespace",
+    "serial_number",
+    "--code",
+    "QA-SERIAL",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-12-27\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"cn_iecsc-qa-edition\"}],\"inactive_matches\":[],\"jurisdiction\":\"CN\",\"law\":\"cn_iecsc\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[],\"codes\":{\"ACTIVITY\":\"INACTIVE\",\"confidential_identity\":\"yes\",\"serial_number\":\"QA-SERIAL\",\"source_scope\":\"Synthetic QA; not legal facts\"},\"designation\":\"synthetic_test_only\",\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"id\":\"cn_iecsc-qa\",\"legal_name\":\"Original synthetic QA only\",\"names\":[\"Original synthetic QA only\"],\"notes\":\"Original synthetic QA only; absent identity never inferred\",\"scope\":\"conditional\",\"source_locator\":\"synthetic fixture\"},\"snapshot_id\":\"cn_iecsc-qa-edition\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"cn_iecsc-qa-edition\"],\"sources\":[{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/cn_iecsc/code-out": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "cn_iecsc",
+    "--namespace",
+    "serial_number",
+    "--code",
+    "QA-SERIAL",
+    "--as-of",
+    "2026-12-28"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-28\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"CN\",\"law\":\"cn_iecsc\",\"matches\":[],\"reasons\":[\"outside_snapshot_period\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/eu_clp/code-in": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "eu_clp",
+    "--namespace",
+    "index_number",
+    "--code",
+    "QA-INDEX",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-12-27\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"eu_clp-qa-edition\"}],\"inactive_matches\":[],\"jurisdiction\":\"EU\",\"law\":\"eu_clp\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[],\"codes\":{\"ACTIVITY\":\"INACTIVE\",\"confidential_identity\":\"yes\",\"index_number\":\"QA-INDEX\",\"source_scope\":\"Synthetic QA; not legal facts\"},\"designation\":\"synthetic_test_only\",\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"id\":\"eu_clp-qa\",\"legal_name\":\"Original synthetic QA only\",\"names\":[\"Original synthetic QA only\"],\"notes\":\"Original synthetic QA only; absent identity never inferred\",\"scope\":\"conditional\",\"source_locator\":\"synthetic fixture\"},\"snapshot_id\":\"eu_clp-qa-edition\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"eu_clp-qa-edition\"],\"sources\":[{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/eu_clp/code-out": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "eu_clp",
+    "--namespace",
+    "index_number",
+    "--code",
+    "QA-INDEX",
+    "--as-of",
+    "2026-12-28"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-28\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"EU\",\"law\":\"eu_clp\",\"matches\":[],\"reasons\":[\"outside_snapshot_period\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/eu_reach/code-in": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "eu_reach",
+    "--namespace",
+    "entry_number",
+    "--code",
+    "QA-ANNEX",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-12-27\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"eu_reach-qa-edition\"}],\"inactive_matches\":[],\"jurisdiction\":\"EU\",\"law\":\"eu_reach\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[],\"codes\":{\"ACTIVITY\":\"INACTIVE\",\"confidential_identity\":\"yes\",\"entry_number\":\"QA-ANNEX\",\"source_scope\":\"Synthetic QA; not legal facts\"},\"designation\":\"synthetic_test_only\",\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"id\":\"eu_reach-qa\",\"legal_name\":\"Original synthetic QA only\",\"names\":[\"Original synthetic QA only\"],\"notes\":\"Original synthetic QA only; absent identity never inferred\",\"scope\":\"conditional\",\"source_locator\":\"synthetic fixture\"},\"snapshot_id\":\"eu_reach-qa-edition\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"eu_reach-qa-edition\"],\"sources\":[{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/eu_reach/code-out": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "eu_reach",
+    "--namespace",
+    "entry_number",
+    "--code",
+    "QA-ANNEX",
+    "--as-of",
+    "2026-12-28"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-28\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"EU\",\"law\":\"eu_reach\",\"matches\":[],\"reasons\":[\"outside_snapshot_period\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/first-day": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2023-04-01"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2023-04-01\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"JP\",\"matches\":[{\"cas\":\"71-43-2\",\"cas_identity_note\":\"\",\"chrip_id\":\"C004-660-51A\",\"designations\":[{\"category\":\"specified_class_i\",\"legal_name\":\"ベンゼン\",\"management_number\":\"400\",\"notes\":\"\",\"ordinance_number\":\"1-452\"}],\"name\":\"ベンゼン\",\"source_row\":\"#num:33\"}],\"query\":{\"cas\":\"71-43-2\"},\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/jp_cscl/108-10-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_cscl",
+    "--cas",
+    "108-10-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-11-22\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_cscl-2026-12-27-dd67146c44d6-8369c9008070\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_cscl\",\"matches\":[],\"reasons\":[\"not_in_source_list\"],\"snapshot_ids\":[\"jp_cscl-2026-12-27-dd67146c44d6-8369c9008070\"],\"sources\":[{\"attribution\":\"Source: e-Gov / Digital Agency; 化学物質の審査及び製造等の規制に関する法律施行令\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/349CO0000000202_20261122_508CO0000000171\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"dd67146c44d6aff098014a9536d82ac8f0d23874edc55e4156b89203e6e0902f\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"化学物質の審査及び製造等の規制に関する法律施行令\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/349CO0000000202_20261122_508CO0000000171\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_cscl/67-56-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_cscl",
+    "--cas",
+    "67-56-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-11-22\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_cscl-2026-12-27-dd67146c44d6-8369c9008070\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_cscl\",\"matches\":[],\"reasons\":[\"not_in_source_list\"],\"snapshot_ids\":[\"jp_cscl-2026-12-27-dd67146c44d6-8369c9008070\"],\"sources\":[{\"attribution\":\"Source: e-Gov / Digital Agency; 化学物質の審査及び製造等の規制に関する法律施行令\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/349CO0000000202_20261122_508CO0000000171\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"dd67146c44d6aff098014a9536d82ac8f0d23874edc55e4156b89203e6e0902f\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"化学物質の審査及び製造等の規制に関する法律施行令\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/349CO0000000202_20261122_508CO0000000171\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_cscl/71-43-2": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_cscl",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-11-22\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_cscl-2026-12-27-dd67146c44d6-8369c9008070\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_cscl\",\"matches\":[],\"reasons\":[\"not_in_source_list\"],\"snapshot_ids\":[\"jp_cscl-2026-12-27-dd67146c44d6-8369c9008070\"],\"sources\":[{\"attribution\":\"Source: e-Gov / Digital Agency; 化学物質の審査及び製造等の規制に関する法律施行令\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/349CO0000000202_20261122_508CO0000000171\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"dd67146c44d6aff098014a9536d82ac8f0d23874edc55e4156b89203e6e0902f\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"化学物質の審査及び製造等の規制に関する法律施行令\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/349CO0000000202_20261122_508CO0000000171\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_ishl/108-10-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_ishl",
+    "--cas",
+    "108-10-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"enacted_projection\",\"coverage\":{\"from\":\"2026-04-01\",\"until\":\"2028-04-02\"},\"snapshot_id\":\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"}],\"inactive_matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[\"108-10-1\"],\"codes\":{\"label_threshold_percent_raw\":\"0.1\",\"legal_id\":\"regulation-table2:2029\",\"representative_cas_raw\":\"108-10-1\",\"sds_threshold_percent_raw\":\"0.1\",\"source_legal_number_raw\":\"2029\",\"source_row\":\"262\",\"source_sheet\":\"R9.4追加等対象物質及び裾切値一覧\"},\"designation\":\"label_and_sds_notification\",\"effective\":{\"from\":\"2027-04-01\",\"until\":null},\"id\":\"ISHL:regulation-table2:2029:2027-04-01:row262\",\"legal_name\":\"メチルイソブチルケトン\",\"names\":[\"メチルイソブチルケトン\",\"Methyl isobutyl ketone\"],\"notes\":\"＊３\\n令和８年度までのラベル表示に係る裾切値：1%\",\"scope\":\"named_substance\",\"source_locator\":\"R9.4追加等対象物質及び裾切値一覧!row262\"},\"snapshot_id\":\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"}],\"jurisdiction\":\"JP\",\"law\":\"jp_ishl\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[\"108-10-1\"],\"codes\":{\"effective_date_basis\":\"known active in 2026-04-01 source edition; original designation date unspecified\",\"label_threshold_percent_raw\":\"1\",\"legal_id\":\"regulation-table2:2029\",\"representative_cas_raw\":\"108-10-1\",\"sds_threshold_percent_raw\":\"0.1\",\"source_legal_number_raw\":\"2029\",\"source_row\":\"2135\",\"source_sheet\":\"R8.4時点適用対象物質及び裾切値一覧\"},\"designation\":\"label_and_sds_notification\",\"effective\":{\"from\":\"2026-04-01\",\"until\":\"2027-04-01\"},\"id\":\"ISHL:regulation-table2:2029:2026-04-01:row2135\",\"legal_name\":\"メチルイソブチルケトン\",\"names\":[\"メチルイソブチルケトン\",\"Methyl isobutyl ketone\"],\"notes\":\"＊３\",\"scope\":\"named_substance\",\"source_locator\":\"R8.4時点適用対象物質及び裾切値一覧!row2135\"},\"snapshot_id\":\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"],\"sources\":[{\"attribution\":\"Source: Ministry of Health, Labour and Welfare (MHLW); 労働安全衛生法ラベル表示・SDS交付対象物質一覧（2026-06-05更新、2028年施行分まで）\",\"download_url\":\"https://www.mhlw.go.jp/content/11300000/001708896.xlsx\",\"publisher\":\"Ministry of Health, Labour and Welfare (MHLW)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"b486c1f13907865c83ee2b405dffbc318e7378bf57359a7c458521f4cbac94a6\",\"terms_url\":\"https://www.mhlw.go.jp/chosakuken/index.html\",\"title\":\"労働安全衛生法ラベル表示・SDS交付対象物質一覧（2026-06-05更新、2028年施行分まで）\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Current and enacted-future rows imported including child rows and representative CAS notes; future changes close earlier legal-entry intervals; threshold cells preserved verbatim. Coverage after retrieval is an announced-amendment projection, not a currency guarantee.\",\"url\":\"https://www.mhlw.go.jp/content/11300000/001708896.xlsx\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/jp_ishl/67-56-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_ishl",
+    "--cas",
+    "67-56-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"enacted_projection\",\"coverage\":{\"from\":\"2026-04-01\",\"until\":\"2028-04-02\"},\"snapshot_id\":\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_ishl\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[\"67-56-1\"],\"codes\":{\"effective_date_basis\":\"known active in 2026-04-01 source edition; original designation date unspecified\",\"label_threshold_percent_raw\":\"0.3\",\"legal_id\":\"regulation-table2:2006\",\"representative_cas_raw\":\"67-56-1\",\"sds_threshold_percent_raw\":\"0.1\",\"source_legal_number_raw\":\"2006\",\"source_row\":\"2112\",\"source_sheet\":\"R8.4時点適用対象物質及び裾切値一覧\"},\"designation\":\"label_and_sds_notification\",\"effective\":{\"from\":\"2026-04-01\",\"until\":null},\"id\":\"ISHL:regulation-table2:2006:2026-04-01:row2112\",\"legal_name\":\"メタノール\",\"names\":[\"メタノール\",\"Methanol\"],\"notes\":\"＊３\",\"scope\":\"named_substance\",\"source_locator\":\"R8.4時点適用対象物質及び裾切値一覧!row2112\"},\"snapshot_id\":\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"],\"sources\":[{\"attribution\":\"Source: Ministry of Health, Labour and Welfare (MHLW); 労働安全衛生法ラベル表示・SDS交付対象物質一覧（2026-06-05更新、2028年施行分まで）\",\"download_url\":\"https://www.mhlw.go.jp/content/11300000/001708896.xlsx\",\"publisher\":\"Ministry of Health, Labour and Welfare (MHLW)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"b486c1f13907865c83ee2b405dffbc318e7378bf57359a7c458521f4cbac94a6\",\"terms_url\":\"https://www.mhlw.go.jp/chosakuken/index.html\",\"title\":\"労働安全衛生法ラベル表示・SDS交付対象物質一覧（2026-06-05更新、2028年施行分まで）\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Current and enacted-future rows imported including child rows and representative CAS notes; future changes close earlier legal-entry intervals; threshold cells preserved verbatim. Coverage after retrieval is an announced-amendment projection, not a currency guarantee.\",\"url\":\"https://www.mhlw.go.jp/content/11300000/001708896.xlsx\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/jp_ishl/71-43-2": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_ishl",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"enacted_projection\",\"coverage\":{\"from\":\"2026-04-01\",\"until\":\"2028-04-02\"},\"snapshot_id\":\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_ishl\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[\"71-43-2\"],\"codes\":{\"effective_date_basis\":\"known active in 2026-04-01 source edition; original designation date unspecified\",\"label_threshold_percent_raw\":\"0.1\",\"legal_id\":\"regulation-table2:1906\",\"representative_cas_raw\":\"71-43-2\",\"sds_threshold_percent_raw\":\"0.1\",\"source_legal_number_raw\":\"1906\",\"source_row\":\"2010\",\"source_sheet\":\"R8.4時点適用対象物質及び裾切値一覧\"},\"designation\":\"label_and_sds_notification\",\"effective\":{\"from\":\"2026-04-01\",\"until\":null},\"id\":\"ISHL:regulation-table2:1906:2026-04-01:row2010\",\"legal_name\":\"ベンゼン\",\"names\":[\"ベンゼン\",\"Benzene\"],\"notes\":\"＊３\",\"scope\":\"named_substance\",\"source_locator\":\"R8.4時点適用対象物質及び裾切値一覧!row2010\"},\"snapshot_id\":\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"jp_ishl-2026-12-27-b486c1f13907-46c9a62b50ea\"],\"sources\":[{\"attribution\":\"Source: Ministry of Health, Labour and Welfare (MHLW); 労働安全衛生法ラベル表示・SDS交付対象物質一覧（2026-06-05更新、2028年施行分まで）\",\"download_url\":\"https://www.mhlw.go.jp/content/11300000/001708896.xlsx\",\"publisher\":\"Ministry of Health, Labour and Welfare (MHLW)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"b486c1f13907865c83ee2b405dffbc318e7378bf57359a7c458521f4cbac94a6\",\"terms_url\":\"https://www.mhlw.go.jp/chosakuken/index.html\",\"title\":\"労働安全衛生法ラベル表示・SDS交付対象物質一覧（2026-06-05更新、2028年施行分まで）\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Current and enacted-future rows imported including child rows and representative CAS notes; future changes close earlier legal-entry intervals; threshold cells preserved verbatim. Coverage after retrieval is an announced-amendment projection, not a currency guarantee.\",\"url\":\"https://www.mhlw.go.jp/content/11300000/001708896.xlsx\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/jp_pdscl/108-10-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_pdscl",
+    "--cas",
+    "108-10-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2025-11-01\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_pdscl-2026-12-27-9dd465f2d0c6-ccca0230975f\"},{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2025-06-01\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_pdscl-2026-12-27-debf2748cccb-cf1133f7dacc\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_pdscl\",\"matches\":[],\"reasons\":[\"not_in_source_list\"],\"snapshot_ids\":[\"jp_pdscl-2026-12-27-9dd465f2d0c6-ccca0230975f\",\"jp_pdscl-2026-12-27-debf2748cccb-cf1133f7dacc\"],\"sources\":[{\"attribution\":\"Source: e-Gov / Digital Agency; 毒物及び劇物指定令\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/340CO0000000002_20251101_507CO0000000358\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"9dd465f2d0c672997482f983ad1f137d49fb581e610c67a638eecdfe679de338\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"毒物及び劇物指定令\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/340CO0000000002_20251101_507CO0000000358\"},{\"attribution\":\"Source: e-Gov / Digital Agency; 毒物及び劇物取締法\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/325AC0000000303_20250601_504AC0000000068\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"debf2748cccb476fbc0bfab80aba87b4490a064e83e87d6883d28dca5028d0fd\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"毒物及び劇物取締法\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/325AC0000000303_20250601_504AC0000000068\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_pdscl/67-56-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_pdscl",
+    "--cas",
+    "67-56-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2025-11-01\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_pdscl-2026-12-27-9dd465f2d0c6-ccca0230975f\"},{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2025-06-01\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_pdscl-2026-12-27-debf2748cccb-cf1133f7dacc\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_pdscl\",\"matches\":[],\"reasons\":[\"not_in_source_list\"],\"snapshot_ids\":[\"jp_pdscl-2026-12-27-9dd465f2d0c6-ccca0230975f\",\"jp_pdscl-2026-12-27-debf2748cccb-cf1133f7dacc\"],\"sources\":[{\"attribution\":\"Source: e-Gov / Digital Agency; 毒物及び劇物指定令\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/340CO0000000002_20251101_507CO0000000358\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"9dd465f2d0c672997482f983ad1f137d49fb581e610c67a638eecdfe679de338\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"毒物及び劇物指定令\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/340CO0000000002_20251101_507CO0000000358\"},{\"attribution\":\"Source: e-Gov / Digital Agency; 毒物及び劇物取締法\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/325AC0000000303_20250601_504AC0000000068\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"debf2748cccb476fbc0bfab80aba87b4490a064e83e87d6883d28dca5028d0fd\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"毒物及び劇物取締法\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/325AC0000000303_20250601_504AC0000000068\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_pdscl/71-43-2": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_pdscl",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2025-11-01\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_pdscl-2026-12-27-9dd465f2d0c6-ccca0230975f\"},{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2025-06-01\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"jp_pdscl-2026-12-27-debf2748cccb-cf1133f7dacc\"}],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_pdscl\",\"matches\":[],\"reasons\":[\"not_in_source_list\"],\"snapshot_ids\":[\"jp_pdscl-2026-12-27-9dd465f2d0c6-ccca0230975f\",\"jp_pdscl-2026-12-27-debf2748cccb-cf1133f7dacc\"],\"sources\":[{\"attribution\":\"Source: e-Gov / Digital Agency; 毒物及び劇物指定令\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/340CO0000000002_20251101_507CO0000000358\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"9dd465f2d0c672997482f983ad1f137d49fb581e610c67a638eecdfe679de338\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"毒物及び劇物指定令\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/340CO0000000002_20251101_507CO0000000358\"},{\"attribution\":\"Source: e-Gov / Digital Agency; 毒物及び劇物取締法\",\"download_url\":\"https://laws.e-gov.go.jp/api/2/law_data/325AC0000000303_20250601_504AC0000000068\",\"publisher\":\"e-Gov / Digital Agency\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"debf2748cccb476fbc0bfab80aba87b4490a064e83e87d6883d28dca5028d0fd\",\"terms_url\":\"https://laws.e-gov.go.jp/terms\",\"title\":\"毒物及び劇物取締法\",\"transformation\":\"Edited by chematic, not endorsed by the source publisher. Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.\",\"url\":\"https://laws.e-gov.go.jp/api/2/law_data/325AC0000000303_20250601_504AC0000000068\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_prtr/108-10-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_prtr",
+    "--cas",
+    "108-10-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_prtr\",\"matches\":[],\"reasons\":[\"no_source_for_law\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_prtr/67-56-1": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_prtr",
+    "--cas",
+    "67-56-1",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_prtr\",\"matches\":[],\"reasons\":[\"no_source_for_law\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jp_prtr/71-43-2": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_prtr",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"JP\",\"law\":\"jp_prtr\",\"matches\":[],\"reasons\":[\"no_source_for_law\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/jsonl": {
+   "argv": [
+    "regulatory",
+    "--input",
+    "-",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "67c98a5c12b99daf7f4694240d3b26f0f3b8ad2b244a46c3cf0eecf5ddc61247",
+   "stdout": "{\"line\":\"#num:1\",\"result\":{\"as_of\":\"2026-12-27\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"JP\",\"matches\":[{\"cas\":\"71-43-2\",\"cas_identity_note\":\"\",\"chrip_id\":\"C004-660-51A\",\"designations\":[{\"category\":\"specified_class_i\",\"legal_name\":\"ベンゼン\",\"management_number\":\"400\",\"notes\":\"\",\"ordinance_number\":\"1-452\"}],\"name\":\"ベンゼン\",\"source_row\":\"#num:33\"}],\"query\":{\"cas\":\"71-43-2\"},\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"needs_review\"}}\n{\"error\":\"expected value at line 1 column 1\",\"line\":\"#num:2\"}\n"
+  },
+  "regulatory/jurisdiction": {
+   "argv": [
+    "regulatory",
+    "--cas",
+    "71-43-2",
+    "--jurisdiction",
+    "US",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"US\",\"matches\":[],\"query\":{\"cas\":\"71-43-2\"},\"reasons\":[\"unsupported_jurisdiction\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/kr_kreach/code-in": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "kr_kreach",
+    "--namespace",
+    "ke_number",
+    "--code",
+    "QA-KE",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-12-27\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"kr_kreach-qa-edition\"}],\"inactive_matches\":[],\"jurisdiction\":\"KR\",\"law\":\"kr_kreach\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[],\"codes\":{\"ACTIVITY\":\"INACTIVE\",\"confidential_identity\":\"yes\",\"ke_number\":\"QA-KE\",\"source_scope\":\"Synthetic QA; not legal facts\"},\"designation\":\"synthetic_test_only\",\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"id\":\"kr_kreach-qa\",\"legal_name\":\"Original synthetic QA only\",\"names\":[\"Original synthetic QA only\"],\"notes\":\"Original synthetic QA only; absent identity never inferred\",\"scope\":\"conditional\",\"source_locator\":\"synthetic fixture\"},\"snapshot_id\":\"kr_kreach-qa-edition\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"kr_kreach-qa-edition\"],\"sources\":[{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/kr_kreach/code-out": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "kr_kreach",
+    "--namespace",
+    "ke_number",
+    "--code",
+    "QA-KE",
+    "--as-of",
+    "2026-12-28"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-28\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"KR\",\"law\":\"kr_kreach\",\"matches\":[],\"reasons\":[\"outside_snapshot_period\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "regulatory/law-conflict": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "jp_prtr",
+    "--jurisdiction",
+    "US",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: --jurisdiction conflicts with --law\n",
+   "stdout": ""
+  },
+  "regulatory/name": {
+   "argv": [
+    "regulatory",
+    "--name",
+    "ベンゼン",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"covered_through\":\"2026-12-27\",\"effective_from\":\"2023-04-01\",\"jurisdiction\":\"JP\",\"matches\":[{\"cas\":\"71-43-2\",\"cas_identity_note\":\"\",\"chrip_id\":\"C004-660-51A\",\"designations\":[{\"category\":\"specified_class_i\",\"legal_name\":\"ベンゼン\",\"management_number\":\"400\",\"notes\":\"\",\"ordinance_number\":\"1-452\"}],\"name\":\"ベンゼン\",\"source_row\":\"#num:33\"},{\"cas\":\"1076-43-3\",\"cas_identity_note\":\"\",\"chrip_id\":\"C006-710-50A\",\"designations\":[{\"category\":\"specified_class_i\",\"legal_name\":\"ベンゼン\",\"management_number\":\"400\",\"notes\":\"\",\"ordinance_number\":\"1-452\"}],\"name\":\"（（２）Ｈ６）ベンゼン\",\"source_row\":\"#num:763\"}],\"query\":{\"name\":\"ベンゼン\"},\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\",\"ambiguous_name\"],\"snapshot_id\":\"nite-jp-kakanho-2026-12-27-4068d8e568a6\",\"sources\":[{\"attribution\":\"Source: NITE-CHRIP, Chemical Management Law substance list.\",\"download_url\":\"https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/cmpInfLst?_e_download=&adDelMd=%3DGENERALINFO-1_GENERALINFO-2_GENERALINFO-3_RJ02002-1_RJ02002-2_RJ02002-3_RJ02002-4_RJ02002-5&adMdCl=&cid=&ltCatFl=&ltPgCt=100&slIdxNm=&slMdDplt=0&slMdDplt2=0&slMdDplt3=0&slScCtNm=&slScNm=RJ_02_002&slScRgNm=&stMd=\",\"publisher\":\"National Institute of Technology and Evaluation (NITE)\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b\",\"terms_url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\",\"title\":\"化管法対象物質リスト（NITE-CHRIP・確認済みCAS登録番号収載）\",\"transformation\":\"Edited by chematic: workbook rows converted to JSON; multiline designation columns aligned; identical associations deduplicated; '-' CAS replaced with null. Not created or endorsed by NITE.\",\"url\":\"https://www.nite.go.jp/chem/prtr/msds/msmate.html\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/unknown-law": {
+   "argv": [
+    "regulatory",
+    "--law",
+    "nope",
+    "--cas",
+    "71-43-2",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: unknown variant `nope`, expected one of `jp_prtr`, `jp_ishl`, `jp_pdscl`, `jp_cscl`, `eu_reach`, `eu_clp`, `us_tsca`, `cn_iecsc`, `kr_kreach`\n",
+   "stdout": ""
+  },
+  "regulatory/us_tsca/code-in": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "us_tsca",
+    "--namespace",
+    "accession_number",
+    "--code",
+    "QA-ACCESSION",
+    "--as-of",
+    "2026-12-27"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-27\",\"editions\":[{\"basis\":\"verified_edition\",\"coverage\":{\"from\":\"2026-12-27\",\"until\":\"2026-12-28\"},\"snapshot_id\":\"us_tsca-qa-edition\"}],\"inactive_matches\":[],\"jurisdiction\":\"US\",\"law\":\"us_tsca\",\"matches\":[{\"entry\":{\"announced_on\":null,\"cas_numbers\":[],\"codes\":{\"ACTIVITY\":\"INACTIVE\",\"accession_number\":\"QA-ACCESSION\",\"confidential_identity\":\"yes\",\"source_scope\":\"Synthetic QA; not legal facts\"},\"designation\":\"synthetic_test_only\",\"effective\":{\"from\":\"2026-12-27\",\"until\":null},\"id\":\"us_tsca-qa\",\"legal_name\":\"Original synthetic QA only\",\"names\":[\"Original synthetic QA only\"],\"notes\":\"Original synthetic QA only; absent identity never inferred\",\"scope\":\"conditional\",\"source_locator\":\"synthetic fixture\"},\"snapshot_id\":\"us_tsca-qa-edition\"}],\"reasons\":[\"source_list_match\",\"conditions_not_evaluated\"],\"snapshot_ids\":[\"us_tsca-qa-edition\"],\"sources\":[{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}],\"status\":\"needs_review\"}"
+  },
+  "regulatory/us_tsca/code-out": {
+   "argv": [
+    "regulatory",
+    "--registry",
+    "synthetic-international.json",
+    "--law",
+    "us_tsca",
+    "--namespace",
+    "accession_number",
+    "--code",
+    "QA-ACCESSION",
+    "--as-of",
+    "2026-12-28"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-international.json": "a560e10f23e7f285442736dcdfe320389d7b255097da536b575aa66d3f5501f3"
+   },
+   "stderr": "",
+   "stdout": "{\"as_of\":\"2026-12-28\",\"editions\":[],\"inactive_matches\":[],\"jurisdiction\":\"US\",\"law\":\"us_tsca\",\"matches\":[],\"reasons\":[\"outside_snapshot_period\"],\"snapshot_ids\":[],\"sources\":[],\"status\":\"insufficient_information\"}"
+  },
+  "sds/bad-cas": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "244478e465ddae09cba0ab47ba035a646850ace539531036a511b98f2010bdc8",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"invalid_cas\",\"message\":\"invalid CAS syntax/check digit\",\"path\":\"composition.components.a\",\"severity\":\"error\"}]}"
+  },
+  "sds/broken-ref": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "e56c97da3a6c97d3e03999566d165b129335e038dcb12c78aa24baafeed576f0",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"broken_reference\",\"message\":\"source id must exist and locator must be nonempty\",\"path\":\"sections.1\",\"severity\":\"error\"}]}"
+  },
+  "sds/claim-date": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "569a705aa84c31cca31d30cbb8329f57ce0d10217135bd0160ab59b257c37bfc",
+   "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"regulatory_jurisdiction\",\"message\":\"claim jurisdiction differs from document\",\"path\":\"regulations.0\",\"severity\":\"warning\"},{\"code\":\"regulatory_date\",\"message\":\"claim date differs from document issue date\",\"path\":\"regulations.0\",\"severity\":\"warning\"}]}"
+  },
+  "sds/complete-empty": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "003efdb1cec35ad98d3e14bc9b93bcedce0204bacf814944a4633b7c4873427b",
+   "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"composition_basis\",\"message\":\"missing, invalid or mixed-basis composition cannot be summed\",\"path\":\"composition\",\"severity\":\"warning\"}]}"
+  },
+  "sds/duplicate-section": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "4d94eaa9f9754c98fca7edd7fcf9173a5868815980bbfcf9e0580bc0e90e31f7",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"section_sequence\",\"message\":\"exactly sections 1 through 16 are required in order\",\"path\":\"sections\",\"severity\":\"error\"}]}"
+  },
+  "sds/empty-text": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "f809bc4249bbbf81f6a68340f168e6f0637f8dd0dabcb3a099ca895c2f9e0183",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"required\",\"message\":\"nonempty value required\",\"path\":\"sections.1\",\"severity\":\"error\"}]}"
+  },
+  "sds/exponent": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "d1e3ca9f19e4a9cc03e610ae61ab6bdea6b6a564bc004b244e8cde30bb3ad1eb",
+   "stdout": "{\"consistent\":true,\"issues\":[]}"
+  },
+  "sds/exponent-roundtrip": {
+   "argv": [
+    "sds",
+    "-",
+    "--roundtrip"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "d1e3ca9f19e4a9cc03e610ae61ab6bdea6b6a564bc004b244e8cde30bb3ad1eb",
+   "stdout": "{\"composition\":{\"complete\":true,\"components\":[{\"cas\":\"9999999-99-5\",\"concentration\":{\"basis\":\"mass_percent\",\"max\":\"#num:100\",\"min\":\"#num:100\"},\"id\":\"a\",\"identity_note\":\"Fictional QA identity\",\"name\":\"Synthetic QA material\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}]}]},\"ghs\":[{\"record\":{\"cas_numbers\":[\"9999999-99-5\"],\"classifications\":[{\"categories\":[\"1\",\"3\"],\"classified_in\":null,\"endpoint\":\"Synthetic QA endpoint\",\"guidance\":null,\"hazard_statements\":[{\"code\":\"H225\",\"text\":\"Synthetic test statement; not chemical advice\"}],\"label_elements_reported\":true,\"pictograms\":[\"GHS02\"],\"precautionary_statements\":[{\"code\":\"P303+P361+P353\",\"text\":\"Synthetic test statement\"}],\"raw\":\"区分1（条件A）、区分3（条件B）\",\"signal_words\":[\"危険\",\"警告\"],\"source_locator\":\"synthetic-only\",\"state\":\"classified\"}],\"id\":\"synthetic-A\",\"names\":[\"Synthetic QA material\"],\"source_cas_raw\":\"9999999-99-5\"},\"source_id\":\"qa\",\"subject\":{\"kind\":\"product\"}}],\"id\":\"synthetic-sds-qa\",\"issued_on\":\"2026-12-27\",\"jurisdiction\":\"TEST\",\"language\":\"en\",\"product\":{\"cas\":\"9999999-99-5\",\"id\":\"QA-ONLY\",\"name\":\"Synthetic QA material\",\"recommended_uses\":\"Software testing only\"},\"properties\":[{\"conditions\":\"Synthetic QA only\",\"kind\":\"predicted\",\"method\":\"Fictional test model, version 1\",\"name\":\"QA property\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"section\":\"#num:9\",\"unit\":\"dimensionless\",\"value\":\"1.0\"}],\"regulations\":[],\"revision\":\"1\",\"schema_version\":\"#num:1\",\"sections\":[{\"number\":\"#num:1\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 1; not safety advice.\"},{\"number\":\"#num:2\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 2; not safety advice.\"},{\"number\":\"#num:3\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 3; not safety advice.\"},{\"number\":\"#num:4\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 4; not safety advice.\"},{\"number\":\"#num:5\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 5; not safety advice.\"},{\"number\":\"#num:6\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 6; not safety advice.\"},{\"number\":\"#num:7\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 7; not safety advice.\"},{\"number\":\"#num:8\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 8; not safety advice.\"},{\"number\":\"#num:9\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 9; not safety advice.\"},{\"number\":\"#num:10\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 10; not safety advice.\"},{\"number\":\"#num:11\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 11; not safety advice.\"},{\"number\":\"#num:12\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 12; not safety advice.\"},{\"number\":\"#num:13\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 13; not safety advice.\"},{\"number\":\"#num:14\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 14; not safety advice.\"},{\"number\":\"#num:15\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 15; not safety advice.\"},{\"number\":\"#num:16\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 16; not safety advice.\"}],\"sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"supersedes\":null,\"supplier\":{\"address\":\"Fictional QA address\",\"contact\":\"qa@example.invalid\",\"emergency_contact\":\"QA placeholder; not an emergency service\",\"name\":\"Fictional QA supplier\"}}"
+  },
+  "sds/ghs-only-component": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "e870df6d1992859f3e8508c49c82647767ea289ac8b5ed0b5592e168f3e32d2b",
+   "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"product_classification_unverified\",\"message\":\"ingredient evidence alone is not the product classification\",\"path\":\"ghs\",\"severity\":\"warning\"}]}"
+  },
+  "sds/incomplete-empty": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "ed23409ab25c8414a2210f57823eae509de91d820230e76020542f4dd32b66be",
+   "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"composition_basis\",\"message\":\"missing, invalid or mixed-basis composition cannot be summed\",\"path\":\"composition\",\"severity\":\"warning\"},{\"code\":\"incomplete_composition\",\"message\":\"unlisted material cannot be treated as nonhazardous\",\"path\":\"composition\",\"severity\":\"warning\"}]}"
+  },
+  "sds/missing-section": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "9e37b9c741d4c7a94fe3607aadff03375042e67b22a314b477c536c892f7a313",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"section_sequence\",\"message\":\"exactly sections 1 through 16 are required in order\",\"path\":\"sections\",\"severity\":\"error\"}]}"
+  },
+  "sds/mixed-basis": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "518d50f0808a99ad9ac8c3fd65003b48018dff1477abcbdf3c5322252b4c5d1d",
+   "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"composition_basis\",\"message\":\"missing, invalid or mixed-basis composition cannot be summed\",\"path\":\"composition\",\"severity\":\"warning\"}]}"
+  },
+  "sds/ninth-decimal": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "17eebeb8f535fbcefefa5d7b9cec25f7b8a1a482b4acd7a579e2b423d3718d14",
+   "stdout": "{\"consistent\":true,\"issues\":[]}"
+  },
+  "sds/ninth-decimal-roundtrip": {
+   "argv": [
+    "sds",
+    "-",
+    "--roundtrip"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "17eebeb8f535fbcefefa5d7b9cec25f7b8a1a482b4acd7a579e2b423d3718d14",
+   "stdout": "{\"composition\":{\"complete\":true,\"components\":[{\"cas\":\"9999999-99-5\",\"concentration\":{\"basis\":\"mass_percent\",\"max\":\"#num:100\",\"min\":\"#num:99.999999999\"},\"id\":\"a\",\"identity_note\":\"Fictional QA identity\",\"name\":\"Synthetic QA material\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}]}]},\"ghs\":[{\"record\":{\"cas_numbers\":[\"9999999-99-5\"],\"classifications\":[{\"categories\":[\"1\",\"3\"],\"classified_in\":null,\"endpoint\":\"Synthetic QA endpoint\",\"guidance\":null,\"hazard_statements\":[{\"code\":\"H225\",\"text\":\"Synthetic test statement; not chemical advice\"}],\"label_elements_reported\":true,\"pictograms\":[\"GHS02\"],\"precautionary_statements\":[{\"code\":\"P303+P361+P353\",\"text\":\"Synthetic test statement\"}],\"raw\":\"区分1（条件A）、区分3（条件B）\",\"signal_words\":[\"危険\",\"警告\"],\"source_locator\":\"synthetic-only\",\"state\":\"classified\"}],\"id\":\"synthetic-A\",\"names\":[\"Synthetic QA material\"],\"source_cas_raw\":\"9999999-99-5\"},\"source_id\":\"qa\",\"subject\":{\"kind\":\"product\"}}],\"id\":\"synthetic-sds-qa\",\"issued_on\":\"2026-12-27\",\"jurisdiction\":\"TEST\",\"language\":\"en\",\"product\":{\"cas\":\"9999999-99-5\",\"id\":\"QA-ONLY\",\"name\":\"Synthetic QA material\",\"recommended_uses\":\"Software testing only\"},\"properties\":[{\"conditions\":\"Synthetic QA only\",\"kind\":\"predicted\",\"method\":\"Fictional test model, version 1\",\"name\":\"QA property\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"section\":\"#num:9\",\"unit\":\"dimensionless\",\"value\":\"1.0\"}],\"regulations\":[],\"revision\":\"1\",\"schema_version\":\"#num:1\",\"sections\":[{\"number\":\"#num:1\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 1; not safety advice.\"},{\"number\":\"#num:2\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 2; not safety advice.\"},{\"number\":\"#num:3\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 3; not safety advice.\"},{\"number\":\"#num:4\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 4; not safety advice.\"},{\"number\":\"#num:5\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 5; not safety advice.\"},{\"number\":\"#num:6\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 6; not safety advice.\"},{\"number\":\"#num:7\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 7; not safety advice.\"},{\"number\":\"#num:8\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 8; not safety advice.\"},{\"number\":\"#num:9\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 9; not safety advice.\"},{\"number\":\"#num:10\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 10; not safety advice.\"},{\"number\":\"#num:11\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 11; not safety advice.\"},{\"number\":\"#num:12\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 12; not safety advice.\"},{\"number\":\"#num:13\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 13; not safety advice.\"},{\"number\":\"#num:14\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 14; not safety advice.\"},{\"number\":\"#num:15\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 15; not safety advice.\"},{\"number\":\"#num:16\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 16; not safety advice.\"}],\"sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"supersedes\":null,\"supplier\":{\"address\":\"Fictional QA address\",\"contact\":\"qa@example.invalid\",\"emergency_contact\":\"QA placeholder; not an emergency service\",\"name\":\"Fictional QA supplier\"}}"
+  },
+  "sds/not-json": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: EOF while parsing an object at line 1 column 1\n",
+   "stdin_sha256": "021fb596db81e6d02bf3d2586ee3981fe519f275c0ac9ca76bbcf2ebb4097d96",
+   "stdout": ""
+  },
+  "sds/ok": {
+   "argv": [
+    "sds",
+    "synthetic-sds.json"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-sds.json": "8f57ba2e12a0ef869c9d8bd0d4b7eab8a83df69fb1636e9fc20dbb4ea6025e58"
+   },
+   "stderr": "",
+   "stdout": "{\"consistent\":true,\"issues\":[]}"
+  },
+  "sds/over-100": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "c0ba59a07127e0703e5e192b64341e11f39f36feade74647b9a8101afa4fda9a",
+   "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"product_cas_mixture\",\"message\":\"a multi-component product CAS does not identify every ingredient\",\"path\":\"product.cas\",\"severity\":\"warning\"}]}"
+  },
+  "sds/roundtrip": {
+   "argv": [
+    "sds",
+    "synthetic-sds.json",
+    "--roundtrip"
+   ],
+   "exit": 0,
+   "input_sha256": {
+    "synthetic-sds.json": "8f57ba2e12a0ef869c9d8bd0d4b7eab8a83df69fb1636e9fc20dbb4ea6025e58"
+   },
+   "stderr": "",
+   "stdout": "{\"composition\":{\"complete\":true,\"components\":[{\"cas\":\"9999999-99-5\",\"concentration\":{\"basis\":\"mass_percent\",\"max\":\"#num:100\",\"min\":\"#num:100\"},\"id\":\"a\",\"identity_note\":\"Fictional QA identity\",\"name\":\"Synthetic QA material\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}]}]},\"ghs\":[{\"record\":{\"cas_numbers\":[\"9999999-99-5\"],\"classifications\":[{\"categories\":[\"1\",\"3\"],\"classified_in\":null,\"endpoint\":\"Synthetic QA endpoint\",\"guidance\":null,\"hazard_statements\":[{\"code\":\"H225\",\"text\":\"Synthetic test statement; not chemical advice\"}],\"label_elements_reported\":true,\"pictograms\":[\"GHS02\"],\"precautionary_statements\":[{\"code\":\"P303+P361+P353\",\"text\":\"Synthetic test statement\"}],\"raw\":\"区分1（条件A）、区分3（条件B）\",\"signal_words\":[\"危険\",\"警告\"],\"source_locator\":\"synthetic-only\",\"state\":\"classified\"}],\"id\":\"synthetic-A\",\"names\":[\"Synthetic QA material\"],\"source_cas_raw\":\"9999999-99-5\"},\"source_id\":\"qa\",\"subject\":{\"kind\":\"product\"}}],\"id\":\"synthetic-sds-qa\",\"issued_on\":\"2026-12-27\",\"jurisdiction\":\"TEST\",\"language\":\"en\",\"product\":{\"cas\":\"9999999-99-5\",\"id\":\"QA-ONLY\",\"name\":\"Synthetic QA material\",\"recommended_uses\":\"Software testing only\"},\"properties\":[{\"conditions\":\"Synthetic QA only\",\"kind\":\"predicted\",\"method\":\"Fictional test model, version 1\",\"name\":\"QA property\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"section\":\"#num:9\",\"unit\":\"dimensionless\",\"value\":\"1.0\"}],\"regulations\":[],\"revision\":\"1\",\"schema_version\":\"#num:1\",\"sections\":[{\"number\":\"#num:1\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 1; not safety advice.\"},{\"number\":\"#num:2\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 2; not safety advice.\"},{\"number\":\"#num:3\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 3; not safety advice.\"},{\"number\":\"#num:4\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 4; not safety advice.\"},{\"number\":\"#num:5\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 5; not safety advice.\"},{\"number\":\"#num:6\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 6; not safety advice.\"},{\"number\":\"#num:7\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 7; not safety advice.\"},{\"number\":\"#num:8\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 8; not safety advice.\"},{\"number\":\"#num:9\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 9; not safety advice.\"},{\"number\":\"#num:10\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 10; not safety advice.\"},{\"number\":\"#num:11\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 11; not safety advice.\"},{\"number\":\"#num:12\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 12; not safety advice.\"},{\"number\":\"#num:13\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 13; not safety advice.\"},{\"number\":\"#num:14\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 14; not safety advice.\"},{\"number\":\"#num:15\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 15; not safety advice.\"},{\"number\":\"#num:16\",\"references\":[{\"locator\":\"authored QA fixture\",\"source_id\":\"qa\"}],\"state\":\"reported\",\"text\":\"Synthetic QA placeholder for section 16; not safety advice.\"}],\"sources\":{\"qa\":{\"attribution\":\"Original synthetic test data by chematic; no publisher claims\",\"download_url\":\"https://example.invalid/synthetic-fixture\",\"publisher\":\"Synthetic test fixture; not chemical hazard information\",\"retrieved_on\":\"2026-12-27\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"terms_url\":\"https://example.invalid/synthetic-fixture\",\"title\":\"Synthetic QA only\",\"transformation\":\"Synthetic parser/API test only; never a production catalog\",\"url\":\"https://example.invalid/synthetic-fixture\"}},\"supersedes\":null,\"supplier\":{\"address\":\"Fictional QA address\",\"contact\":\"qa@example.invalid\",\"emergency_contact\":\"QA placeholder; not an emergency service\",\"name\":\"Fictional QA supplier\"}}"
+  },
+  "sds/schema-99": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "7ce84a6cf5f7ac279825e556458d11d09c44e493550d3d3743a47ae779bf6ac6",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"schema_version\",\"message\":\"unsupported SDS schema\",\"path\":\"schema_version\",\"severity\":\"error\"}]}"
+  },
+  "sds/swapped-sections": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "5cf8fa2777aae6981c483e69ed373fc15a9e1c5572733c22689b71e44f563300",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"section_sequence\",\"message\":\"exactly sections 1 through 16 are required in order\",\"path\":\"sections\",\"severity\":\"error\"}]}"
+  },
+  "sds/tenth-decimal": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS concentration exceeds nine significant fractional decimal places; no implicit rounding at line 1 column 700\n",
+   "stdin_sha256": "92ff8d07e77d55ca08857e5f86c7f1ba8bde407f4cf702e0f22ab4f44f8ee9c5",
+   "stdout": ""
+  },
+  "sds/tenth-decimal-roundtrip": {
+   "argv": [
+    "sds",
+    "-",
+    "--roundtrip"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS concentration exceeds nine significant fractional decimal places; no implicit rounding at line 1 column 700\n",
+   "stdin_sha256": "92ff8d07e77d55ca08857e5f86c7f1ba8bde407f4cf702e0f22ab4f44f8ee9c5",
+   "stdout": ""
+  },
+  "sds/under-100": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "4ad7d8b158d40f1b1517f798b020fea438a9ebf1f2c7a94f21737c98033677e4",
+   "stdout": "{\"consistent\":true,\"issues\":[]}"
+  },
+  "sds/unverified-claim": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 2,
+   "input_sha256": {},
+   "stderr": "chematic: SDS consistency errors; inspect JSON report\n",
+   "stdin_sha256": "20403d53a97763f57ae196c4e494bca35e29f6a5616b5d0a21c774188ef0ca2a",
+   "stdout": "{\"consistent\":false,\"issues\":[{\"code\":\"regulatory_jurisdiction\",\"message\":\"claim jurisdiction differs from document\",\"path\":\"regulations.0\",\"severity\":\"warning\"},{\"code\":\"unverified_regulatory_claim\",\"message\":\"definitive claim requires explicitly reviewed conditions\",\"path\":\"regulations.0\",\"severity\":\"error\"}]}"
+  },
+  "sds/withheld-identity": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "1b9fd3de282b4f55056e019724cedfa9416ed6baff6dd0c5bddf27ebcc05803f",
+   "stdout": "{\"consistent\":true,\"issues\":[{\"code\":\"unresolved_identity\",\"message\":\"explain missing or withheld component identity\",\"path\":\"composition.components.a\",\"severity\":\"warning\"}]}"
+  },
+  "sds/zero": {
+   "argv": [
+    "sds",
+    "-"
+   ],
+   "exit": 0,
+   "input_sha256": {},
+   "stderr": "",
+   "stdin_sha256": "34cda8943a024ce932bc861dd31c0349032e74e2a36dcae3ac53649b1be1e9f5",
+   "stdout": "{\"consistent\":true,\"issues\":[]}"
+  }
+ },
+ "data_sha256": {
+  "cscl-law.json": "dd67146c44d6aff098014a9536d82ac8f0d23874edc55e4156b89203e6e0902f",
+  "cscl-previous-law.json": "5006bf3e22b8981c32569209923a81e51cb388d9e182ab9f4c6a3004f5c092e9",
+  "ishl-20260605.xlsx": "b486c1f13907865c83ee2b405dffbc318e7378bf57359a7c458521f4cbac94a6",
+  "jp-cscl-previous.json": "addf7fb336db4968d8fa6b8d2f84fe86366f2278e5f90a4e449fe3560cd0d560",
+  "jp-cscl.json": "0891da6a37e9e13c5a1fef4a4857adeaa77fb1da5f3de233cbc3279373d52a68",
+  "jp-ishl.json": "d0780eddb4949b018dfdac21f84702b9a2644f389d6e5de7138232f594bf869b",
+  "jp-kakanho.json": "8435fda8c3c889e81d41e8abe9c03fdd99dcca37aa162d6b4ef646c3ad18bd6c",
+  "jp-pdscl-act.json": "4ae1ff326eef2244c2a8901ae134f4daffb73a0331fb11308387b7d885530ee2",
+  "jp-pdscl-order.json": "3ffbebd42f4c153acada34680471d65d8bb6ec6085a6ea83129ffc214d2d3754",
+  "jp-prtr-rules.json": "1b95e9f44fe719a229fbbe91b8024b86f1560af81ad48693218028d9db91779b",
+  "nite-kakanho-2026-12-27.xlsx": "4068d8e568a6da3c7a9af35ad5821851298af6be105cfea65d011fbfa422ec8b",
+  "pdscl-act.json": "debf2748cccb476fbc0bfab80aba87b4490a064e83e87d6883d28dca5028d0fd",
+  "poisons-law.json": "9dd465f2d0c672997482f983ad1f137d49fb581e610c67a638eecdfe679de338",
+  "prtr-act.json": "c9fc0c43d97f4765ef7994788c319c5a546234a8d0608ecfe020b0383fc4c867",
+  "prtr-order.json": "6d2ae980880e5b1b2ca6a1ba3a0fd693b01f212303d2bab81ebfc74823a49190"
+ },
+ "recorded_at_commit": "4c85ae8e46081f8e007421ae21a686773d9b0ea2"
+}

@@ -5,7 +5,7 @@ use std::{
 
 fn fixture() -> String {
     format!(
-        "{}/../chematic-ghs/tests/fixtures/synthetic-catalog.json",
+        "{}/../chemilva-ghs/tests/fixtures/synthetic-catalog.json",
         env!("CARGO_MANIFEST_DIR")
     )
 }

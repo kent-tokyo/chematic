@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "validation" / "results" / "binding_surface_inventory-current.json"
 WASM = ROOT / "crates" / "chematic-wasm" / "src"
 PY = ROOT / "crates" / "chematic-py" / "src"
+# Bindings chematic-py shares with the chemilva package.
+PY_SHARED = ROOT / "crates" / "chemilva-pybind" / "src"
 DECL_RE = re.compile(
     r"#\[wasm_bindgen\](?:\s*#\[[^\]]+\])*\s*pub fn\s+(\w+)",
     re.MULTILINE,
@@ -50,8 +52,9 @@ def source_text(root: Path) -> str:
 
 def main() -> int:
     wasm_names = sorted(set(DECL_RE.findall(source_text(WASM))) - {"start"})
-    python_declared = sorted(set(PY_DECL_RE.findall(source_text(PY))))
-    python_registered = python_registered_names(source_text(PY))
+    python = source_text(PY) + "\n" + source_text(PY_SHARED)
+    python_declared = sorted(set(PY_DECL_RE.findall(python)))
+    python_registered = python_registered_names(python)
     missing_registration = sorted(set(python_declared) - set(python_registered))
     surface_payload = json.dumps(
         {
