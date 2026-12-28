@@ -3,6 +3,21 @@
 use super::{clean_extracted_text, extract_text_from_html_str, DEFAULT_MAX_LLM_CHARS};
 use crate::error::SdsError;
 
+/// An error page or a redirect (never followed) is not the document.
+fn check_status(status: reqwest::StatusCode) -> Result<(), SdsError> {
+    if status.is_success() {
+        return Ok(());
+    }
+    let hint = if status.is_redirection() {
+        " (redirects are not followed; pass the final URL)"
+    } else {
+        ""
+    };
+    Err(SdsError::Extract(format!(
+        "HTTP GET returned {status}{hint}"
+    )))
+}
+
 /// Returns `true` for private, loopback, link-local, and metadata IP addresses/hostnames.
 fn is_private_host(host: &str) -> bool {
     use std::net::IpAddr;
@@ -77,6 +92,7 @@ pub async fn extract_text_from_url_limited(
         .send()
         .await
         .map_err(|e| SdsError::Extract(format!("HTTP GET failed: {e}")))?;
+    check_status(response.status())?;
 
     // Reject responses whose Content-Length header exceeds the limit.
     if let Some(content_length) = response.content_length() {
@@ -133,5 +149,19 @@ mod tests {
             assert!(is_private_host(url.host_str().unwrap()), "{url}");
         }
         assert!(!is_private_host("[2606:4700::1111]"));
+    }
+
+    #[test]
+    fn only_a_successful_response_is_read() {
+        use reqwest::StatusCode;
+        assert!(check_status(StatusCode::OK).is_ok());
+        for status in [StatusCode::NOT_FOUND, StatusCode::INTERNAL_SERVER_ERROR] {
+            assert!(check_status(status).is_err(), "{status}");
+        }
+        let redirect = check_status(StatusCode::FOUND).unwrap_err().to_string();
+        assert!(
+            redirect.contains("redirects are not followed"),
+            "{redirect}"
+        );
     }
 }
