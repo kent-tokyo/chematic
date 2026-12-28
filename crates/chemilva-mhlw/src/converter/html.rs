@@ -156,31 +156,7 @@ fn render_value_html(val: &serde_json::Value) -> String {
             }
             // If array contains objects, render as a multi-column table
             if arr.iter().all(|v| v.is_object()) {
-                let keys: Vec<&str> = arr
-                    .first()
-                    .and_then(|v| v.as_object())
-                    .map(|o| o.keys().map(|k| k.as_str()).collect())
-                    .unwrap_or_default();
-                if keys.is_empty() {
-                    return String::new();
-                }
-                let mut out = String::from("<table>\n<thead><tr>");
-                for k in &keys {
-                    out.push_str(&format!("<th>{}</th>", html_escape(k)));
-                }
-                out.push_str("</tr></thead>\n<tbody>\n");
-                for item in arr {
-                    if let Some(obj) = item.as_object() {
-                        out.push_str("<tr>");
-                        for k in &keys {
-                            let cell = obj.get(*k).map(value_to_text).unwrap_or_default();
-                            out.push_str(&format!("<td>{}</td>", html_escape(&cell)));
-                        }
-                        out.push_str("</tr>\n");
-                    }
-                }
-                out.push_str("</tbody></table>\n");
-                return out;
+                return render_table_html(arr);
             }
             // Scalar array → unordered list
             let mut out = String::from("<ul>\n");
@@ -223,6 +199,52 @@ fn render_value_html(val: &serde_json::Value) -> String {
             out.push_str("</tbody></table>\n");
             out
         }
+    }
+}
+
+/// A table with a column for every key that any item has.
+fn render_table_html(items: &[serde_json::Value]) -> String {
+    let mut keys: Vec<&String> = Vec::new();
+    for key in items
+        .iter()
+        .filter_map(|v| v.as_object())
+        .flat_map(|o| o.keys())
+    {
+        if !keys.contains(&key) {
+            keys.push(key);
+        }
+    }
+    if keys.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from("<table>\n<thead><tr>");
+    for k in &keys {
+        out.push_str(&format!("<th>{}</th>", html_escape(k)));
+    }
+    out.push_str("</tr></thead>\n<tbody>\n");
+    for item in items.iter().filter_map(|v| v.as_object()) {
+        out.push_str("<tr>");
+        for k in &keys {
+            let cell = item.get(*k).map(render_cell_html).unwrap_or_default();
+            out.push_str(&format!("<td>{cell}</td>"));
+        }
+        out.push_str("</tr>\n");
+    }
+    out.push_str("</tbody></table>\n");
+    out
+}
+
+/// Text and lists of text stay on one line; anything deeper is drawn in full.
+fn render_cell_html(value: &serde_json::Value) -> String {
+    let nested = match value {
+        serde_json::Value::Object(_) => true,
+        serde_json::Value::Array(a) => a.iter().any(|v| v.is_object() || v.is_array()),
+        _ => false,
+    };
+    if nested {
+        render_value_html(value).trim().to_string()
+    } else {
+        html_escape(&value_to_text(value))
     }
 }
 
@@ -274,6 +296,18 @@ mod tests {
             generate_html(&sds, Language::Japanese).unwrap(),
             render_html(&sds, Language::Japanese).unwrap(),
         );
+    }
+
+    #[test]
+    fn nested_values_and_later_columns_are_not_dropped() {
+        let value = serde_json::json!([
+            {"Cas": {"FullText": ["64-17-5", "67-56-1"]}},
+            {"Cas": {"FullText": ["7732-18-5"]}, "Formula": "H2O"},
+        ]);
+        let html = render_value_html(&value);
+        for text in ["64-17-5", "67-56-1", "7732-18-5", "<th>Formula</th>", "H2O"] {
+            assert!(html.contains(text), "{text} is missing: {html}");
+        }
     }
 
     #[test]

@@ -48,6 +48,9 @@ the draft lacks most sections.
   `/tmp`; private IPv6 URL hosts are blocked; deleting two invalid H/P codes in
   `--correct` no longer removes a valid one. `SdsError`, `InputFormat`,
   `SourceCountry` and `Language` are `#[non_exhaustive]`.
+- `render` differs on purpose: HTML and PDF show nested table values and every
+  column, DOCX keeps line breaks and comparison symbols, and PDF writes ≤ ≥ as
+  ≦ ≧ so that Japanese fonts do not drop them.
 - Only the wording of the ZIP error for a damaged file differs otherwise.
 
 ## Not ported

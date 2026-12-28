@@ -19,7 +19,7 @@ pub fn generate_pdf(sds: &SdsRoot, lang: Language) -> Result<Vec<u8>, SdsError> 
 /// using harumi. A system CJK font is loaded automatically; returns an error if
 /// none can be found.
 pub fn render_pdf(sds: &SdsRoot, lang: Language) -> Result<Vec<u8>, SdsError> {
-    let html = tables_to_paragraphs(&render_html(sds, lang)?);
+    let html = jis_inequalities(&tables_to_paragraphs(&render_html(sds, lang)?));
     let font_bytes = load_cjk_font()?;
     let options = harumi::HtmlRenderOptions {
         font_bytes,
@@ -58,6 +58,11 @@ fn tables_to_paragraphs(html: &str) -> String {
             }
             "/th" => out.push_str(if std::mem::take(&mut key) { ": " } else { " " }),
             "/td" => out.push(' '),
+            // A list inside a paragraph loses its item breaks.
+            "ul" => {
+                close(&mut out, &mut open);
+                out.push_str("<ul>");
+            }
             "tr" | "thead" | "/thead" | "tbody" | "/tbody" => {}
             _ => {
                 out.push('<');
@@ -68,6 +73,12 @@ fn tables_to_paragraphs(html: &str) -> String {
         out.push_str(text);
     }
     out
+}
+
+/// Japanese fonts such as IPA Gothic have `≦` and `≧` but not `≤` and `≥`, and
+/// harumi drops a character its font lacks. The two forms mean the same.
+fn jis_inequalities(html: &str) -> String {
+    html.replace('≤', "≦").replace('≥', "≧")
 }
 
 fn load_cjk_font() -> Result<Vec<u8>, SdsError> {
@@ -149,6 +160,20 @@ mod tests {
             tables_to_paragraphs(&nested),
             "<h2>t</h2><p>a: </p><p>k: x &lt; y </p> "
         );
+    }
+
+    #[test]
+    fn list_items_in_a_cell_stay_apart() {
+        let list = "<table><tr><td><ul><li>64-17-5</li><li>67-56-1</li></ul></td></tr></table>";
+        assert_eq!(
+            tables_to_paragraphs(list),
+            "<p></p><ul><li>64-17-5</li><li>67-56-1</li></ul> "
+        );
+    }
+
+    #[test]
+    fn inequalities_use_the_forms_japanese_fonts_have() {
+        assert_eq!(jis_inequalities("≤1 ≥2 <3"), "≦1 ≧2 <3");
     }
 
     #[test]
