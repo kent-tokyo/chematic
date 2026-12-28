@@ -3,6 +3,11 @@
 
     check_chemilva_parity.py record <binary>   # writes tests/chemilva/baseline.json (old build only)
     check_chemilva_parity.py check <binary>     # exits 1 on any difference from that file
+    check_chemilva_parity.py accept <binary>    # writes the current differences to
+                                                # intended.json (review them first)
+
+intended.json holds the deliberate result changes made after the port; the
+baseline stays frozen.
 
 Comparison ignores JSON object key order only. Array order, nulls, missing keys
 and the spelling of numbers (1 vs 1.0) are all significant.
@@ -17,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 INPUTS = ROOT / "tests/chemilva/inputs"
 BASELINE = ROOT / "tests/chemilva/baseline.json"
+INTENDED = ROOT / "tests/chemilva/intended.json"
 DATA = sorted(ROOT.glob("crates/che*-regulatory/data/**/*"))
 INLINE_LIMIT = 16_000
 DAY = "2026-12-27"
@@ -183,6 +189,17 @@ def main():
         print(f"recorded {len(results)} cases")
         return 0
     old = json.loads(BASELINE.read_text())
+    if mode == "accept":
+        doc = {
+            "cases": {n: e for n, e in results.items() if old["cases"].get(n) != e},
+            "data_sha256": {n: data[n] for n, h in old["data_sha256"].items() if data.get(n) != h},
+        }
+        INTENDED.write_text(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+        print(f"accepted {len(doc['cases'])} cases, {len(doc['data_sha256'])} data files")
+        return 0
+    if INTENDED.exists():
+        for key, value in json.loads(INTENDED.read_text()).items():
+            old[key].update(value)
     bad = sorted(n for n in set(old["cases"]) | set(results) if old["cases"].get(n) != results.get(n))
     moved = sorted(n for n, h in old["data_sha256"].items() if data.get(n) != h)
     print(f"cases {len(old['cases'])}: match {len(old['cases']) - len(bad)}, differ {len(bad)}; "

@@ -155,8 +155,9 @@ impl Diagnosis<'_> {
         found.cloned().unwrap_or_default()
     }
 
-    /// Every finding of the unchanged report, except the two this module decides
-    /// itself: composition totals (exact decimals) and GHS wording conflicts.
+    /// Every finding of the unchanged report, except those this module decides
+    /// itself: composition totals (exact decimals), empty compositions and GHS
+    /// wording conflicts.
     fn legacy(&mut self) {
         for Issue {
             severity,
@@ -167,7 +168,7 @@ impl Diagnosis<'_> {
         {
             if matches!(
                 code.as_str(),
-                "composition_total" | "composition_basis" | "ghs_conflict"
+                "composition_total" | "composition_basis" | "empty_composition" | "ghs_conflict"
             ) {
                 continue;
             }

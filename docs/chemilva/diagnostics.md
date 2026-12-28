@@ -27,7 +27,7 @@ evaluated. `chematic sds` and `chemilva sds` without `--detailed` keep 0 and 2.
 
 | Case | `validate()` | Detailed |
 |---|---|---|
-| `complete: true`, no component | consistent, warning `composition_basis` | failed, `empty_complete_composition` |
+| `complete: true`, no component | inconsistent, error `empty_composition` | failed, `empty_complete_composition` |
 | `complete: false`, no component | consistent | needs_review, `composition_not_disclosed` |
 | Lower bounds sum to 100.000000001 | consistent (float tolerance) | failed, `composition_total_over` (exact decimals) |
 | Mixed bases | warning `composition_basis` | needs_review, `composition_total_not_evaluated` |

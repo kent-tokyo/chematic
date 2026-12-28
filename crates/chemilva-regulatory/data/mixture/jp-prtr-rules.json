@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "id": "jp-prtr-sds-2b8cab842c74eaaf9121",
+  "id": "jp-prtr-sds-997960241acc0a9ed6d7",
   "coverage": {
     "from": "2026-12-27",
-    "until": "2026-12-28"
+    "until": null
   },
   "verified_through": "2026-12-27",
   "sources": {

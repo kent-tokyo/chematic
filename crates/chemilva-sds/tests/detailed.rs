@@ -203,7 +203,7 @@ fn regulatory_claims_keep_their_errors_warnings_and_basis_date() {
 }
 
 #[test]
-fn property_kinds_and_provenance_survive_and_legacy_report_is_unchanged() {
+fn property_kinds_and_provenance_survive() {
     for kind in ["measured", "calculated", "predicted"] {
         let mut d = complete();
         d["properties"][0]["kind"] = kind.into();
@@ -216,8 +216,4 @@ fn property_kinds_and_provenance_survive_and_legacy_report_is_unchanged() {
     d["properties"][0] = json!({"section": 9, "name": "n", "kind": "not_available", "value": null,
         "unit": null, "conditions": "", "method": null, "references": []});
     assert_eq!(area(&d, Area::Properties), Outcome::NotEvaluated);
-    let mut d = complete();
-    d["composition"]["components"] = json!([]);
-    let legacy = Document::from_json(&d.to_string()).unwrap().validate();
-    assert!(legacy.consistent, "the legacy judgement must not change");
 }

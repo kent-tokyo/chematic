@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
-  "id": "jp_pdscl-2026-12-27-debf2748cccb-cf1133f7dacc",
+  "id": "jp_pdscl-2026-12-27-debf2748cccb-5bcb8eb32053",
   "law": "jp_pdscl",
   "coverage": {
     "from": "2025-06-01",
-    "until": "2026-12-28"
+    "until": null
   },
   "coverage_basis": "verified_edition",
   "source": {

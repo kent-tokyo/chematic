@@ -13,7 +13,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from scripts.generators.regulatory_source_common import period, scope, snapshot, source, tomorrow, write_snapshot
+from scripts.generators.regulatory_source_common import period, scope, snapshot, source, write_snapshot
 
 SUPPORTED = {
     "349CO0000000202": ("jp_cscl", "Article", {"1": "class_i_specified", "2": "class_ii_specified"}),
@@ -104,7 +104,7 @@ def transform(path: Path, retrieved: str, superseded_on: str | None = None) -> d
                         f"https://laws.e-gov.go.jp/api/2/law_data/{revision['law_revision_id']}",
                         "https://laws.e-gov.go.jp/terms", retrieved,
                         "Selected statutory substance lists only; all item/subitem/paragraph conditions retained; furigana removed from names; no CAS mappings inferred. Source edition dates retained.")
-    return snapshot(law, provenance, entries, start, superseded_on or tomorrow(retrieved))
+    return snapshot(law, provenance, entries, start, superseded_on)
 
 
 def main():
