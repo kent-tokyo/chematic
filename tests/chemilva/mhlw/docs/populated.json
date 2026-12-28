@@ -1,0 +1,938 @@
+{
+ "AccidentalReleaseMeasures": {
+  "ContainmentAndCleaningUp": {
+   "FullText": "合成テキスト1：<&>\"値\" 国際"
+  },
+  "EnvironmentalPrecautions": {
+   "FullText": "合成テキスト2：<&>\"値\" 国際"
+  },
+  "HumanExposureAndEmergencyMeasuress": {
+   "FullText": "合成テキスト3：<&>\"値\" 国際"
+  }
+ },
+ "Composition": {
+  "CompositionAndConcentration": [
+   {
+    "Concentration": {
+     "NumericRangeWithUnitAndQualifier": {
+      "ExactValue": {
+       "Value": 100.0
+      },
+      "Unit": "%"
+     }
+    },
+    "MolecularFormula": "C3H5Cl",
+    "MolecularWeight": 76.52,
+    "SubstanceIdentifiers": {
+     "SubstanceIdentity": {
+      "CASno": {
+       "FullText": [
+        "107-05-1"
+       ]
+      }
+     },
+     "SubstanceNames": {
+      "GenericName": "合成テキスト4：<&>\"値\" 国際",
+      "IupacName": "合成テキスト5：<&>\"値\" 国際"
+     }
+    }
+   }
+  ],
+  "CompositionType": "合成テキスト6：<&>\"値\" 国際"
+ },
+ "Datasheet": {
+  "IssueDate": "2002-03-12",
+  "SDS-SchemaVersionNo": "1.0"
+ },
+ "DisposalConsiderations": {
+  "FullText": "合成テキスト7：<&>\"値\" 国際",
+  "PackagingWaste": [
+   "合成テキスト8：<&>\"値\" 国際"
+  ],
+  "ProductWaste": [
+   "合成テキスト9：<&>\"値\" 国際"
+  ]
+ },
+ "EcologicalInformation": [
+  {
+   "AdditionalEcotoxInformation": "合成テキスト10：<&>\"値\" 国際",
+   "EcotoxicologicalInformation": {
+    "AquaticAcuteToxicity": {
+     "Result": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト11：<&>\"値\" 国際"
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "PersistenceDegradability": {
+    "BiologicalDegradability": "合成テキスト12：<&>\"値\" 国際",
+    "RapidDegradability": true
+   }
+  }
+ ],
+ "ExposureControlPersonalProtection": {
+  "AppropriateEngineeringControls": [
+   "合成テキスト13：<&>\"値\" 国際",
+   "合成テキスト14：<&>\"値\" 国際"
+  ],
+  "OccupationalExposureLimits": [
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト15：<&>\"値\" 国際"
+     ]
+    }
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト16：<&>\"値\" 国際"
+     ]
+    }
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト17：<&>\"値\" 国際"
+     ]
+    }
+   }
+  ],
+  "PersonalProtectionEquipment": {
+   "EyeProtection": [
+    {
+     "FullText": "合成テキスト18：<&>\"値\" 国際"
+    }
+   ],
+   "HandProtection": [
+    {
+     "FullText": "合成テキスト19：<&>\"値\" 国際"
+    }
+   ],
+   "RespiratoryProtection": [
+    {
+     "FullText": "合成テキスト20：<&>\"値\" 国際"
+    }
+   ],
+   "SkinProtection": [
+    {
+     "FullText": "合成テキスト21：<&>\"値\" 国際"
+    }
+   ]
+  }
+ },
+ "FireFightingMeasures": {
+  "FireAndExplosionHazards": {
+   "FullText": "合成テキスト22：<&>\"値\" 国際"
+  },
+  "FireFightingProcedures": {
+   "FullText": "合成テキスト23：<&>\"値\" 国際"
+  },
+  "MediaToBeUsed": {
+   "FullText": "合成テキスト24：<&>\"値\" 国際"
+  },
+  "SpecialProtectiveEquipmentForFirefighters": {
+   "FullText": "合成テキスト25：<&>\"値\" 国際"
+  }
+ },
+ "FirstAidMeasures": {
+  "ExposureRoute": {
+   "FirstAidEye": {
+    "FullText": "合成テキスト26：<&>\"値\" 国際"
+   },
+   "FirstAidIngestion": {
+    "FullText": "合成テキスト27：<&>\"値\" 国際"
+   },
+   "FirstAidInhalation": {
+    "FullText": "合成テキスト28：<&>\"値\" 国際"
+   },
+   "FirstAidSkin": {
+    "FullText": "合成テキスト29：<&>\"値\" 国際"
+   }
+  }
+ },
+ "HandlingAndStorage": {
+  "SafeHandling": {
+   "HandlingPrecautions": "合成テキスト30：<&>\"値\" 国際",
+   "TechnicalMeasuresAndStorageConditions": {
+    "ProtectiveMeasures": "合成テキスト31：<&>\"値\" 国際",
+    "VentilationCondition": "合成テキスト32：<&>\"値\" 国際"
+   }
+  },
+  "Storage": {
+   "ConditionsForSafeStorage": {
+    "TechnicalMeasuresAndStorageConditions": "合成テキスト33：<&>\"値\" 国際"
+   }
+  }
+ },
+ "HazardIdentification": {
+  "Classification": {
+   "EnvironmentalEffect": {
+    "AquaticToxicityAcute": "合成テキスト34：<&>\"値\" 国際"
+   },
+   "HealthEffect": {
+    "AcuteToxicityInhalationVapour": "合成テキスト35：<&>\"値\" 国際",
+    "AcuteToxicityOral": "合成テキスト36：<&>\"値\" 国際",
+    "EyeDamageOrIrritation": "合成テキスト37：<&>\"値\" 国際",
+    "ReproductiveToxicity": {
+     "Category": "合成テキスト38：<&>\"値\" 国際"
+    },
+    "SkinCorrosionIrritation": "合成テキスト39：<&>\"値\" 国際",
+    "SpecificTargetOrganRE": [
+     {
+      "Category": "合成テキスト40：<&>\"値\" 国際",
+      "TargetOrgan": [
+       "合成テキスト41：<&>\"値\" 国際",
+       "合成テキスト42：<&>\"値\" 国際",
+       "合成テキスト43：<&>\"値\" 国際",
+       "合成テキスト44：<&>\"値\" 国際"
+      ]
+     }
+    ],
+    "SpecificTargetOrganSE": [
+     {
+      "Category": "合成テキスト45：<&>\"値\" 国際",
+      "TargetOrgan": [
+       "合成テキスト46：<&>\"値\" 国際",
+       "合成テキスト47：<&>\"値\" 国際",
+       "合成テキスト48：<&>\"値\" 国際",
+       "合成テキスト49：<&>\"値\" 国際",
+       "合成テキスト50：<&>\"値\" 国際"
+      ]
+     },
+     {
+      "Category": "合成テキスト51：<&>\"値\" 国際",
+      "TargetOrgan": [
+       "合成テキスト52：<&>\"値\" 国際"
+      ]
+     }
+    ]
+   },
+   "PhysicochemicalEffect": {
+    "CorrosiveToMetals": "合成テキスト53：<&>\"値\" 国際",
+    "Explosives": "合成テキスト54：<&>\"値\" 国際",
+    "FlammableAerosols": "合成テキスト55：<&>\"値\" 国際",
+    "FlammableGases": "合成テキスト56：<&>\"値\" 国際",
+    "FlammableLiquids": "合成テキスト57：<&>\"値\" 国際",
+    "FlammableSolids": "合成テキスト58：<&>\"値\" 国際",
+    "GasesUnderPressure": "合成テキスト59：<&>\"値\" 国際",
+    "OrganicPeroxides": "合成テキスト60：<&>\"値\" 国際",
+    "OxidisingGases": "合成テキスト61：<&>\"値\" 国際",
+    "OxidisingLiquids": "合成テキスト62：<&>\"値\" 国際",
+    "OxidisingSolids": "合成テキスト63：<&>\"値\" 国際",
+    "PyrophoricLiquids": "合成テキスト64：<&>\"値\" 国際",
+    "PyrophoricSolids": "合成テキスト65：<&>\"値\" 国際"
+   }
+  },
+  "HazardLabelling": {
+   "HazardStatement": [
+    {
+     "FullText": "合成テキスト66：<&>\"値\" 国際",
+     "HazardStatementCode": "H225"
+    },
+    {
+     "FullText": "合成テキスト67：<&>\"値\" 国際",
+     "HazardStatementCode": "H302"
+    },
+    {
+     "FullText": "合成テキスト68：<&>\"値\" 国際",
+     "HazardStatementCode": "H331"
+    },
+    {
+     "FullText": "合成テキスト69：<&>\"値\" 国際",
+     "HazardStatementCode": "H315"
+    },
+    {
+     "FullText": "合成テキスト70：<&>\"値\" 国際",
+     "HazardStatementCode": "H318"
+    },
+    {
+     "FullText": "合成テキスト71：<&>\"値\" 国際"
+    },
+    {
+     "FullText": "合成テキスト72：<&>\"値\" 国際"
+    },
+    {
+     "FullText": "合成テキスト73：<&>\"値\" 国際"
+    },
+    {
+     "FullText": "合成テキスト74：<&>\"値\" 国際"
+    },
+    {
+     "FullText": "合成テキスト75：<&>\"値\" 国際"
+    },
+    {
+     "FullText": "合成テキスト76：<&>\"値\" 国際"
+    }
+   ],
+   "PrecautionaryStatements": {
+    "Disposal": [
+     {
+      "FullText": "合成テキスト77：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P501"
+     }
+    ],
+    "Prevention": [
+     {
+      "FullText": "合成テキスト78：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P210"
+     },
+     {
+      "FullText": "合成テキスト79：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P233"
+     },
+     {
+      "FullText": "合成テキスト80：<&>\"値\" 国際"
+     },
+     {
+      "FullText": "合成テキスト81：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P241"
+     },
+     {
+      "FullText": "合成テキスト82：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P242"
+     },
+     {
+      "FullText": "合成テキスト83：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P243"
+     },
+     {
+      "FullText": "合成テキスト84：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P280"
+     },
+     {
+      "FullText": "合成テキスト85：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P264"
+     },
+     {
+      "FullText": "合成テキスト86：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P270"
+     },
+     {
+      "FullText": "合成テキスト87：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P271"
+     },
+     {
+      "FullText": "合成テキスト88：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P201"
+     },
+     {
+      "FullText": "合成テキスト89：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P202"
+     },
+     {
+      "FullText": "合成テキスト90：<&>\"値\" 国際"
+     },
+     {
+      "FullText": "合成テキスト91：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P260"
+     },
+     {
+      "FullText": "合成テキスト92：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P273"
+     }
+    ],
+    "Response": [
+     {
+      "FullText": "合成テキスト93：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P303+P361+P353"
+     },
+     {
+      "FullText": "合成テキスト94：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P370+P378"
+     },
+     {
+      "FullText": "合成テキスト95：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P301+P312"
+     },
+     {
+      "FullText": "合成テキスト96：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P330"
+     },
+     {
+      "FullText": "合成テキスト97：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P304+P340"
+     },
+     {
+      "FullText": "合成テキスト98：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P311"
+     },
+     {
+      "FullText": "合成テキスト99：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P302+P352"
+     },
+     {
+      "FullText": "合成テキスト100：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P333+P313"
+     },
+     {
+      "FullText": "合成テキスト101：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P362"
+     },
+     {
+      "FullText": "合成テキスト102：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P305+P351+P338"
+     },
+     {
+      "FullText": "合成テキスト103：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P310"
+     },
+     {
+      "FullText": "合成テキスト104：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P308+P313"
+     },
+     {
+      "FullText": "合成テキスト105：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P314"
+     }
+    ],
+    "Storage": [
+     {
+      "FullText": "合成テキスト106：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P403+P235"
+     },
+     {
+      "FullText": "合成テキスト107：<&>\"値\" 国際",
+      "PrecautionaryStatementCode": "P405"
+     }
+    ]
+   },
+   "SignalWord": "合成テキスト108：<&>\"値\" 国際"
+  }
+ },
+ "Identification": {
+  "SupplierInformation": {
+   "Address": "合成テキスト109：<&>\"値\" 国際",
+   "CompanyName": "合成テキスト110：<&>\"値\" 国際",
+   "EmergencyContact": [
+    {
+     "Phone": "03-1234-5678"
+    }
+   ],
+   "Fax": "03-1234-5678",
+   "Phone": "03-1234-5678"
+  },
+  "TradeProductIdentity": {
+   "ProductNoUser": [
+    "synthetic text 111"
+   ],
+   "TradeNameEN": "synthetic text 112",
+   "TradeNameJP": "合成テキスト113：<&>\"値\" 国際"
+  },
+  "UseAndUseAdvisedAgainst": {
+   "Use": [
+    "合成テキスト114：<&>\"値\" 国際"
+   ]
+  }
+ },
+ "OtherInformation": {
+  "RelatedDocuments": "合成テキスト115：<&>\"値\" 国際",
+  "RevisionInformation": [
+   {
+    "FullText": "合成テキスト116：<&>\"値\" 国際",
+    "LastUpdateDate": "2010-03-31"
+   }
+  ]
+ },
+ "PhysicalChemicalProperties": {
+  "BasePhysicalChemicalProperties": {
+   "Colour": "合成テキスト117：<&>\"値\" 国際",
+   "Odour": "合成テキスト118：<&>\"値\" 国際",
+   "PhysicalState": "合成テキスト119：<&>\"値\" 国際"
+  },
+  "BoilingPointRelated": [
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "synthetic text 120"
+     ]
+    },
+    "ItemName": "合成テキスト121：<&>\"値\" 国際",
+    "NumericRangeWithUnitAndQualifier": {
+     "ExactValue": {
+      "Value": 45.0
+     },
+     "Unit": "合成テキスト122：<&>\"値\" 国際"
+    }
+   }
+  ],
+  "Densities": [
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト123：<&>\"値\" 国際"
+     ]
+    },
+    "NumericRangeWithUnitAndQualifier": {
+     "ExactValue": {
+      "Value": 0.9376
+     },
+     "Unit": "synthetic text 124"
+    }
+   }
+  ],
+  "FlashPoint": [
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト125：<&>\"値\" 国際"
+     ]
+    },
+    "NumericRangeWithUnitAndQualifier": {
+     "ExactValue": {
+      "Value": -32.0
+     },
+     "Unit": "合成テキスト126：<&>\"値\" 国際"
+    }
+   }
+  ],
+  "MeltingPointRelated": [
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "synthetic text 127"
+     ]
+    },
+    "ItemName": "合成テキスト128：<&>\"値\" 国際",
+    "NumericRangeWithUnitAndQualifier": {
+     "ExactValue": {
+      "Value": -135.0
+     },
+     "Unit": "合成テキスト129：<&>\"値\" 国際"
+    }
+   }
+  ],
+  "OtherPhysicalChemicalProperty": [
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト130：<&>\"値\" 国際",
+      "合成テキスト131：<&>\"値\" 国際",
+      "合成テキスト132：<&>\"値\" 国際"
+     ]
+    },
+    "ItemName": "合成テキスト133：<&>\"値\" 国際"
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト134：<&>\"値\" 国際"
+     ]
+    },
+    "ItemName": "合成テキスト135：<&>\"値\" 国際"
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "synthetic text 136"
+     ]
+    },
+    "ItemName": "合成テキスト137：<&>\"値\" 国際",
+    "NumericRangeWithUnitAndQualifier": {
+     "ExactValue": {
+      "Value": 2.64
+     }
+    }
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト138：<&>\"値\" 国際"
+     ]
+    },
+    "ItemName": "合成テキスト139：<&>\"値\" 国際"
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "synthetic text 140"
+     ]
+    },
+    "ItemName": "合成テキスト141：<&>\"値\" 国際"
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト142：<&>\"値\" 国際"
+     ]
+    },
+    "ItemName": "合成テキスト143：<&>\"値\" 国際",
+    "NumericRangeWithUnitAndQualifier": {
+     "ExactValue": {
+      "Value": 0.314
+     },
+     "Unit": "合成テキスト144：<&>\"値\" 国際"
+    }
+   },
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト145：<&>\"値\" 国際"
+     ]
+    },
+    "ItemName": "合成テキスト146：<&>\"値\" 国際"
+   }
+  ],
+  "Solubilities": {
+   "WaterSolubility": [
+    {
+     "AdditionalInfo": {
+      "FullText": [
+       "合成テキスト147：<&>\"値\" 国際"
+      ]
+     }
+    }
+   ]
+  },
+  "VapourPressure": [
+   {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト148：<&>\"値\" 国際"
+     ]
+    },
+    "NumericRangeWithUnitAndQualifier": {
+     "ExactValue": {
+      "Value": 295.0
+     },
+     "Unit": "synthetic text 149"
+    }
+   }
+  ]
+ },
+ "RegulatoryInformation": {
+  "OtherLegislation": {
+   "Legislation": [
+    {
+     "LegislationName": "合成テキスト150：<&>\"値\" 国際",
+     "Regulations": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト151：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト152：<&>\"値\" 国際"
+      }
+     ]
+    },
+    {
+     "LegislationName": "合成テキスト153：<&>\"値\" 国際",
+     "Regulations": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト154：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト155：<&>\"値\" 国際"
+      },
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト156：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト157：<&>\"値\" 国際"
+      },
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト158：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト159：<&>\"値\" 国際"
+      },
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト160：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト161：<&>\"値\" 国際"
+      }
+     ]
+    },
+    {
+     "LegislationName": "合成テキスト162：<&>\"値\" 国際",
+     "Regulations": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト163：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト164：<&>\"値\" 国際"
+      }
+     ]
+    },
+    {
+     "LegislationName": "合成テキスト165：<&>\"値\" 国際",
+     "Regulations": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト166：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト167：<&>\"値\" 国際"
+      }
+     ]
+    },
+    {
+     "LegislationName": "合成テキスト168：<&>\"値\" 国際",
+     "Regulations": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト169：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト170：<&>\"値\" 国際"
+      }
+     ]
+    },
+    {
+     "LegislationName": "合成テキスト171：<&>\"値\" 国際",
+     "Regulations": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト172：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト173：<&>\"値\" 国際"
+      }
+     ]
+    },
+    {
+     "LegislationName": "合成テキスト174：<&>\"値\" 国際",
+     "Regulations": [
+      {
+       "AdditionalInfo": {
+        "FullText": [
+         "合成テキスト175：<&>\"値\" 国際"
+        ]
+       },
+       "RegulationName": "合成テキスト176：<&>\"値\" 国際"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "StabilityReactivity": {
+  "ConditionsToAvoid": "合成テキスト177：<&>\"値\" 国際",
+  "HazardousDecompositionProducts": {
+   "Substance": "合成テキスト178：<&>\"値\" 国際"
+  },
+  "HazardousReactions": {
+   "FullText": "合成テキスト179：<&>\"値\" 国際"
+  },
+  "MaterialsToAvoid": "合成テキスト180：<&>\"値\" 国際",
+  "StabilityDescription": "合成テキスト181：<&>\"値\" 国際"
+ },
+ "ToxicologicalInformation": [
+  {
+   "AcuteToxicity": {
+    "ExposureRoute": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト182：<&>\"値\" 国際"
+       ]
+      },
+      "Category": "合成テキスト183：<&>\"値\" 国際",
+      "ExposureRouteName": "合成テキスト184：<&>\"値\" 国際"
+     },
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト185：<&>\"値\" 国際"
+       ]
+      },
+      "Category": "合成テキスト186：<&>\"値\" 国際",
+      "ExposureRouteName": "合成テキスト187：<&>\"値\" 国際"
+     },
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト188：<&>\"値\" 国際"
+       ]
+      },
+      "Category": "合成テキスト189：<&>\"値\" 国際",
+      "ExposureRouteName": "合成テキスト190：<&>\"値\" 国際"
+     },
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト191：<&>\"値\" 国際"
+       ]
+      },
+      "ExposureRouteName": "合成テキスト192：<&>\"値\" 国際"
+     }
+    ]
+   },
+   "AspirationHazard": {
+    "Category": "合成テキスト193：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト194：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "Carcinogenicity": {
+    "Category": "合成テキスト195：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト196：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "EyeDamageOrIrritation": {
+    "Category": "合成テキスト197：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト198：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "GermCellMutagenicity": {
+    "Category": "合成テキスト199：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト200：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "ReproductiveToxicity": {
+    "Category": "合成テキスト201：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト202：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "RespiratorySensitisation": {
+    "Category": "合成テキスト203：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト204：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "SkinCorrosionIrritation": {
+    "Category": "合成テキスト205：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト206：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "SkinSensitisation": {
+    "Category": "合成テキスト207：<&>\"値\" 国際",
+    "Result": [
+     {
+      "AdditionalInfo": {
+       "FullText": [
+        "合成テキスト208：<&>\"値\" 国際"
+       ]
+      }
+     }
+    ]
+   },
+   "SpecificTargetOrganRE": {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト209：<&>\"値\" 国際"
+     ]
+    },
+    "Category": "合成テキスト210：<&>\"値\" 国際",
+    "TargetOrgan": [
+     "合成テキスト211：<&>\"値\" 国際",
+     "合成テキスト212：<&>\"値\" 国際",
+     "合成テキスト213：<&>\"値\" 国際",
+     "合成テキスト214：<&>\"値\" 国際"
+    ]
+   },
+   "SpecificTargetOrganSE": {
+    "AdditionalInfo": {
+     "FullText": [
+      "合成テキスト215：<&>\"値\" 国際"
+     ]
+    },
+    "Category": "合成テキスト216：<&>\"値\" 国際",
+    "TargetOrgan": [
+     "合成テキスト217：<&>\"値\" 国際",
+     "合成テキスト218：<&>\"値\" 国際",
+     "合成テキスト219：<&>\"値\" 国際",
+     "合成テキスト220：<&>\"値\" 国際",
+     "合成テキスト221：<&>\"値\" 国際"
+    ]
+   }
+  }
+ ],
+ "TransportInformation": {
+  "DomesticRegulations": [
+   {
+    "FullText": "合成テキスト222：<&>\"値\" 国際",
+    "TransportationType": "合成テキスト223：<&>\"値\" 国際"
+   },
+   {
+    "FullText": "合成テキスト224：<&>\"値\" 国際",
+    "TransportationType": "合成テキスト225：<&>\"値\" 国際"
+   },
+   {
+    "FullText": "合成テキスト226：<&>\"値\" 国際",
+    "TransportationType": "合成テキスト227：<&>\"値\" 国際"
+   }
+  ],
+  "InternationalRegulations": [
+   {
+    "RegulationName": [
+     {
+      "FullText": "合成テキスト228：<&>\"値\" 国際",
+      "TransportationType": "合成テキスト229：<&>\"値\" 国際"
+     },
+     {
+      "FullText": "合成テキスト230：<&>\"値\" 国際",
+      "TransportationType": "合成テキスト231：<&>\"値\" 国際"
+     }
+    ]
+   }
+  ]
+ }
+}

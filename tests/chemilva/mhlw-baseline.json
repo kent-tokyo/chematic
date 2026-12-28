@@ -1,4 +1,12 @@
 {
+ "assist": {
+  "exit": 0,
+  "files": {
+   "a.json": "ddd8cf1310a818a8083f5672d583d48deaac697d66bbc70e8d3006d1c61dda02"
+  },
+  "stderr": "Extracting text from docs/latin.pdf ...\nAssist: source text from docs/latin.pdf will be sent to the local API (stub) for Section 4 extraction.\nWARN: candidate 1 rejected: path 'FirstAidMeasures.ExposureRoute.FirstAidInhalation.FullText': source_excerpt not found in extracted source text (excerpt: \"not in the source\")\nAssist: 1 proposal(s), 1 warning(s) written to <OUT>/a.json\n",
+  "stdout": ""
+ },
  "detect-lang": {
   "exit": 0,
   "files": {},
@@ -10,6 +18,36 @@
   "files": {},
   "stderr": "",
   "stdout": "\n安全データシート\n化学品の名称：テスト品\n"
+ },
+ "extract-text japanese.pdf": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "\n安全データシート — 合成テキスト113：<&>\"\n値\" 国際\n\n1. 化学品及び会社情報\n\nSupplierInformation Address合成テキスト109：<&>\"値\" 国際\nCompanyName合成テキスト110：<&>\"値\" 国際\nEmergencyContact\nPhone\n03-1234-5678\nFax03-1234-5678\nPhone03-1234-5678\n\nTradeProductIdentity ProductNoUser\nsynthetic text 111\nTradeNameENsynthetic text 112\nTradeNameJP合成テキスト113：<&>\"値\" 国際\n\nUseAndUseAdvisedAgai\nnst Use\n合成テキスト114：<&>\"値\" 国際\n\n2. 危険有害性の要約\n\nClassification EnvironmentalEffect\nAquaticToxicityAcute合成テキスト34：<&>\"値\" 国際\nHealthEffect\nAcuteToxicityInhalationVapour合成テキスト35：<&>\"値\" 国際\nAcuteToxicityOral合成テキスト36：<&>\"値\" 国際\nEyeDamageOrIrritation合成テキスト37：<&>\"値\" 国際\nReproductiveToxicity\nCategory合成テキスト38：<&>\"値\" 国際\nSkinCorrosionIrritation合成テキスト39：<&>\"値\" 国際\nSpecificTargetOrganRE\nCategoryTargetOrgan\n合成テキスト40：<&>\"値\" 国際合成テキスト41：<&>\"値\" 国際,\n合成テキスト42：<&>\"値\" 国際, 合成テキスト43：<&>\"値\" 国際,\n合成テキスト44：<&>\"値\" 国際\nSpecificTargetOrganSE\nCategoryTargetOrgan\n合成テキスト45：<&>\"値\" 国際合成テキスト46：<&>\"値\" 国際,\n合成テキスト47：<&>\"値\" 国際, 合成テキスト48：<&>\"値\" 国際,\n合成テキスト49：<&>\"値\" 国際, 合成テキスト50：<&>\"値\" 国際\n合成テキスト51：<&>\"値\" 国際合成テキスト52：<&>\"値\" 国際\nPhysicochemicalEffect\nCorrosiveToMetals合成テキスト53：<&>\"値\" 国際\nExplosives合成テキスト54：<&>\"値\" 国際\nFlammableAerosols合成テキスト55：<&>\"値\" 国際\nFlammableGases合成テキスト56：<&>\"値\" 国際\nFlammableLiquids合成テキスト57：<&>\"値\" 国際\nFlammableSolids合成テキスト58：<&>\"値\" 国際\nGasesUnderPressure合成テキスト59：<&>\"値\" 国際\nOrganicPeroxides合成テキスト60：<&>\"値\" 国際\nOxidisingGases合成テキスト61：<&>\"値\" 国際\nOxidisingLiquids合成テキスト62：<&>\"値\" 国際\nOxidisingSolids合成テキスト63：<&>\"値\" 国際\nPyrophoricLiquids合成テキスト64：<&>\"値\" 国際\nPyrophoricSolids合成テキスト65：<&>\"値\" 国際\n\nHazardLabelling HazardStatement\nFullTextHazardStatementCode\n合成テキスト66：<&>\"値\" 国際H225\n合成テキスト67：<&>\"値\" 国際H302\n合成テキスト68：<&>\"値\" 国際H331\n合成テキスト69：<&>\"値\" 国際H315\n合成テキスト70：<&>\"値\" 国際H318\n合成テキスト71：<&>\"値\" 国際\n合成テキスト72：<&>\"値\" 国際\n合成テキスト73：<&>\"値\" 国際\n合成テキスト74：<&>\"値\" 国際\n合成テキスト75：<&>\"値\" 国際\n合成テキスト76：<&>\"値\" 国際\nPrecautionaryStatements\nDisposal\nFullTextPrecautionaryStatementCode\n合成テキスト77：<&>\"値\" 国際P501\nPrevention\n合成テキスト78：<&>\"値\" 国際P210\n合成テキスト79：<&>\"値\" 国際P233\n合成テキスト80：<&>\"値\" 国際\n合成テキスト81：<&>\"値\" 国際P241\n合成テキスト82：<&>\"値\" 国際P242\n合成テキスト83：<&>\"値\" 国際P243\n合成テキスト84：<&>\"値\" 国際P280\n合成テキスト85：<&>\"値\" 国際P264\n合成テキスト86：<&>\"値\" 国際P270\n合成テキスト87：<&>\"値\" 国際P271\n合成テキスト88：<&>\"値\" 国際P201\n合成テキスト89：<&>\"値\" 国際P202\n合成テキスト90：<&>\"値\" 国際\n合成テキスト91：<&>\"値\" 国際P260\n合成テキスト92：<&>\"値\" 国際P273\nResponse\n合成テキスト93：<&>\"値\" 国際P303+P361+P353\n合成テキスト94：<&>\"値\" 国際P370+P378\n合成テキスト95：<&>\"値\" 国際P301+P312\n合成テキスト96：<&>\"値\" 国際P330\n合成テキスト97：<&>\"値\" 国際P304+P340\n合成テキスト98：<&>\"値\" 国際P311\n合成テキスト99：<&>\"値\" 国際P302+P352\n合成テキスト100：<&>\"値\" 国際P333+P313\n合成テキスト101：<&>\"値\" 国際P362\n合成テキスト102：<&>\"値\" 国際P305+P351+P338\n合成テキスト103：<&>\"値\" 国際P310\n合成テキスト104：<&>\"値\" 国際P308+P313\n合成テキスト105：<&>\"値\" 国際P314\nStorage\n合成テキスト106：<&>\"値\" 国際P403+P235\n合成テキスト107：<&>\"値\" 国際P405\nSignalWord合成テキスト108：<&>\"値\" 国際\n\n3. 組成及び成分情報\n\nCompositionAndConcen\ntration ConcentrationMolecularFormulaMolecularWeightSubstanc\neIdentifiers\nC3H5Cl76.52\n\nCompositionType 合成テキスト6：<&>\"値\" 国際\n\n4. 応急措置\n\nExposureRoute FirstAidEye\nFullText合成テキスト26：<&>\"値\" 国際\nFirstAidIngestion\nFullText合成テキスト27：<&>\"値\" 国際\nFirstAidInhalation\nFullText合成テキスト28：<&>\"値\" 国際\nFirstAidSkin\nFullText合成テキスト29：<&>\"値\" 国際\n\n5. 火災時の措置\n\nFireAndExplosionHazard\ns FullText合成テキスト22：<&>\"値\" 国際\n\nFireFightingProcedures FullText合成テキスト23：<&>\"値\" 国際\n\nMediaToBeUsed FullText合成テキスト24：<&>\"値\" 国際\n\nSpecialProtectiveEquip\nmentForFirefighters FullText合成テキスト25：<&>\"値\" 国際\n\n6. 漏出時の措置\n\nContainmentAndCleanin\ngUp FullText合成テキスト1：<&>\"値\" 国際\n\nEnvironmentalPrecautio\nns FullText合成テキスト2：<&>\"値\" 国際\n\nHumanExposureAndEm\nergencyMeasuress FullText合成テキスト3：<&>\"値\" 国際\n\n7. 取扱い及び保管上の注意\n\nSafeHandling HandlingPrecautions合成テキスト30：<&>\"値\" 国際\nTechnicalMeasuresAndStorageConditions\nProtectiveMeasures合成テキスト31：<&>\"値\" 国際\nVentilationCondition合成テキスト32：<&>\"値\" 国際\n\nStorage ConditionsForSafeStorage\nTechnicalMeasuresAndStorageConditions合成テキスト33：\n<&>\"値\" 国際\n\n8. ばく露防止及び保護措置\n\nAppropriateEngineering\nControls 合成テキスト13：<&>\"値\" 国際\n合成テキスト14：<&>\"値\" 国際\n\nOccupationalExposureLi\nmits AdditionalInfo\n\nPersonalProtectionEqui\npment EyeProtection\nFullText\n合成テキスト18：<&>\"値\" 国際\nHandProtection\n合成テキスト19：<&>\"値\" 国際\nRespiratoryProtection\n合成テキスト20：<&>\"値\" 国際\nSkinProtection\n合成テキスト21：<&>\"値\" 国際\n\n9. 物理的及び化学的性質\n\nBasePhysicalChemicalPr\noperties Colour合成テキスト117：<&>\"値\" 国際\nOdour合成テキスト118：<&>\"値\" 国際\nPhysicalState合成テキスト119：<&>\"値\" 国際\n\nBoilingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト121：<&>\"値\" 国際\n\nDensities AdditionalInfoNumericRangeWithUnitAndQualifier\n\nFlashPoint AdditionalInfoNumericRangeWithUnitAndQualifier\n\nMeltingPointRelated AdditionalInfoItemNameNumericRangeWithUnitAndQualifi\ner\n合成テキスト128：<&>\"値\" 国際\n\nOtherPhysicalChemicalP\nroperty AdditionalInfoItemName\n合成テキスト133：<&>\"値\" 国際\n合成テキスト135：<&>\"値\" 国際\n合成テキスト137：<&>\"値\" 国際\n合成テキスト139：<&>\"値\" 国際\n合成テキスト141：<&>\"値\" 国際\n合成テキスト143：<&>\"値\" 国際\n合成テキスト146：<&>\"値\" 国際\n\nSolubilities WaterSolubility\nAdditionalInfo\n\nVapourPressure AdditionalInfoNumericRangeWithUnitAndQualifier\n\n10. 安定性及び反応性\n\nConditionsToAvoid 合成テキスト177：<&>\"値\" 国際\n\nHazardousDecompositio\nnProducts Substance合成テキスト178：<&>\"値\" 国際\n\nHazardousReactions FullText合成テキスト179：<&>\"値\" 国際\n\nMaterialsToAvoid 合成テキスト180：<&>\"値\" 国際\n\nStabilityDescription 合成テキスト181：<&>\"値\" 国際\n\n11. 有害性情報\n\nAcuteToxicity AspirationHazard\n\n12. 環境影響情報\n\nAdditionalEcotoxInform\nation EcotoxicologicalInformation\n\n合成テキスト10：<&>\"値\"\n国際\n\n13. 廃棄上の注意\n\nFullText 合成テキスト7：<&>\"値\" 国際\n\nPackagingWaste 合成テキスト8：<&>\"値\" 国際\n\nProductWaste 合成テキスト9：<&>\"値\" 国際\n\n14. 輸送上の注意\n\nDomesticRegulations FullTextTransportationType\n合成テキスト222：<&>\"値\" 国際合成テキスト223：<&>\"値\" 国際\n合成テキスト224：<&>\"値\" 国際合成テキスト225：<&>\"値\" 国際\n合成テキスト226：<&>\"値\" 国際合成テキスト227：<&>\"値\" 国際\n\nInternationalRegulations RegulationName\n\n15. 適用法令\n\nOtherLegislation Legislation\nLegislationNameRegulations\n合成テキスト150：<&>\"値\" 国際\n合成テキスト153：<&>\"値\" 国際\n合成テキスト162：<&>\"値\" 国際\n合成テキスト165：<&>\"値\" 国際\n合成テキスト168：<&>\"値\" 国際\n合成テキスト171：<&>\"値\" 国際\n合成テキスト174：<&>\"値\" 国際\n\n16. その他の情報\n\nRelatedDocuments 合成テキスト115：<&>\"値\" 国際\n\nRevisionInformation FullTextLastUpdateDate\n合成テキスト116：<&>\"値\" 国際2010-03-31\n"
+ },
+ "extract-text latin.pdf": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "\nSafety Data Sheet\n\nSection 4: First-aid measures\n\nIf inhaled: move to fresh air.\n\nCAS 64-17-5 100 %\nLine 1: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 2: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 3: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 4: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 5: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 6: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 7: keep the container tightly closed in a cool, dry and well ventilated place.\nLine 8: keep the container tightly closed in a cool, dry and well ventilated place.\n"
+ },
+ "extract-text sample.docx": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "安全データシート <SDS> & test\n\nbeforelink textafter\ntabandbreak\nkept\nPAGE\nsdt blocksdt second\ninline sdt\nspaced    kept  一\tx\na  mid          z\n"
+ },
+ "extract-text sample.html": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "\n安全&データ シート\nouter\nunclosed\nsecond inline\none\ntwo\nA\tB\n1nested1nested2\tnested1\tnested2\nnested1\tnested2\nno tr\npre  text\nsvg text\nend\n"
+ },
+ "extract-text sample.xlsx": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "名称\t0.1\ttrue\t45658\t#DIV/0!\n100\t0.0000000001\tformula text\n"
  },
  "generate aqueous_mixture_evidence ['--strict']": {
   "exit": 0,
@@ -455,6 +493,121 @@
   "stderr": "Saved PDF to <OUT>/r.pdf\n",
   "stdout": ""
  },
+ "render populated docx en": {
+  "exit": 0,
+  "files": {
+   "r.docx": "74f51cc8c5a45da521316ec391f8f33ca48717d576b1b018350f52d312568764"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render populated docx ja": {
+  "exit": 0,
+  "files": {
+   "r.docx": "32ef6ea41f2845aa87582d6f1ba72406e8ecba64f8a1ca8b53d96f374603b602"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render populated docx zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.docx": "bc3b8dc1e766ce2275a2f05b40cff9be41c6f2c3eb2ea14d2def2cbea5e43f6b"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render populated docx zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.docx": "f1c3000c2652ba96309651c9d049033aa6dc9f8c7d6bbe384589239a4b4c9ab7"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render populated html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "89e55886aece23a6c6b539c19371bbb16883fa8e4fb6114dc67060649504a63e"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "4527a2f998a106b281e8206ccb1316a2945dc2f1f34d44badc9749033813600e"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "d16e9b3ea9bec679a3b8a062fb42bb8a829f0247bd8f649c4492bcfe5e7d478a"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "4b6511efc4183ca39cf0d54e53604ac0c0922b6d8115b1518071f011098fa746"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render populated pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "27657b7c82b99eba52e2df204d6917ba9c55c3b925d9b6e70ab4454ea06e952a"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "41852cc0d594f842e4ba9d9a01d3cd6dd54ee8f0affe43486d708e41b0fa4589"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "fcb7b610fe72373cb09daba00b9b0ed89ca4fce653eae47d8c45e8b66c0440d8"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render populated pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "8c0c4cbe67cfde6cc1efdaae48f51ddc694dab2441514e6b6a8620abcba0170f"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "to-json sample.html": {
+  "exit": 0,
+  "files": {
+   "r.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "r_report.json": "5f7264709eee06c0c08fe0ed7555e596aee91990dc1d8930c616e381305caa93"
+  },
+  "stderr": "Quality: medium (max_chars=30000, max_tokens=32768, model=stub)\nExtracting text from docs/sample.html ...\nWARN: [HIGH][S2-GHS-INCOMPLETE] Section 2: HazardStatement present but HazardPictogram is empty — GHS labelling incomplete.\nWARN: [MED][S9-VALUE-WITHOUT-UNIT] Section 9: numeric physical property value present without a Unit — add unit (e.g. \"°C\", \"kPa\", \"g/cm³\").\nWARN: [SourceVerify] Section 1 (TradeNameJP): '合成テキスト113：<&>\"値\" 国際' not found verbatim in source text — possible hallucination.\nWARN: [SourceVerify] Section 1 (TradeNameEN): 'synthetic text 112' not found verbatim in source text — possible hallucination.\nWARN: [SourceVerify] Section 3 (Composition[0] CAS): '107-05-1' not found in source text — possible hallucination.\nWARN: [SourceVerify] Section 3 (Composition[0].IupacName): '合成テキスト5：<&>\"値\" 国際' not found verbatim in source text.\nWARN: [SourceVerify] Section 3 (Composition[0].GenericName): '合成テキスト4：<&>\"値\" 国際' not found verbatim in source text.\nSaved JSON to <OUT>/r.json\nReport: 16 populated, 0 empty section(s) — see <OUT>/r_report.json\n",
+  "stdout": ""
+ },
+ "to-json sample.xlsx": {
+  "exit": 0,
+  "files": {
+   "r.json": "0a4a959c881b212da8e31143ea10294d50508660f2be03aade336bcc65a42b4d",
+   "r_compliance_jp.json": "32ebc2b63e16d63c3ea1126d19ebd66f33ee8dc53405dc8252c4fdca4bfb7ac7",
+   "r_report.json": "c5590567deb035e12368c948badce1b7603d84dbf2cad7677cd532057ad0e6ae"
+  },
+  "stderr": "Quality: medium (max_chars=30000, max_tokens=32768, model=stub)\nExtracting text from docs/sample.xlsx ...\nWARN: [HIGH][S2-GHS-INCOMPLETE] Section 2: HazardStatement present but HazardPictogram is empty — GHS labelling incomplete.\nWARN: [MED][S9-VALUE-WITHOUT-UNIT] Section 9: numeric physical property value present without a Unit — add unit (e.g. \"°C\", \"kPa\", \"g/cm³\").\nWARN: [SourceVerify] Section 1 (TradeNameJP): '合成テキスト113：<&>\"値\" 国際' not found verbatim in source text (source has no Japanese — likely a language hallucination).\nWARN: [SourceVerify] Section 1 (TradeNameEN): 'synthetic text 112' not found verbatim in source text — possible hallucination.\nWARN: [SourceVerify] Section 3 (Composition[0] CAS): '107-05-1' not found in source text — possible hallucination.\nWARN: [SourceVerify] Section 3 (Composition[0].IupacName): '合成テキスト5：<&>\"値\" 国際' not found verbatim in source text.\nWARN: [SourceVerify] Section 3 (Composition[0].GenericName): '合成テキスト4：<&>\"値\" 国際' not found verbatim in source text.\nWARN: [SourceVerify] Section 1 (TradeNameJP): '合成テキスト113：<&>\"値\" 国際' contains Japanese kana but none appears in the source document — likely a transliteration hallucination.\nWARN: [SourceVerify] Section 3 (Composition[0].IupacName): '合成テキスト5：<&>\"値\" 国際' contains Japanese kana but source has none — possible language hallucination.\nWARN: [SourceVerify] Section 3 (Composition[0].GenericName): '合成テキスト4：<&>\"値\" 国際' contains Japanese kana but source has none — possible language hallucination.\nWARN: [SourceVerify] Section 1 (SupplierInformation.CompanyName): '合成テキスト110：<&>\"値\" 国際' contains Japanese kana but source has none — possible language hallucination.\nSaved JSON to <OUT>/r.json\nReport: 16 populated, 0 empty section(s) — see <OUT>/r_report.json\nCompliance diff: 0 gap(s) — see <OUT>/r_compliance_jp.json\n",
+  "stdout": ""
+ },
  "validate blocked ['--json']": {
   "exit": 0,
   "files": {},
@@ -543,6 +696,24 @@
   "exit": 1,
   "files": {},
   "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate populated ['--json']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: [HIGH][S2-GHS-INCOMPLETE] Section 2: HazardStatement present but HazardPictogram is empty — GHS labelling incomplete.\nWARN: [MED][S9-VALUE-WITHOUT-UNIT] Section 9: numeric physical property value present without a Unit — add unit (e.g. \"°C\", \"kPa\", \"g/cm³\").\n",
+  "stdout": "[\n  {\n    \"level\": \"HIGH\",\n    \"rule\": \"S2-GHS-INCOMPLETE\",\n    \"message\": \"Section 2: HazardStatement present but HazardPictogram is empty — GHS labelling incomplete.\"\n  },\n  {\n    \"level\": \"MED\",\n    \"rule\": \"S9-VALUE-WITHOUT-UNIT\",\n    \"message\": \"Section 9: numeric physical property value present without a Unit — add unit (e.g. \\\"°C\\\", \\\"kPa\\\", \\\"g/cm³\\\").\"\n  }\n]\n"
+ },
+ "validate populated ['--strict-mhlw']": {
+  "exit": 1,
+  "files": {},
+  "stderr": "WARN: [HIGH][S2-GHS-INCOMPLETE] Section 2: HazardStatement present but HazardPictogram is empty — GHS labelling incomplete.\nWARN: [MED][S9-VALUE-WITHOUT-UNIT] Section 9: numeric physical property value present without a Unit — add unit (e.g. \"°C\", \"kPa\", \"g/cm³\").\nstrict-mhlw: HIGH/CRIT findings present — see warnings above.\n",
+  "stdout": ""
+ },
+ "validate populated []": {
+  "exit": 1,
+  "files": {},
+  "stderr": "WARN: [HIGH][S2-GHS-INCOMPLETE] Section 2: HazardStatement present but HazardPictogram is empty — GHS labelling incomplete.\nWARN: [MED][S9-VALUE-WITHOUT-UNIT] Section 9: numeric physical property value present without a Unit — add unit (e.g. \"°C\", \"kPa\", \"g/cm³\").\n",
   "stdout": ""
  }
 }

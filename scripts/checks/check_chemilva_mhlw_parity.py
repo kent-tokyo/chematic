@@ -16,10 +16,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import threading
 import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +47,63 @@ def cases(pdf: bool):
                 ]
     yield "detect-lang", ["detect-lang", "-i", "sample.html"]
     yield "extract-text", ["extract-text", "-i", "sample.html"]
+    for name in ("sample.html", "sample.docx", "sample.xlsx", "latin.pdf", "japanese.pdf"):
+        yield f"extract-text {name}", ["extract-text", "-i", f"docs/{name}"]
+    for flags in ([], ["--json"], ["--strict-mhlw"]):
+        yield f"validate populated {flags}", ["validate", "-i", "docs/populated.json", *flags]
+    for fmt in formats:
+        for lang in ("ja", "en", "zh-cn", "zh-tw"):
+            yield f"render populated {fmt} {lang}", [
+                "render", "-i", "docs/populated.json", "--to", fmt, "--lang", lang,
+                "-o", "{out}/r." + fmt,
+            ]
+    stub = ["--provider", "local", "--base-url", "{stub}", "--model", "stub"]
+    for name, extra in (("sample.html", []), ("sample.xlsx", ["--correct", "--country", "jp"])):
+        yield f"to-json {name}", [
+            "to-json", "-i", f"docs/{name}", "-o", "{out}/r.json", "--lang", "ja", *extra, *stub,
+        ]
+    yield "assist", [
+        "assist", "--source", "docs/latin.pdf", "--source-kind", "supplier-sds",
+        "--section", "4", "--output", "{out}/a.json", *stub,
+    ]
+
+
+class Stub(BaseHTTPRequestHandler):
+    """An OpenAI-compatible endpoint with fixed answers."""
+
+    def do_POST(self):
+        request = self.rfile.read(int(self.headers["content-length"])).decode()
+        if "source_excerpt" in request:
+            path = "FirstAidMeasures.ExposureRoute.FirstAidInhalation.FullText"
+            answer = json.dumps([
+                {"path": path, "proposed_value": "move to fresh air", "source_page": 1,
+                 "source_excerpt": "If inhaled: move to fresh air.", "rationale": "r"},
+                {"path": path, "proposed_value": "x", "source_page": None,
+                 "source_excerpt": "not in the source", "rationale": None},
+            ])
+        else:
+            answer = (INPUTS / "docs/populated.json").read_text(encoding="utf-8")
+        body = json.dumps({"choices": [{"message": {"content": answer}}]}).encode()
+        self.send_response(200)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def start_stub() -> str:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{server.server_port}/v1/chat/completions"
+
+
+def normalized(log: str) -> str:
+    # Library log lines (timestamps, dependency internals) are not results.
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", log).splitlines(keepends=True)
+    return "".join(x for x in lines if not re.match(r"\d{4}-\d\d-\d\dT", x))
 
 
 def digest(path: Path) -> str:
@@ -56,10 +116,13 @@ def digest(path: Path) -> str:
     return total.hexdigest()
 
 
-def run(binary: str, prefix: list[str], args: list[str]) -> dict:
+def run(binary: str, prefix: list[str], args: list[str], stub: str) -> dict:
     with tempfile.TemporaryDirectory() as out:
-        argv = [binary, *prefix, *(a.replace("{out}", out) for a in args)]
+        argv = [binary, *prefix, *(a.replace("{out}", out).replace("{stub}", stub) for a in args)]
         env = {k: v for k, v in os.environ.items() if not k.endswith("_API_KEY")}
+        # No pdftotext/OCR: the external fallbacks would hide library differences.
+        env["PATH"] = "/nonexistent"
+        env["NO_PROXY"] = "*"
         done = subprocess.run(argv, cwd=INPUTS, env=env, capture_output=True, text=True)
         files = {
             str(p.relative_to(out)): digest(p)
@@ -69,7 +132,7 @@ def run(binary: str, prefix: list[str], args: list[str]) -> dict:
         return {
             "exit": done.returncode,
             "stdout": done.stdout.replace(out, "<OUT>"),
-            "stderr": done.stderr.replace(out, "<OUT>"),
+            "stderr": normalized(done.stderr.replace(out, "<OUT>")),
             "files": files,
         }
 
@@ -78,15 +141,17 @@ def main() -> int:
     mode, binary = sys.argv[1], str(Path(sys.argv[2]).resolve())
     pdf = "--pdf" in sys.argv[3:]
     if mode == "record":
-        results = {name: run(binary, [], args) for name, args in cases(pdf)}
+        stub = start_stub()
+        results = {name: run(binary, [], args, stub) for name, args in cases(pdf)}
         BASELINE.write_text(json.dumps(results, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
         print(f"recorded {len(results)} cases")
         return 0
     expected = json.loads(BASELINE.read_text())
     selected = list(cases(pdf))
+    stub = start_stub()
     bad = []
     for name, args in selected:
-        actual = run(binary, ["mhlw"], args)
+        actual = run(binary, ["mhlw"], args, stub)
         if actual != expected[name]:
             bad.append(name)
             diff = [k for k in actual if actual[k] != expected[name][k]]
