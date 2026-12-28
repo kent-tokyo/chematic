@@ -36,7 +36,7 @@ jobs:
     # skip the heavy Rust/Python/WASM lanes below (scripts/checks/
     # ci_changed_scope.py). Required checks (Test, Clippy, CI gate) always run.
     # Every non-PR event runs everything.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pull-requests: read
@@ -102,7 +102,7 @@ jobs:
 
   test:
     name: Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # Keep file and line numbers in backtraces without full type debug info.
       CARGO_PROFILE_TEST_DEBUG: line-tables-only
@@ -144,37 +144,37 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-test-line-tables-${{ hashFiles('Cargo.lock') }}
+          key: ubuntu-24.04-cargo-test-line-tables-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-line-tables-
+            ubuntu-24.04-cargo-test-line-tables-
       - name: Verify integration shard inventory and workflow pins
         run: |
-          python3 scripts/checks/ci_integration_shard.py --shards 4
+          python3 scripts/checks/ci_integration_shard.py --shards 2
           python3 -m unittest scripts.tests.test_ci_integration_shard scripts.tests.test_ci_changed_scope scripts.tests.test_check_workflow_pins scripts.tests.test_run_windows_pytest_batches -v
           python3 scripts/checks/check_workflow_pins.py
       - name: Unit tests
         # The Python extension uses PyO3's non-linking extension-module mode.
         # Its Rust unit tests run in the Python job with that feature disabled.
-        run: cargo test --workspace --exclude chematic-py --exclude chemilva-py --lib --quiet
+        run: cargo --config .github/cargo-test-opt.toml test --workspace --exclude chematic-py --exclude chemilva-py --lib --quiet
       - name: README and facade doctests
         # Each crate compiles its README examples (`ReadmeDoctests` in lib.rs).
-        run: cargo test --doc --workspace --exclude chematic-py --exclude chemilva-py --features chematic/full --quiet
+        run: cargo --config .github/cargo-test-opt.toml test --doc --workspace --exclude chematic-py --exclude chemilva-py --features chematic/full --quiet
       - name: Chemilva CLI parity with the frozen v1.3.16 results
         run: |
           for features in "" ghs regulatory sds full; do
-            cargo test --locked -p chemilva --no-default-features --features "$features"
+            cargo --config .github/cargo-test-opt.toml test --locked -p chemilva --no-default-features --features "$features"
           done
           cargo build --locked -p chematic-cli -p chemilva-cli
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chematic
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chemilva
-          cargo test --locked -p chemilva-mhlw -p chemilva-cli --features chemilva-cli/mhlw
+          cargo --config .github/cargo-test-opt.toml test --locked -p chemilva-mhlw -p chemilva-cli --features chemilva-cli/mhlw
           cargo build --locked -p chemilva-cli --features mhlw
           python3 scripts/checks/check_chemilva_mhlw_parity.py check target/debug/chemilva
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract
         run: |
-          cargo test -p chematic-depict --features pdf --test all --quiet pdf_contract::
+          cargo --config .github/cargo-test-opt.toml test -p chematic-depict --features pdf --test all --quiet pdf_contract::
       - name: Refactor debt ratchet
         run: |
           python3 scripts/checks/check_refactor_budget.py
@@ -240,7 +240,7 @@ jobs:
     name: Rust API compatibility (all changed public crates)
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -296,25 +296,31 @@ jobs:
         if: steps.changes.outputs.run != 'true'
         run: echo "No publishable Rust crate API source changed."
 
-  semantic-interoperability:
-    name: Semantic interoperability
+  rust-extras:
+    name: Rust extras (interoperability, native InChI, Chemilva Python, MSRV)
+    # Four lanes of two to four minutes each. One runner avoids three more
+    # queue waits, which were longer than the lanes. Every step runs even when
+    # an earlier one failed, so one run still reports each lane's result.
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - name: Install pinned external readers
+        if: ${{ !cancelled() }}
         run: python3 -m pip install --require-hashes -r .github/requirements/indigo-rdkit-2025.9.3.txt
       - name: Build current CLI
+        if: ${{ !cancelled() }}
         run: cargo build --locked -p chematic-cli
       - name: Verify ordinary V3000 round trip
+        if: ${{ !cancelled() }}
         run: |
           python3 scripts/validation/v3000_rdkit_semantic_gate.py --output /tmp/v3000-rdkit-semantic.json
           python3 scripts/diagnostics/tpsa_functional_group_probe.py \
@@ -325,11 +331,13 @@ jobs:
             --output /tmp/descriptor-functional-group-classification.json
 
       - name: Verify mapped wildcard attachment labels
+        if: ${{ !cancelled() }}
         run: |
           python3 scripts/validation/rdkit_attachment_point_semantic_gate.py \
             --cli target/debug/chematic \
             --output /tmp/rdkit-attachment-point-semantic.json
       - name: Verify Indigo V3000 contracts
+        if: ${{ !cancelled() }}
         run: |
           python3 scripts/validation/v3000_indigo_semantic_gate.py --output /tmp/v3000-indigo-semantic.json
           python3 scripts/validation/v3000_sgroup_external_reader_gate.py --output /tmp/v3000-sgroup-external-reader.json
@@ -337,16 +345,69 @@ jobs:
           python3 scripts/diagnostics/v3000_indigo_ez_query_truth_table.py --output /tmp/v3000-indigo-ez-query.json
 
       - name: Verify fixed development suite and canonicalization contract
+        if: ${{ !cancelled() }}
         run: |
           python3 scripts/generators/build_stereo_torture_suite.py --check
           python3 scripts/validation/stereo_torture_suite_gate.py --output /tmp/stereo-torture-suite.json
           python3 scripts/validation/stereo_spelling_invariance_gate.py --output /tmp/stereo-spelling-invariance.json
 
+      - name: Install C compiler
+        if: ${{ !cancelled() }}
+        run: sudo apt-get install -y gcc
+      - name: Unit and integration tests with native-inchi feature
+        if: ${{ !cancelled() }}
+        run: cargo test -p chematic-inchi --features native-inchi --quiet
+      - name: Facade crate with native-inchi feature
+        if: ${{ !cancelled() }}
+        run: cargo test -p chematic --features native-inchi --quiet
+      - name: WASM bindings with standard-inchi feature
+        if: ${{ !cancelled() }}
+        run: cargo test -p chematic-wasm --features standard-inchi --lib --quiet inchi
+      - name: MCP server without native-inchi
+        if: ${{ !cancelled() }}
+        run: cargo test -p chematic-mcp --no-default-features --quiet
+
+      # A fresh environment without chematic: chemilva must stand alone.
+      - name: Build, install and test the chemilva wheel
+        if: ${{ !cancelled() }}
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/maturin-pytest.txt
+          .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --interpreter .venv/bin/python --out dist/chemilva
+          .venv/bin/pip install --no-deps dist/chemilva/*.whl
+          .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
+          .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --features mhlw --interpreter .venv/bin/python --out dist/chemilva-mhlw
+          .venv/bin/pip install --no-deps --force-reinstall dist/chemilva-mhlw/*.whl
+          .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
+
+      # Pin the action's own code to @master (per dtolnay/rust-toolchain's
+      # own documented pattern) and set the actual Rust version under test
+      # via `toolchain:`, matching Cargo.toml's `rust-version`. Using the
+      # action ref itself as the version pin (e.g. `@1.88.0`) makes
+      # Dependabot treat this job's MSRV as a bumpable dependency -- it
+      # previously proposed bumping straight to a not-yet-released Rust
+      # version (1.100.0), breaking this job outright (PR #378).
+      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # master
+        if: ${{ !cancelled() }}
+        with:
+          toolchain: "1.88"
+      # chemilva-mhlw needs 1.89, and so do the `mhlw` features that enable it.
+      - run: cargo check --workspace --all-features --exclude chemilva-mhlw --exclude chemilva-cli --exclude chemilva-py
+        if: ${{ !cancelled() }}
+      - run: cargo check -p chemilva-cli -p chemilva-py
+        if: ${{ !cancelled() }}
+      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+        if: ${{ !cancelled() }}
+        with:
+          toolchain: '1.89'
+      - run: cargo check -p chemilva-mhlw -p chemilva-cli -p chemilva-py --all-features
+        if: ${{ !cancelled() }}
+
   test-integration:
     name: Integration tests (shard ${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       # Keep file and line numbers in backtraces without full type debug info.
@@ -354,7 +415,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -368,11 +429,11 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-test-integration-line-tables-${{ matrix.shard }}-${{ hashFiles('Cargo.lock') }}
+          key: ubuntu-24.04-cargo-test-integration-line-tables-${{ matrix.shard }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-integration-line-tables-${{ matrix.shard }}-
+            ubuntu-24.04-cargo-test-integration-line-tables-${{ matrix.shard }}-
       - name: Run all integration tests assigned to this shard
-        run: python3 scripts/checks/ci_integration_shard.py --shards 4 --shard "${{ matrix.shard }}" --run
+        run: python3 scripts/checks/ci_integration_shard.py --shards 2 --shard "${{ matrix.shard }}" --run
       # A PR cache is scoped to its merge ref. Save the shared cache on
       # non-PR runs so uploads do not delay the required PR checks.
       - name: Save cargo cache
@@ -385,34 +446,13 @@ jobs:
             target
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
-  test-native-inchi:
-    name: Test (native-inchi)
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
-      - name: Install C compiler
-        run: sudo apt-get install -y gcc
-      - name: Unit and integration tests with native-inchi feature
-        run: cargo test -p chematic-inchi --features native-inchi --quiet
-      - name: Facade crate with native-inchi feature
-        run: cargo test -p chematic --features native-inchi --quiet
-      - name: WASM bindings with standard-inchi feature
-        run: cargo test -p chematic-wasm --features standard-inchi --lib --quiet inchi
-      - name: MCP server without native-inchi
-        run: cargo test -p chematic-mcp --no-default-features --quiet
-
   test-python-314:
     name: Test (Python 3.14 wheel)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     # Published wheels include CPython 3.14 from v1.3.4; build the release
     # wheel with the same features and run the pytest suite on it.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -432,9 +472,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-test-python314-${{ hashFiles('Cargo.lock') }}
+          key: ubuntu-24.04-cargo-test-python314-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-python314-
+            ubuntu-24.04-cargo-test-python314-
       - name: Build CPython 3.14 wheel
         run: |
           python -m venv .venv
@@ -445,36 +485,11 @@ jobs:
       - name: Run pytest (chematic-py, CPython 3.14)
         run: .venv/bin/python -m pytest crates/chematic-py/tests/ -q
 
-  test-chemilva-python:
-    name: Test (Chemilva Python package)
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: '3.12'
-      # A fresh environment without chematic: chemilva must stand alone.
-      - name: Build, install and test the chemilva wheel
-        run: |
-          python -m venv .venv
-          .venv/bin/pip install --quiet --require-hashes -r .github/requirements/maturin-pytest.txt
-          .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --interpreter .venv/bin/python --out dist/chemilva
-          .venv/bin/pip install --no-deps dist/chemilva/*.whl
-          .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
-          .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --features mhlw --interpreter .venv/bin/python --out dist/chemilva-mhlw
-          .venv/bin/pip install --no-deps --force-reinstall dist/chemilva-mhlw/*.whl
-          .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
-
   test-python:
     name: Test (Python bindings)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -494,9 +509,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-test-python-${{ hashFiles('Cargo.lock') }}
+          key: ubuntu-24.04-cargo-test-python-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-python-
+            ubuntu-24.04-cargo-test-python-
       # chematic-py's pytest suite (550+ tests) previously had zero CI coverage:
       # bench-pr-gate.yml builds via maturin but never runs pytest, and
       # scripts/check.sh (the local pre-commit gate) only runs pytest when a
@@ -924,7 +939,7 @@ jobs:
     name: A6 coordinates across platforms (#739)
     needs: [test-python, test-hba-wheel-macos, windows-chemistry, test-a6-paired-linux-cp39, test-a6-published-macos-cp39]
     if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.windows-chemistry.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -972,7 +987,7 @@ jobs:
     name: Test (WASM)
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -997,9 +1012,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('Cargo.lock') }}
+          key: ubuntu-24.04-cargo-wasm-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-wasm-
+            ubuntu-24.04-cargo-wasm-
       - name: Install wasm-pack (verified Linux x64 release)
         env:
           WASM_PACK_VERSION: '0.13.1'
@@ -1122,7 +1137,7 @@ jobs:
 
   clippy:
     name: Clippy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1145,36 +1160,9 @@ jobs:
             exit 1
           fi
 
-  msrv:
-    name: MSRV Check
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      # Pin the action's own code to @master (per dtolnay/rust-toolchain's
-      # own documented pattern) and set the actual Rust version under test
-      # via `toolchain:`, matching Cargo.toml's `rust-version`. Using the
-      # action ref itself as the version pin (e.g. `@1.88.0`) makes
-      # Dependabot treat this job's MSRV as a bumpable dependency -- it
-      # previously proposed bumping straight to a not-yet-released Rust
-      # version (1.100.0), breaking this job outright (PR #378).
-      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # master
-        with:
-          toolchain: "1.88"
-      # chemilva-mhlw needs 1.89, and so do the `mhlw` features that enable it.
-      - run: cargo check --workspace --all-features --exclude chemilva-mhlw --exclude chemilva-cli --exclude chemilva-py
-      - run: cargo check -p chemilva-cli -p chemilva-py
-      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
-        with:
-          toolchain: '1.89'
-      - run: cargo check -p chemilva-mhlw -p chemilva-cli -p chemilva-py --all-features
-
   repository-contracts:
     name: Repository contracts
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1246,20 +1234,17 @@ jobs:
       - test-python-stubs
       - test
       - rust-api-compat
-      - semantic-interoperability
+      - rust-extras
       - test-integration
-      - test-native-inchi
       - test-python
       - test-python-314
-      - test-chemilva-python
       # Windows source-wheel, A6 cross-platform and macOS HBA wheel checks still
       # run in full CI and release qualification, without extending the PR merge
       # gate (macOS runners queue for hours on the free plan).
       - test-wasm
       - clippy
-      - msrv
       - repository-contracts
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Require every fast contract lane to succeed
         env:
@@ -1277,9 +1262,8 @@ jobs:
           if os.environ["EVENT_NAME"] == "pull_request" and os.environ.get("CODE_CHANGED") == "false":
               # Docs/Lean-only PR: changes job skipped these lanes on purpose.
               allowed_skips |= {
-                  "rust-api-compat", "semantic-interoperability", "test-integration",
-                  "test-native-inchi", "test-python", "test-python-314", "test-chemilva-python",
-                  "test-wasm", "msrv",
+                  "rust-api-compat", "rust-extras", "test-integration",
+                  "test-python", "test-python-314", "test-wasm",
               }
           failures = {
               name: job["result"] for name, job in needs.items()
