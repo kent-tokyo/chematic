@@ -16,6 +16,9 @@ extension-module = ["pyo3/extension-module"]
 [lib]
 name = "_native"
 crate-type = ["cdylib"]
+# No Rust tests; a harness would need to link libpython.
+test = false
+doctest = false
 
 [dependencies]
 chemilva-pybind = { path = "../chemilva-pybind" }

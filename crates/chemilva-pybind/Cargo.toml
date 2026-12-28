@@ -9,6 +9,11 @@ repository.workspace = true
 description = "Shared PyO3 bindings for Chemilva"
 publish = false
 
+[lib]
+# No Rust tests; a harness would need to link libpython.
+test = false
+doctest = false
+
 [dependencies]
 chemilva-regulatory = { path = "../chemilva-regulatory" }
 chemilva-ghs = { path = "../chemilva-ghs" }

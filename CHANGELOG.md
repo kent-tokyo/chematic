@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Chemilva 0.1.0 (unpublished): the SDS, GHS, regulation and mixture code as
+  independent `chemilva-*` crates, a `chemilva` command and Python package, and
+  per-area SDS diagnostics. See [docs/chemilva](docs/chemilva/README.md).
+
+### Changed
+
+- `chematic-regulatory`, `chematic-ghs` and `chematic-sds` are now facades over
+  the Chemilva crates. Their APIs, the facade features, CLI commands, Python
+  modules and WASM exports are unchanged. Publishing the next release requires
+  the Chemilva crates on crates.io first.
+
 ## [1.3.16] - 2026-12-27
 
 Offline regulatory list screening, source-attributed GHS data and structured SDS

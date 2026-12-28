@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Record or check the pre-migration CLI results of sds/ghs/regulatory/mixture.
 
-    parity.py record <binary>   # writes tests/chemilva/baseline.json (old build only)
-    parity.py check <binary>    # exits 1 on any difference from that file
+    check_chemilva_parity.py record <binary>   # writes tests/chemilva/baseline.json (old build only)
+    check_chemilva_parity.py check <binary>     # exits 1 on any difference from that file
 
 Comparison ignores JSON object key order only. Array order, nulls, missing keys
 and the spelling of numbers (1 vs 1.0) are all significant.

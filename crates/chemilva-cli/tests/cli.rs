@@ -1,5 +1,5 @@
 //! Exit statuses of the `chemilva` binary. Output equivalence with the legacy
-//! CLI is checked by `scripts/chemilva/parity.py`.
+//! CLI is checked by `scripts/checks/check_chemilva_parity.py`.
 use std::{
     io::Write,
     process::{Command, Output, Stdio},
