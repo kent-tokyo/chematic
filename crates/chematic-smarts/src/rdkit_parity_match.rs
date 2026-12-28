@@ -1044,6 +1044,7 @@ fn eval_atom_query_mapped(
                 &state.map,
                 ctx.mol,
                 ctx.config.use_chirality,
+                crate::match_chirality::OmittedLigand::Rdkit,
             )
         }
         AtomQuery::Primitive(other) => eval_atom_primitive(other, target_atom, ctx),

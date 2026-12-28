@@ -182,18 +182,12 @@ pub(super) fn constrain_query_chirality(
                         .stereo_neighbor_order(center)
                         .is_some_and(|order| order.contains(&STEREO_H_SENTINEL))
             });
-        let hydrogen_position = usize::from(neighbors.first().is_some_and(|&(_, n)| n < q));
+        let omitted_position = usize::from(neighbors.first().is_some_and(|&(_, n)| n < q));
         let mut common_kind = None;
         for (m, mol) in mols.iter().enumerate() {
             let center = mapped(q, m);
             let projections = neighbors.iter().map(|&(_, n)| mapped(n, m).0);
-            let kind = projected_tetrahedral_kind(
-                mol,
-                center,
-                projections,
-                has_bracket_h,
-                hydrogen_position,
-            );
+            let kind = projected_tetrahedral_kind(mol, center, projections, omitted_position);
             if kind.is_none() || common_kind.is_some_and(|first| Some(first) != kind) {
                 common_kind = None;
                 break;
@@ -219,8 +213,7 @@ fn projected_tetrahedral_kind(
     mol: &Molecule,
     center: AtomIdx,
     neighbors: impl Iterator<Item = u32>,
-    has_bracket_h: bool,
-    hydrogen_position: usize,
+    omitted_position: usize,
 ) -> Option<u8> {
     let atom = mol.atom(center);
     if !atom.chirality.is_tetrahedral()
@@ -241,12 +234,14 @@ fn projected_tetrahedral_kind(
         // presence of tetrahedral stereo and imposes no orientation.
         return Some(1);
     }
-    let even = if has_bracket_h {
-        projected.insert(hydrogen_position, STEREO_H_SENTINEL);
-        permutation_parity(order, &projected)?
-    } else {
-        tetrahedral_frame_parity(&projected, order)?
-    };
+    if projected.len() == 3 {
+        let mut missing = order.iter().filter(|ligand| !projected.contains(ligand));
+        let (Some(&omitted), None) = (missing.next(), missing.next()) else {
+            return None;
+        };
+        projected.insert(omitted_position, omitted);
+    }
+    let even = permutation_parity(order, &projected)?;
     let clockwise = (atom.chirality == Chirality::Clockwise) == even;
     Some(if clockwise { 2 } else { 1 })
 }
