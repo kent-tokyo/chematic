@@ -16,6 +16,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `chematic-sds`: a composition declared complete with no components now fails
   validation (`empty_composition`) in Rust, Python, CLI and WASM. An empty
   partial composition stays a review warning.
+- Regulatory list screening no longer stops the day after the bundled data was
+  retrieved. A later date is answered from the newest edition and marked
+  `outside_snapshot_period`; mixture rules are calculated and marked
+  `outside_verified_rule_period`, without an `applicable` or `not_applicable`
+  conclusion.
+- The Python wheels, source distribution and npm packages include the license
+  texts and third-party notices.
+
+### Added
+
+- `fingerprint_version` (Python and Rust) returns the version of the bits a
+  fingerprint produces, to store next to saved fingerprints. See
+  [the compatibility guide](docs/reference/fingerprint-compatibility.md).
 
 ## [1.3.16] - 2026-12-27
 

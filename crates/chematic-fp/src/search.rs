@@ -51,6 +51,22 @@ pub enum FpType {
     RdkitEcfp4,
 }
 
+#[cfg(feature = "snapshot")]
+impl FpType {
+    /// The profile's name, as used by [`crate::versions`].
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            FpType::Ecfp4 => "ecfp4",
+            FpType::Ecfp6 => "ecfp6",
+            FpType::Ecfp4Chiral => "ecfp4_chiral",
+            FpType::Fcfp4 => "fcfp4",
+            FpType::Maccs => "maccs",
+            FpType::TopoPath => "topo_path",
+            FpType::RdkitEcfp4 => "rdkit_ecfp4",
+        }
+    }
+}
+
 fn compute_fp(mol: &Molecule, fp_type: FpType) -> Result<BitVec2048, RdkitMorganError> {
     let fingerprint = match fp_type {
         FpType::Ecfp4 => ecfp(mol, &EcfpConfig::default()),

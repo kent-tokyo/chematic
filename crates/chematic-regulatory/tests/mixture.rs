@@ -199,6 +199,33 @@ fn equivalent_mass_conversion_is_explicit_and_rounds_outward() {
     assert_eq!(a.total.max, pct("0.033333334"));
 }
 #[test]
+fn a_date_after_verification_is_calculated_without_a_conclusion() {
+    let (rules, mixture) = fixture();
+    let mut open = serde_json::to_value(rules).unwrap();
+    *open.pointer_mut("/coverage/until").unwrap() = serde_json::Value::Null;
+    let rules = RuleSet::from_json(&open.to_string()).unwrap();
+    let mut later = serde_json::to_value(mixture).unwrap();
+    *later.pointer_mut("/as_of").unwrap() = serde_json::json!("2027-06-01");
+    let later = Mixture::from_json(&later.to_string()).unwrap();
+    let report = rules
+        .evaluate(&later, &"2027-06-01".parse().unwrap())
+        .unwrap();
+    assert!(!report.assessments.is_empty());
+    for a in &report.assessments {
+        assert!(!matches!(
+            a.status,
+            Status::Applicable | Status::NotApplicable
+        ));
+        assert!(
+            a.reasons
+                .iter()
+                .any(|r| r == "outside_verified_rule_period")
+        );
+        assert!(!a.contributions.is_empty() || a.reasons.len() > 1);
+    }
+}
+
+#[test]
 fn conflicts_stale_rules_and_invalid_inputs_are_visible() {
     let (r, mut m) = fixture();
     let mut f = m.facts[1].clone();

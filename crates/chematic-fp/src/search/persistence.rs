@@ -78,20 +78,12 @@ fn read_gap_row<R: Read>(input: &mut R, hash: &mut Sha256) -> io::Result<BitVec2
     }
     Ok(fp)
 }
-// This identifies the 1.3.9 implementations of the seven profiles. A change
-// to generated bits, interpretation, or query semantics MUST receive a new
-// identifier, even if the snapshot encoding remains unchanged.
-const ALGORITHM_EPOCH_1_3_9: u32 = 0x0001_0309;
-/// Chiral ECFP4 changed in 1.3.16: its stereo code no longer depends on the
-/// atom order.
-const ALGORITHM_EPOCH_1_3_16: u32 = 0x0001_0310;
-
-/// The epoch of the bits a profile produces now.
+/// The epoch of the bits a profile produces now: its fingerprint version (see
+/// [`crate::versions`]). A change to generated bits, interpretation, or query
+/// semantics MUST receive a new one, even if the snapshot encoding remains
+/// unchanged.
 fn algorithm_epoch_of(profile: FpType) -> u32 {
-    match profile {
-        FpType::Ecfp4Chiral => ALGORITHM_EPOCH_1_3_16,
-        _ => ALGORITHM_EPOCH_1_3_9,
-    }
+    crate::versions::fingerprint_version(profile.name()).expect("every profile has a version")
 }
 
 /// Unverified metadata declared in a CHFPIDX1 or CHFPIDX2 snapshot header.

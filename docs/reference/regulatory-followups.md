@@ -97,7 +97,8 @@ must declare the dependency while it is open and avoid redundant CI pushes.
 - 649 real e-Gov PRTR/SDS product rules: 23 special 0.1% thresholds and 25
   equivalent-mass bases, independently checked against archived Act/order text.
   All four statutory product exclusions survive; group membership is reviewed
-  input, never inferred from a CAS hit. Source currency is bounded to the day.
+  input, never inferred from a CAS hit. A date after verification is calculated
+  without a conclusion.
 - Rust mixture and existing registry/catalog/SDS tests, installed Python,
   CLI and actual WASM/Node bindings verify behavior at delivery surfaces.
 - SDS composition export leaves identity forms, memberships, relationships,

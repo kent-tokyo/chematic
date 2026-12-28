@@ -126,7 +126,7 @@ impl Registry {
             .snapshots
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.law == law && s.covers(date))
+            .filter(|(_, s)| s.law == law && s.coverage.contains(date))
             .map(|(i, _)| i)
             .collect();
         let mut result = Screening {
@@ -147,6 +147,11 @@ impl Registry {
             .enumerate()
             .filter(|(i, _)| eligible.contains(i))
         {
+            // Still answered, from an edition that no later one has replaced,
+            // but the answer says it was not verified for this date.
+            if !s.covers(date) && !result.reasons.contains(&Reason::OutsideSnapshotPeriod) {
+                result.reasons.push(Reason::OutsideSnapshotPeriod);
+            }
             result.snapshot_ids.push(s.id.clone());
             result.editions.push(Edition {
                 snapshot_id: s.id.clone(),
