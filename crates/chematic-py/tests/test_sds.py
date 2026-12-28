@@ -38,3 +38,24 @@ def test_concentration_precision_is_checked_before_rounding_and_small_values_rou
     d=sds.loads(text)
     d["composition"]["components"][0]["concentration"]["min"]=1e-9
     assert sds.loads(sds.dumps(d))["composition"]["components"][0]["concentration"]["min"]==1e-9
+
+
+def test_review_status_and_revision_comparison(tmp_path):
+    d = sds.load(FIXTURE)
+    report = sds.validate(d)
+    assert report.status == "needs_review"
+    assert report.checks["regulatory"] == "not_evaluated"
+    new = copy.deepcopy(d)
+    new["revision"] = "2"
+    new["composition"]["complete"] = False
+    new["composition"]["components"][0]["concentration"].update(min=50, max=60)
+    diff = sds.compare(d, new)
+    assert diff.requires_review
+    assert [c.code for c in diff.composition_changes] == [
+        "composition_completeness_changed",
+        "concentration_changed",
+    ]
+    assert not diff.hazard_changes and not diff.regulatory_changes
+    assert not diff.property_changes
+    assert [c.code for c in diff.administrative_changes] == ["revision_changed"]
+    assert not sds.compare(d, d).changes

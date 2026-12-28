@@ -160,3 +160,10 @@ cargo test -p chematic-ghs --test nite_integration -- --ignored
 The directory contains `ghs-nite-all.xlsx`, `ghs-benzene.html`,
 `ghs-formaldehyde.html`, and their imported `nite-integrated.json`. These
 real-source files stay with the caller and are not CI fixtures.
+
+## Comparing published wording
+
+`endpoint_key` gives one key for an endpoint named in Japanese, English, Chinese
+or Korean, and `compare` judges two category strings as equivalent, different,
+differing only in qualifiers, or undetermined. Wording that is not fully
+understood is never called equivalent unless it is identical.

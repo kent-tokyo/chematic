@@ -117,6 +117,13 @@ pub fn sds_validate_json(document_json: &str) -> Result<String, JsValue> {
     chematic_sds::validate_json(document_json).map_err(error)
 }
 
+/// Differences between an earlier and a later structured SDS document.
+#[cfg(feature = "sds")]
+#[wasm_bindgen]
+pub fn sds_compare_json(old_json: &str, new_json: &str) -> Result<String, JsValue> {
+    chematic_sds::compare_json(old_json, new_json).map_err(error)
+}
+
 /// Roundtrip a schema-checked SDS draft without generating missing information.
 #[cfg(feature = "sds")]
 #[wasm_bindgen]

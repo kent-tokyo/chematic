@@ -51,7 +51,7 @@ pub(crate) fn record(r: &Record) -> Result<(), Error> {
         if c.endpoint.is_empty()
             || !endpoints.insert(&c.endpoint)
             || c.source_locator.is_empty()
-            || (c.state, c.categories.clone()) != crate::normalize(&c.raw)
+            || !normalization_matches(c)
         {
             return Err(Error(format!(
                 "GHS normalization/source endpoint mismatch: {} / {}",
@@ -61,6 +61,26 @@ pub(crate) fn record(r: &Record) -> Result<(), Error> {
         classification(c)?;
     }
     Ok(())
+}
+
+/// Japanese source wording is checked by [`crate::normalize`]. Other languages,
+/// which it leaves unrecognized, may also match the canonical reading.
+fn normalization_matches(c: &Classification) -> bool {
+    let (state, categories) = crate::normalize(&c.raw);
+    if (c.state, &c.categories) == (state, &categories) {
+        return true;
+    }
+    if state != crate::ClassificationState::Unrecognized {
+        return false;
+    }
+    let read = crate::canonical(&c.raw);
+    let found: HashSet<&str> = read.categories.iter().map(|c| c.token.as_str()).collect();
+    read.state == c.state
+        && c.categories
+            .iter()
+            .map(String::as_str)
+            .collect::<HashSet<_>>()
+            == found
 }
 
 fn classification(c: &Classification) -> Result<(), Error> {

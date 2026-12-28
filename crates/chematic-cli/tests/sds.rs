@@ -50,3 +50,23 @@ fn inconsistent_sds_exits_unsuccessfully_with_structured_findings() {
     let r: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(r["consistent"], false);
 }
+
+#[test]
+fn compare_and_strict_modes_report_status() {
+    let bin = env!("CARGO_BIN_EXE_chematic");
+    let same = Command::new(bin)
+        .args(["sds", &fixture(), "--compare", &fixture()])
+        .output()
+        .unwrap();
+    assert!(same.status.success());
+    let diff: serde_json::Value = serde_json::from_slice(&same.stdout).unwrap();
+    assert_eq!(diff["requires_review"], false);
+    assert_eq!(diff["changes"].as_array().unwrap().len(), 0);
+    let strict = Command::new(bin)
+        .args(["sds", &fixture(), "--strict"])
+        .output()
+        .unwrap();
+    assert!(!strict.status.success());
+    let review: serde_json::Value = serde_json::from_slice(&strict.stdout).unwrap();
+    assert_eq!(review["status"], "needs_review");
+}

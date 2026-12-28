@@ -2,9 +2,12 @@
 //! automatic hazard generation, or network access are part of this crate.
 #![forbid(unsafe_code)]
 
+mod canonical;
+mod endpoints;
 mod model;
 mod normalize;
 mod validate;
+pub use canonical::{Canonical, Category, Comparison, canonical, compare, endpoint_key};
 pub use chematic_regulatory::{Date, Error, Identifier, Source};
 use chematic_resolver::{is_valid_cas, normalize_name};
 pub use model::*;
@@ -131,19 +134,19 @@ impl Catalog {
 }
 
 fn conflicts(evidence: &[Evidence]) -> Vec<String> {
-    let mut seen = HashMap::new();
+    let mut seen: HashMap<String, Vec<&str>> = HashMap::new();
     let mut result = Vec::new();
-    for m in evidence {
-        for c in &m.record.classifications {
-            let value = c.raw.split_whitespace().collect::<String>();
-            if seen
-                .insert(&c.endpoint, value.clone())
-                .is_some_and(|old| old != value)
-                && !result.contains(&c.endpoint)
-            {
-                result.push(c.endpoint.clone());
-            }
+    for c in evidence.iter().flat_map(|m| &m.record.classifications) {
+        let key = endpoint_key(&c.endpoint).map_or_else(|| c.endpoint.clone(), str::to_string);
+        let values = seen.entry(key).or_default();
+        if values
+            .iter()
+            .any(|old| compare(old, &c.raw) != Comparison::Equivalent)
+            && !result.contains(&c.endpoint)
+        {
+            result.push(c.endpoint.clone());
         }
+        values.push(&c.raw);
     }
     result.sort();
     result

@@ -53,8 +53,27 @@ reference identifiers may be used for internal reports: no source is fetched.
 Free text is preserved rather than interpreted as toxicological or legal fact.
 There is no PDF parser/writer, document management, signature verification or
 national subsection-completeness assessment. Units/condition strings are
-retained without converting quantities. JSON formatting/number notation may
+retained in the document; conversion happens only inside comparisons. JSON formatting/number notation may
 be canonicalized, while field values and source wording remain intact.
+
+## Review status
+
+`consistent` only says that no check failed. `Document::review()` adds a status
+for each area (document structure, substance identity, composition, properties,
+GHS classification, regulatory, provenance) with `passed`, `needs_review`,
+`failed` or `not_evaluated`, and an overall status that is `passed` only when
+every area passed. The JSON report of the CLI, Python and WASM carries `status`
+and `checks` beside `consistent` and `issues`.
+
+## Comparing revisions
+
+`compare(&old, &new)` reports changes by area with an impact of `review`,
+`administrative` or `equivalent`. Components are paired by CAS number, then id,
+then name, only where the pairing is unique. GHS categories are read across
+Japanese, English, Chinese and Korean notation. Property values are converted
+between units (`1.20 g/cm³` equals `1200 kg/m3`). Wording or units that cannot
+be judged are reported for review. Section text is not compared between
+documents in different languages, and no translation is performed.
 
 ## Bindings
 
@@ -63,12 +82,16 @@ from chematic import sds
 with open("local-sds.json") as f:
     document = sds.loads(f.read())
 report = sds.validate(document)
+diff = sds.compare(sds.load("old.json"), sds.load("new.json"))
+print(diff.composition_changes, diff.requires_review)
 text = sds.dumps(document)
 ```
 
 ```sh
 chematic sds local-sds.json
 chematic sds local-sds.json --roundtrip
+chematic sds local-sds.json --strict
+chematic sds old.json --compare new.json
 ```
 
 CLI validation emits all structured issues and exits unsuccessfully on errors;
@@ -76,7 +99,7 @@ warnings alone do not fail. Roundtrip mode preserves drafts with consistency
 errors. Invalid schema/JSON still fails. Input is bounded to 64 MiB.
 
 `chematic-wasm --features sds` exposes `sds_validate_json` and
-`sds_roundtrip_json`. The `chematic` facade has an optional `sds` feature,
+`sds_roundtrip_json`, plus `sds_compare_json`. The `chematic` facade has an optional `sds` feature,
 also included in `full`. All these operations are offline.
 
 ## Sources and tests

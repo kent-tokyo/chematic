@@ -1,11 +1,15 @@
 """Structured sixteen-section SDS JSON. Consistency checks are not legal approval."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
+import os
 from typing import Any
 from . import chematic as _ext
 
-__all__ = ["Issue", "ValidationReport", "validate", "loads", "dumps"]
+__all__ = [
+    "Change", "Diff", "Issue", "ValidationReport",
+    "compare", "dumps", "load", "loads", "validate",
+]
 
 @dataclass(frozen=True)
 class Issue:
@@ -18,6 +22,52 @@ class Issue:
 class ValidationReport:
     consistent: bool
     issues: list[Issue]
+    #: "passed", "needs_review" or "failed" over every area.
+    status: str = ""
+    #: Area name to "passed", "needs_review", "failed" or "not_evaluated".
+    checks: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Change:
+    area: str
+    code: str
+    path: str
+    old: str | None
+    new: str | None
+    #: "review", "administrative" or "equivalent".
+    impact: str
+
+
+@dataclass(frozen=True)
+class Diff:
+    old_revision: str
+    new_revision: str
+    requires_review: bool
+    changes: list[Change]
+
+    def _area(self, *areas: str) -> list[Change]:
+        return [c for c in self.changes if c.area in areas]
+
+    @property
+    def composition_changes(self) -> list[Change]:
+        return self._area("composition")
+
+    @property
+    def hazard_changes(self) -> list[Change]:
+        return self._area("ghs")
+
+    @property
+    def property_changes(self) -> list[Change]:
+        return self._area("property")
+
+    @property
+    def regulatory_changes(self) -> list[Change]:
+        return self._area("regulatory")
+
+    @property
+    def administrative_changes(self) -> list[Change]:
+        return [c for c in self.changes if c.impact == "administrative"]
 
 
 def _text(document: str | dict[str, Any]) -> str:
@@ -26,7 +76,25 @@ def _text(document: str | dict[str, Any]) -> str:
 
 def validate(document: str | dict[str, Any]) -> ValidationReport:
     result = json.loads(_ext._sds_validate_json(_text(document)))
-    return ValidationReport(result["consistent"], [Issue(**i) for i in result["issues"]])
+    return ValidationReport(
+        result["consistent"],
+        [Issue(**i) for i in result["issues"]],
+        result["status"],
+        result["checks"],
+    )
+
+
+def compare(old: str | dict[str, Any], new: str | dict[str, Any]) -> Diff:
+    """Differences between an earlier and a later revision."""
+    result = json.loads(_ext._sds_compare_json(_text(old), _text(new)))
+    result["changes"] = [Change(**c) for c in result["changes"]]
+    return Diff(**result)
+
+
+def load(path: str | os.PathLike[str]) -> dict[str, Any]:
+    """Read and schema-check a UTF-8 JSON document."""
+    with open(path, encoding="utf-8") as handle:
+        return loads(handle.read())
 
 
 def loads(text: str) -> dict[str, Any]:

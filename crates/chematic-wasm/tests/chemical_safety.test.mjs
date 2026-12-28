@@ -35,6 +35,8 @@ test('structured SDS roundtrip and consistency checks do not author missing safe
   const text = readFileSync(new URL('../../chematic-sds/tests/fixtures/synthetic-sds.json', import.meta.url), 'utf8');
   assert.deepEqual(JSON.parse(w.sds_roundtrip_json(text)), JSON.parse(text));
   assert.equal(JSON.parse(w.sds_validate_json(text)).consistent, true);
+  assert.equal(JSON.parse(w.sds_validate_json(text)).status, 'needs_review');
+  assert.deepEqual(JSON.parse(w.sds_compare_json(text, text)).changes, []);
   assert.throws(() => w.sds_roundtrip_json(text.replace('"min": 100', '"min": 0.099999999999999999999')));
   const draft = JSON.parse(text);
   draft.sections[0].text = '';

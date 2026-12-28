@@ -8,6 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `chematic-sds`: a review status by area (`passed`, `needs_review`, `failed`,
+  `not_evaluated`), comparison of two revisions (composition, GHS, properties
+  with unit conversion, regulatory claims, supplier and section text) and
+  quantity comparison, in Rust, Python (`sds.compare`, `sds.load`), CLI
+  (`chematic sds old.json --compare new.json`, `--strict`) and WASM.
+- `chematic-ghs`: language-independent endpoint keys and category comparison
+  for Japanese, English, Chinese and Korean notation.
+
+### Changed
+
+- GHS conflicts are judged by meaning instead of exact text. Qualifier-only
+  differences and wording that cannot be compared have their own codes
+  (`ghs_qualifier_difference`, `ghs_comparison_undetermined`). A withheld CAS
+  number is a review warning (`withheld_identity`).
+
 ### Fixed
 
 - `chematic-sds`: a composition declared complete with no components now fails
