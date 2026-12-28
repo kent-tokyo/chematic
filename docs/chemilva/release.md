@@ -31,8 +31,10 @@ Chemilva's versions are independent: `scripts/release/bump_version.py` does not
 touch them. When a Chemilva crate changes after publication, bump its version
 and the requirement in every crate that depends on it, chematic ones included.
 
-The Python wheel is built with `maturin build -m crates/chemilva-py/Cargo.toml`.
-No workflow uploads it.
+Pushing a `chemilva-vX.Y.Z` tag runs `publish-chemilva-pypi.yml`, which builds
+the wheels (with `chemilva.mhlw`) and the sdist and uploads them by PyPI trusted
+publishing: project `chemilva`, repository `kent-tokyo/chematic`, workflow
+`publish-chemilva-pypi.yml`, environment `pypi`.
 
 Once the Rust API compatibility check uses a baseline that contains the three
 facade crates, `cargo-semver-checks` will report their items as removed: it does

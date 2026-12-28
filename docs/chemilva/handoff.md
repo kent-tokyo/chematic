@@ -7,7 +7,6 @@ It includes chematic `main` up to `5fd25546f`.
 
 1. The provider and model defaults of `chemilva mhlw` are those of sdsforge at
    `8c4d441` and were not checked against current provider documentation.
-2. Whether a published Python wheel should include `chemilva.mhlw`.
 
 ## Rollback
 

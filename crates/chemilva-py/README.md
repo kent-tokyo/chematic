@@ -2,12 +2,12 @@
 
 `import chemilva` gives `sds`, `ghs`, `regulatory` and `evaluate_mixture`. See [the Chemilva documentation](https://github.com/kent-tokyo/chematic/blob/main/docs/chemilva/README.md).
 
-## `chemilva.mhlw` (optional build)
+## `chemilva.mhlw`
 
 Converts SDS documents to the MHLW standard JSON and validates it. It is the
 former `sdsforge` Python package; `import sdsforge` becomes
-`from chemilva import mhlw`. The default wheel does not include it because it
-adds HTTP, PDF and office-file dependencies:
+`from chemilva import mhlw`. The wheels on PyPI include it. A source build
+needs the feature:
 
 ```sh
 maturin build --release -m crates/chemilva-py/Cargo.toml --features mhlw
