@@ -1,8 +1,10 @@
 -- Compares what Rust computed with the models. Used by the generated `Cases`.
 from Prim.Native.Nat use suc, zero, ℕ
 from chematic.BitVec use get, lanes, popcount, set_bit, vand, vor
+from chematic.OpenRings use State, abs, empty, insert, len, min_label, remove
 from chematic.Similarity use Frac, dice, inter, tanimoto
 from native.Bool use eqb
+from std.Option use Option, none, some
 from std.Bool use Bool, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 
@@ -33,3 +35,37 @@ agree a b i j aset aand aor got pop both tn td dn dd =
     && eqb (lanes a b 0 0 0 0) both
     && same_frac (tanimoto a b) tn td
     && same_frac (dice a b) dn dd
+
+abbrev pub same_opt : Option ℕ → Option ℕ → Bool
+same_opt none none = true
+same_opt (some x) (some y) = eqb x y
+same_opt _ _ = false
+
+-- one call of `insert` or `remove` and what Rust answered afterwards
+pub record Step : Type 0 where
+  pub removes : Bool
+  pub label : ℕ
+  pub value : ℕ
+  pub got : Option ℕ
+  pub size : ℕ
+  pub lowest : Option ℕ
+
+abbrev pub next : State → Bool → ℕ → ℕ → State
+next s true k v = remove s k
+next s false k v = insert s k v
+
+-- `remove` returns what the label held; `insert` returns nothing
+abbrev pub returned : State → Bool → ℕ → Option ℕ
+returned s true k = abs s k
+returned s false k = none
+
+abbrev pub replay : State → List Step → Bool
+replay s [] = true
+replay s (t ∷ ts) =
+    same_opt t.got (returned s t.removes t.label)
+    && eqb (len (next s t.removes t.label t.value)) t.size
+    && same_opt t.lowest (min_label (next s t.removes t.label t.value))
+    && replay (next s t.removes t.label t.value) ts
+
+abbrev pub agree_rings : List Step → Bool
+agree_rings ts = replay empty ts

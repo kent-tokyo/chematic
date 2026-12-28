@@ -312,6 +312,7 @@ name = "rattle-diff-harness"
 version = "0.0.0"
 dependencies = [
  "chematic-fp",
+ "chematic-smiles",
 ]
 
 [[package]]

@@ -13,7 +13,7 @@ depend on it.
 | [geom](geom/README.md) | 3D geometry: RMSD pose invariance, DG bound smoothing, MMFF94 pair-term gradients, R/S and E/Z under rigid motions and mirror images |
 
 A separate experiment writes proofs in AnTT, the proof checker of Rattle, for
-fingerprint bit vectors and similarity; see [rattle/README.md](rattle/README.md).
+fingerprint bit vectors, similarity and SMILES ring labels; see [rattle/README.md](rattle/README.md).
 
 Models of multi-step procedures (publishing a release, the HTTP server's
 connection slots) are written in TLA+ and model-checked; see

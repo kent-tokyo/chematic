@@ -6,6 +6,10 @@
 use chematic_fp::{BitVec2048, BitVecN};
 use std::fmt::Write as _;
 
+/// The parser's table of open ring labels, compiled from its source file.
+#[path = "../../../../crates/chematic-smiles/src/parser/open_rings.rs"]
+mod open_rings;
+
 struct Rng(u64);
 
 impl Rng {
@@ -96,17 +100,80 @@ fn list(words: &[u64]) -> String {
     s
 }
 
+/// Labels crowd the boundary at 100 and repeat often, so they are reused.
+fn label(rng: &mut Rng) -> u32 {
+    match rng.below(8) {
+        0..=2 => 96 + rng.below(8) as u32,
+        3..=4 => rng.below(4) as u32,
+        5 => rng.below(100) as u32,
+        6 => 100_000 + rng.below(3) as u32,
+        _ => u32::MAX - rng.below(2) as u32,
+    }
+}
+
+fn option(x: Option<u32>) -> String {
+    x.map_or_else(|| "none".into(), |v| format!("(some {v})"))
+}
+
+/// One run of random `insert` / `remove` calls and what each answered.
+fn ring_case(rng: &mut Rng, case: usize) -> String {
+    let mut rings = open_rings::OpenRings::<u32>::new();
+    let mut steps = String::new();
+    for _ in 0..1 + rng.below(40) {
+        let removes = rng.below(2) == 0;
+        let k = label(rng);
+        let v = rng.below(1000) as u32;
+        let got = if removes {
+            rings.remove(k)
+        } else {
+            rings.insert(k, v);
+            None
+        };
+        let _ = writeln!(
+            steps,
+            "      (record {{ removes = {removes}; label = {k}; value = {v}; got = {}; size = {}; lowest = {} }}) ∷",
+            option(got),
+            rings.len(),
+            option(rings.min_label()),
+        );
+    }
+    format!("ring{case} : Bool\nring{case} =\n    agree_rings (\n{steps}      [])\n\n")
+}
+
+/// SM06, SM07 and SM08 at the parser: labels on both sides of 100, reuse of a
+/// closed label, and rejection of an unclosed one.
+fn check_parser() {
+    let ok = |s: &str| assert!(chematic_smiles::parse(s).is_ok(), "rejected {s}");
+    let bad = |s: &str| assert!(chematic_smiles::parse(s).is_err(), "accepted {s}");
+    for s in ["C1CC1C1CC1", "C%99CC%99", "C%(100)CC%(100)"] {
+        ok(s);
+    }
+    // `%(n)` is only for 100 and up, so `%(99)` is refused.
+    for s in [
+        "C%(99)CC%99",
+        "C1CC",
+        "C%99CC",
+        "C%(100)CC",
+        "C%99CC%(100)",
+        "C%(100)CC%99",
+    ] {
+        bad(s);
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let seed: u64 = args.next().map_or(1, |s| s.parse().expect("seed"));
     let cases: usize = args.next().map_or(100, |s| s.parse().expect("cases"));
     check_float_facts();
+    check_parser();
 
     let mut rng = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     let mut out = String::from(
         "from Prim.Native.Nat use ℕ\n\
-         from chematic.Check use agree\n\
+         from chematic.Check use Step, agree, agree_rings\n\
          from std.Bool use Bool, cond, false, true\n\
+         from std.Option use none, some\n\
          from std.List use List, [], ◌++◌, ◌∷◌\n\n",
     );
     let mut names = Vec::new();
@@ -182,11 +249,20 @@ fn main() {
         names.push(case);
     }
 
+    let mut ring_names = Vec::new();
+    for case in 0..cases {
+        out.push_str(&ring_case(&mut rng, case));
+        ring_names.push(case);
+    }
+
     // The ids of the cases the models reject; the expected answer is [].
     let _ = writeln!(out, "pub result : List ℕ");
     out.push_str("result =\n");
     for case in names {
         let _ = writeln!(out, "    cond case{case} [] ({case} ∷ []) ++");
+    }
+    for case in ring_names {
+        let _ = writeln!(out, "    cond ring{case} [] ({} ∷ []) ++", 10_000 + case);
     }
     out.push_str("    []\n");
     print!("{out}");

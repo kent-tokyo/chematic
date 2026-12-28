@@ -1,0 +1,579 @@
+-- Model of `OpenRings` (crates/chematic-smiles/src/parser/open_rings.rs): a
+-- 100-slot table plus a map for larger labels. `HashMap` is assumed to be a
+-- finite map, modelled as a list with distinct keys.
+from Prim.Native.Nat use min, suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.List use get_or, get_or-set-ne, get_or-set_same, length, length-set, set
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub record State : Type 0 where
+  pub direct : List (Option ℕ)
+  pub direct_len : ℕ
+  pub large : List (ℕ × ℕ)
+
+pub dec-eq : (a b : ℕ) → (a ≡ b) ⊎ (a ≢ b)
+dec-eq a b =
+    let cmp : (a < b) ⊎ ((a ≡ b) ⊎ (b < a)) = omega in
+    elim cmp [
+      | inl less ↦ inr (λ e. absurd (omega (less, e)))
+      | inr rest ↦ elim rest [
+          | inl equal ↦ inl equal
+          | inr more ↦ inr (λ e. absurd (omega (more, e)))
+        ]
+    ]
+
+abbrev pub lookup : List (ℕ × ℕ) → ℕ → Option ℕ
+lookup [] k = none
+lookup ((a, v) ∷ r) k = cond (eqb a k) (some v) (lookup r k)
+
+abbrev pub without : List (ℕ × ℕ) → ℕ → List (ℕ × ℕ)
+without [] k = []
+without ((a, v) ∷ r) k = cond (eqb a k) (without r k) ((a, v) ∷ without r k)
+
+abbrev pub one : Option ℕ → ℕ
+one none = 0
+one (some v) = 1
+
+abbrev pub count : List (Option ℕ) → ℕ
+count [] = 0
+count (x ∷ r) = one x + count r
+
+abbrev pub abs : State → ℕ → Option ℕ
+abs s k = cond (ltb k 100) (get_or s.direct k none) (lookup s.large k)
+
+abbrev pub len : State → ℕ
+len s = s.direct_len + length s.large
+
+abbrev pub insert : State → ℕ → ℕ → State
+insert s k v = cond (ltb k 100)
+  (record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) })
+  (record s { large = (k, v) ∷ without s.large k })
+
+abbrev pub remove : State → ℕ → State
+remove s k = cond (ltb k 100)
+  (record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) })
+  (record s { large = without s.large k })
+
+pub cond-same : (b : Bool) (x : Option ℕ) → cond b x x ≡ x
+cond-same false x = refl
+cond-same true x = refl
+
+pub yes : (a b : ℕ) → a ≡ b → eqb a b ≡ true
+yes a b e = (eqb-eq-true_iff a b).1 e
+
+pub no : (a b : ℕ) → a ≢ b → eqb a b ≡ false
+no a b e = (eqb-eq-false_iff a b).1 e
+
+pub lookup-without : (l : List (ℕ × ℕ)) (k j : ℕ) → lookup (without l k) j ≡ cond (eqb j k) none (lookup l j)
+lookup-without [] k j = sym (cond-same (eqb j k) none)
+lookup-without ((a, v) ∷ r) k j =
+    let ih : lookup (without r k) j ≡ cond (eqb j k) none (lookup r j) = lookup-without r k j in
+    let ak : (a ≡ k) ⊎ (a ≢ k) = dec-eq a k in
+    let aj : (a ≡ j) ⊎ (a ≢ j) = dec-eq a j in
+    let jk : (j ≡ k) ⊎ (j ≢ k) = dec-eq j k in
+    elim ak [
+      | inl e ↦
+          let drop : without ((a, v) ∷ r) k ≡ without r k =
+            ap (λ t. cond t (without r k) ((a, v) ∷ without r k)) (yes a k e) in
+          elim jk [
+            | inl f ↦
+                ap (λ l. lookup l j) drop ∙ ih
+                ∙ ap (λ t. cond t none (lookup r j)) (yes j k f)
+                ∙ sym (ap (λ t. cond t none (lookup ((a, v) ∷ r) j)) (yes j k f))
+            | inr g ↦
+                let other : a ≢ j = λ h. g (sym h ∙ e) in
+                ap (λ l. lookup l j) drop ∙ ih
+                ∙ ap (λ t. cond t none (lookup r j)) (no j k g)
+                ∙ sym (ap (λ t. cond t none (lookup ((a, v) ∷ r) j)) (no j k g)
+                       ∙ ap (λ t. cond t (some v) (lookup r j)) (no a j other))
+          ]
+      | inr e ↦
+          let keep : without ((a, v) ∷ r) k ≡ ((a, v) ∷ without r k) =
+            ap (λ t. cond t (without r k) ((a, v) ∷ without r k)) (no a k e) in
+          elim aj [
+            | inl f ↦
+                let apart : j ≢ k = λ h. e (f ∙ h) in
+                ap (λ l. lookup l j) keep
+                ∙ ap (λ t. cond t (some v) (lookup (without r k) j)) (yes a j f)
+                ∙ sym (ap (λ t. cond t none (lookup ((a, v) ∷ r) j)) (no j k apart)
+                       ∙ ap (λ t. cond t (some v) (lookup r j)) (yes a j f))
+            | inr g ↦
+                let inner : lookup ((a, v) ∷ without r k) j ≡ lookup (without r k) j =
+                  ap (λ t. cond t (some v) (lookup (without r k) j)) (no a j g) in
+                let outer : lookup ((a, v) ∷ r) j ≡ lookup r j =
+                  ap (λ t. cond t (some v) (lookup r j)) (no a j g) in
+                ap (λ l. lookup l j) keep ∙ inner ∙ ih
+                ∙ sym (ap (cond (eqb j k) none) outer)
+          ]
+    ]
+
+pub data Done : Type 0 where
+  done : Done
+
+abbrev pub Distinct : List (ℕ × ℕ) → Type 0
+Distinct [] = Done
+Distinct ((a, v) ∷ r) = (100 ≤ a) × (lookup r a ≡ none) × Distinct r
+
+abbrev pub WF : State → Type 0
+WF s = (length s.direct ≡ 100) × (s.direct_len ≡ count s.direct) × Distinct s.large
+
+below : (k : ℕ) → k < 100 → ltb k 100 ≡ true
+below k h = (ltb-eq-true_iff k 100).1 h
+
+above : (k : ℕ) → 100 ≤ k → ltb k 100 ≡ false
+above k h = (ltb-eq-false_iff k 100).1 h
+
+abs-direct : (s : State) (k : ℕ) → k < 100 → abs s k ≡ get_or s.direct k none
+abs-direct s k h = ap (λ t. cond t (get_or s.direct k none) (lookup s.large k)) (below k h)
+
+abs-large : (s : State) (k : ℕ) → 100 ≤ k → abs s k ≡ lookup s.large k
+abs-large s k h = ap (λ t. cond t (get_or s.direct k none) (lookup s.large k)) (above k h)
+
+insert-direct : (s : State) (k v : ℕ) → k < 100 → insert s k v ≡
+  record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) }
+insert-direct s k v h = ap (λ t. cond t
+  (record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) })
+  (record s { large = (k, v) ∷ without s.large k })) (below k h)
+
+insert-large : (s : State) (k v : ℕ) → 100 ≤ k → insert s k v ≡ record s { large = (k, v) ∷ without s.large k }
+insert-large s k v h = ap (λ t. cond t
+  (record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) })
+  (record s { large = (k, v) ∷ without s.large k })) (above k h)
+
+remove-direct : (s : State) (k : ℕ) → k < 100 → remove s k ≡
+  record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) }
+remove-direct s k h = ap (λ t. cond t
+  (record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) })
+  (record s { large = without s.large k })) (below k h)
+
+remove-large : (s : State) (k : ℕ) → 100 ≤ k → remove s k ≡ record s { large = without s.large k }
+remove-large s k h = ap (λ t. cond t
+  (record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) })
+  (record s { large = without s.large k })) (above k h)
+
+-- SM01, SM03, SM06, SM07: after `insert`, label `k` reads `v` and every other label reads as before.
+pub get-insert : (s : State) → WF s → (k v j : ℕ) → abs (insert s k v) j ≡ cond (eqb j k) (some v) (abs s j)
+get-insert s wf k v j =
+    let jk : (j ≡ k) ⊎ (j ≢ k) = dec-eq j k in
+    let side : (k < 100) ⊎ (100 ≤ k) = omega in
+    elim side [
+      | inl small ↦
+          let step : abs (insert s k v) j ≡ abs (record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) }) j =
+            ap (λ t. abs t j) (insert-direct s k v small) in
+          elim jk [
+            | inl f ↦
+                let jsmall : j < 100 = omega (f, small) in
+                let inside : k < length s.direct = omega (wf.0, small) in
+                step ∙ abs-direct (record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) }) j jsmall
+                ∙ ap (λ i. get_or (set s.direct k (some v)) i none) f
+                ∙ get_or-set_same s.direct k (some v) none inside
+                ∙ sym (ap (λ t. cond t (some v) (abs s j)) (yes j k f))
+            | inr g ↦
+                let kj : k ≢ j = λ h. g (sym h) in
+                let eq : abs (record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) }) j ≡ abs s j =
+                  ap (λ w. cond (ltb j 100) w (lookup s.large j)) (get_or-set-ne s.direct k j (some v) none kj) in
+                step ∙ eq ∙ sym (ap (λ t. cond t (some v) (abs s j)) (no j k g))
+          ]
+      | inr big ↦
+          let step : abs (insert s k v) j ≡ abs (record s { large = (k, v) ∷ without s.large k }) j =
+            ap (λ t. abs t j) (insert-large s k v big) in
+          elim jk [
+            | inl f ↦
+                let jbig : 100 ≤ j = omega (f, big) in
+                let kj : k ≡ j = sym f in
+                step ∙ abs-large (record s { large = (k, v) ∷ without s.large k }) j jbig
+                ∙ ap (λ t. cond t (some v) (lookup (without s.large k) j)) (yes k j kj)
+                ∙ sym (ap (λ t. cond t (some v) (abs s j)) (yes j k f))
+            | inr g ↦
+                let kj : k ≢ j = λ h. g (sym h) in
+                let rest : lookup ((k, v) ∷ without s.large k) j ≡ lookup s.large j =
+                  ap (λ t. cond t (some v) (lookup (without s.large k) j)) (no k j kj)
+                  ∙ lookup-without s.large k j
+                  ∙ ap (λ t. cond t none (lookup s.large j)) (no j k g) in
+                let eq : abs (record s { large = (k, v) ∷ without s.large k }) j ≡ abs s j =
+                  ap (λ w. cond (ltb j 100) (get_or s.direct j none) w) rest in
+                step ∙ eq ∙ sym (ap (λ t. cond t (some v) (abs s j)) (no j k g))
+          ]
+    ]
+
+-- SM02, SM03: after `remove`, label `k` is closed and every other label reads as before.
+pub get-remove : (s : State) → WF s → (k j : ℕ) → abs (remove s k) j ≡ cond (eqb j k) none (abs s j)
+get-remove s wf k j =
+    let jk : (j ≡ k) ⊎ (j ≢ k) = dec-eq j k in
+    let side : (k < 100) ⊎ (100 ≤ k) = omega in
+    elim side [
+      | inl small ↦
+          let step : abs (remove s k) j ≡ abs (record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) }) j =
+            ap (λ t. abs t j) (remove-direct s k small) in
+          elim jk [
+            | inl f ↦
+                let jsmall : j < 100 = omega (f, small) in
+                let inside : k < length s.direct = omega (wf.0, small) in
+                step ∙ abs-direct (record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) }) j jsmall
+                ∙ ap (λ i. get_or (set s.direct k none) i none) f
+                ∙ get_or-set_same s.direct k none none inside
+                ∙ sym (ap (λ t. cond t none (abs s j)) (yes j k f))
+            | inr g ↦
+                let kj : k ≢ j = λ h. g (sym h) in
+                let eq : abs (record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) }) j ≡ abs s j =
+                  ap (λ w. cond (ltb j 100) w (lookup s.large j)) (get_or-set-ne s.direct k j none none kj) in
+                step ∙ eq ∙ sym (ap (λ t. cond t none (abs s j)) (no j k g))
+          ]
+      | inr big ↦
+          let step : abs (remove s k) j ≡ abs (record s { large = without s.large k }) j =
+            ap (λ t. abs t j) (remove-large s k big) in
+          elim jk [
+            | inl f ↦
+                let jbig : 100 ≤ j = omega (f, big) in
+                step ∙ abs-large (record s { large = without s.large k }) j jbig
+                ∙ lookup-without s.large k j
+                ∙ ap (λ t. cond t none (lookup s.large j)) (yes j k f)
+                ∙ sym (ap (λ t. cond t none (abs s j)) (yes j k f))
+            | inr g ↦
+                let rest : lookup (without s.large k) j ≡ lookup s.large j =
+                  lookup-without s.large k j
+                  ∙ ap (λ t. cond t none (lookup s.large j)) (no j k g) in
+                let eq : abs (record s { large = without s.large k }) j ≡ abs s j =
+                  ap (λ w. cond (ltb j 100) (get_or s.direct j none) w) rest in
+                step ∙ eq ∙ sym (ap (λ t. cond t none (abs s j)) (no j k g))
+          ]
+    ]
+
+pub one-le : (x : Option ℕ) → one x ≤ 1
+one-le none = omega
+one-le (some v) = omega
+
+pub count-set : (l : List (Option ℕ)) (i : ℕ) (x : Option ℕ) → i < length l
+    → count (set l i x) + one (get_or l i none) ≡ count l + one x
+count-set [] i x h = absurd (omega h)
+count-set (y ∷ r) zero x h = omega
+count-set (y ∷ r) (suc i) x h =
+    let ih : count (set r i x) + one (get_or r i none) ≡ count r + one x = count-set r i x (omega h) in
+    omega ih
+
+pub distinct-without : (l : List (ℕ × ℕ)) (k : ℕ) → Distinct l → Distinct (without l k)
+distinct-without [] k d = done
+distinct-without ((a, v) ∷ r) k d =
+    let ak : (a ≡ k) ⊎ (a ≢ k) = dec-eq a k in
+    let rec : Distinct (without r k) = distinct-without r k d.2 in
+    elim ak [
+      | inl e ↦
+          let drop : without ((a, v) ∷ r) k ≡ without r k =
+            ap (λ t. cond t (without r k) ((a, v) ∷ without r k)) (yes a k e) in
+          subst Distinct (sym drop) rec
+      | inr e ↦
+          let keep : without ((a, v) ∷ r) k ≡ ((a, v) ∷ without r k) =
+            ap (λ t. cond t (without r k) ((a, v) ∷ without r k)) (no a k e) in
+          let fresh : lookup (without r k) a ≡ none =
+            lookup-without r k a ∙ ap (λ t. cond t none (lookup r a)) (no a k e) ∙ d.1 in
+          subst Distinct (sym keep) (d.0, fresh, rec)
+    ]
+
+pub length-without : (l : List (ℕ × ℕ)) (k : ℕ) → Distinct l → length (without l k) + one (lookup l k) ≡ length l
+length-without [] k d = omega
+length-without ((a, v) ∷ r) k d =
+    let ak : (a ≡ k) ⊎ (a ≢ k) = dec-eq a k in
+    elim ak [
+      | inl e ↦
+          let drop : without ((a, v) ∷ r) k ≡ without r k =
+            ap (λ t. cond t (without r k) ((a, v) ∷ without r k)) (yes a k e) in
+          let hit : lookup ((a, v) ∷ r) k ≡ some v =
+            ap (λ t. cond t (some v) (lookup r k)) (yes a k e) in
+          let gone : lookup r k ≡ none = ap (λ x. lookup r x) (sym e) ∙ d.1 in
+          let same : length (without r k) + one (lookup r k) ≡ length r = length-without r k d.2 in
+          let same0 : length (without r k) + 0 ≡ length r = ap (λ o. length (without r k) + one o) (sym gone) ∙ same in
+          let out : length (without ((a, v) ∷ r) k) + 1 ≡ suc (length r) =
+            ap (λ l. length l + 1) drop ∙ omega same0 in
+          ap (λ o. length (without ((a, v) ∷ r) k) + one o) hit ∙ out
+      | inr e ↦
+          let keep : without ((a, v) ∷ r) k ≡ ((a, v) ∷ without r k) =
+            ap (λ t. cond t (without r k) ((a, v) ∷ without r k)) (no a k e) in
+          let miss : lookup ((a, v) ∷ r) k ≡ lookup r k =
+            ap (λ t. cond t (some v) (lookup r k)) (no a k e) in
+          let ih : length (without r k) + one (lookup r k) ≡ length r = length-without r k d.2 in
+          ap (λ o. length (without ((a, v) ∷ r) k) + one o) miss
+          ∙ ap (λ l. length l + one (lookup r k)) keep
+          ∙ omega ih
+    ]
+
+-- the empty state: 100 closed slots
+abbrev pub closed : ℕ → List (Option ℕ)
+closed zero = []
+closed (suc n) = none ∷ closed n
+
+abbrev pub empty : State
+empty = record { direct = closed 100; direct_len = 0; large = [] }
+
+pub length-closed : (n : ℕ) → length (closed n) ≡ n
+length-closed zero = refl
+length-closed (suc n) = omega (length-closed n)
+
+pub count-closed : (n : ℕ) → count (closed n) ≡ 0
+count-closed zero = refl
+count-closed (suc n) = omega (count-closed n)
+
+pub wf-empty : WF empty
+wf-empty = (length-closed 100, sym (count-closed 100), done)
+
+-- `insert` and `remove` keep the invariant
+pub wf-insert : (s : State) → WF s → (k v : ℕ) → WF (insert s k v)
+wf-insert s wf k v =
+    let side : (k < 100) ⊎ (100 ≤ k) = omega in
+    elim side [
+      | inl small ↦
+          let inside : k < length s.direct = omega (wf.0, small) in
+          let size : length (set s.direct k (some v)) ≡ 100 = length-set s.direct k (some v) ∙ wf.0 in
+          let changed : count (set s.direct k (some v)) + one (get_or s.direct k none) ≡ count s.direct + 1 =
+            count-set s.direct k (some v) inside in
+          let old : one (get_or s.direct k none) ≤ 1 = one-le (get_or s.direct k none) in
+          let same : s.direct_len ≡ count s.direct = wf.1 in
+          let total : s.direct_len + (1 - one (get_or s.direct k none)) ≡ count (set s.direct k (some v)) =
+            omega (changed, old, same) in
+          let new : WF (record s { direct = set s.direct k (some v); direct_len = s.direct_len + (1 - one (get_or s.direct k none)) }) =
+            (size, total, wf.2) in
+          subst WF (sym (insert-direct s k v small)) new
+      | inr big ↦
+          let fresh : lookup (without s.large k) k ≡ none =
+            lookup-without s.large k k ∙ ap (λ t. cond t none (lookup s.large k)) (yes k k refl) in
+          let new : WF (record s { large = (k, v) ∷ without s.large k }) =
+            (wf.0, wf.1, (big, fresh, distinct-without s.large k wf.2)) in
+          subst WF (sym (insert-large s k v big)) new
+    ]
+
+pub wf-remove : (s : State) → WF s → (k : ℕ) → WF (remove s k)
+wf-remove s wf k =
+    let side : (k < 100) ⊎ (100 ≤ k) = omega in
+    elim side [
+      | inl small ↦
+          let inside : k < length s.direct = omega (wf.0, small) in
+          let size : length (set s.direct k none) ≡ 100 = length-set s.direct k none ∙ wf.0 in
+          let changed : count (set s.direct k none) + one (get_or s.direct k none) ≡ count s.direct + 0 =
+            count-set s.direct k none inside in
+          let same : s.direct_len ≡ count s.direct = wf.1 in
+          let total : s.direct_len - one (get_or s.direct k none) ≡ count (set s.direct k none) =
+            omega (changed, same) in
+          let new : WF (record s { direct = set s.direct k none; direct_len = s.direct_len - one (get_or s.direct k none) }) =
+            (size, total, wf.2) in
+          subst WF (sym (remove-direct s k small)) new
+      | inr big ↦
+          let new : WF (record s { large = without s.large k }) =
+            (wf.0, wf.1, distinct-without s.large k wf.2) in
+          subst WF (sym (remove-large s k big)) new
+    ]
+
+-- SM04: `len` goes up by one when a closed label is opened and down by one when an
+-- open one is removed, so it counts the open labels.
+pub len-insert : (s : State) → WF s → (k v : ℕ) → len (insert s k v) + one (abs s k) ≡ len s + 1
+len-insert s wf k v =
+    let side : (k < 100) ⊎ (100 ≤ k) = omega in
+    elim side [
+      | inl small ↦
+          let inside : k < length s.direct = omega (wf.0, small) in
+          let changed : count (set s.direct k (some v)) + one (get_or s.direct k none) ≡ count s.direct + 1 =
+            count-set s.direct k (some v) inside in
+          let old : one (get_or s.direct k none) ≤ 1 = one-le (get_or s.direct k none) in
+          let grow : (s.direct_len + (1 - one (get_or s.direct k none))) + length s.large + one (get_or s.direct k none)
+                   ≡ s.direct_len + length s.large + 1 = omega old in
+          let seen : one (abs s k) ≡ one (get_or s.direct k none) = ap one (abs-direct s k small) in
+          ap (λ t. len t + one (abs s k)) (insert-direct s k v small)
+          ∙ ap (λ o. (s.direct_len + (1 - one (get_or s.direct k none))) + length s.large + o) seen
+          ∙ grow
+      | inr big ↦
+          let seen : one (abs s k) ≡ one (lookup s.large k) = ap one (abs-large s k big) in
+          let kept : length (without s.large k) + one (lookup s.large k) ≡ length s.large = length-without s.large k wf.2 in
+          let grow : s.direct_len + suc (length (without s.large k)) + one (lookup s.large k)
+                   ≡ s.direct_len + length s.large + 1 = omega kept in
+          ap (λ t. len t + one (abs s k)) (insert-large s k v big)
+          ∙ ap (λ o. s.direct_len + suc (length (without s.large k)) + o) seen
+          ∙ grow
+    ]
+
+pub len-remove : (s : State) → WF s → (k : ℕ) → len (remove s k) + one (abs s k) ≡ len s
+len-remove s wf k =
+    let side : (k < 100) ⊎ (100 ≤ k) = omega in
+    elim side [
+      | inl small ↦
+          let inside : k < length s.direct = omega (wf.0, small) in
+          let changed : count (set s.direct k none) + one (get_or s.direct k none) ≡ count s.direct + 0 =
+            count-set s.direct k none inside in
+          let same : s.direct_len ≡ count s.direct = wf.1 in
+          let shrink : (s.direct_len - one (get_or s.direct k none)) + length s.large + one (get_or s.direct k none)
+                     ≡ s.direct_len + length s.large = omega (changed, same) in
+          let seen : one (abs s k) ≡ one (get_or s.direct k none) = ap one (abs-direct s k small) in
+          ap (λ t. len t + one (abs s k)) (remove-direct s k small)
+          ∙ ap (λ o. (s.direct_len - one (get_or s.direct k none)) + length s.large + o) seen
+          ∙ shrink
+      | inr big ↦
+          let seen : one (abs s k) ≡ one (lookup s.large k) = ap one (abs-large s k big) in
+          let kept : length (without s.large k) + one (lookup s.large k) ≡ length s.large = length-without s.large k wf.2 in
+          let shrink : s.direct_len + length (without s.large k) + one (lookup s.large k)
+                     ≡ s.direct_len + length s.large = omega kept in
+          ap (λ t. len t + one (abs s k)) (remove-large s k big)
+          ∙ ap (λ o. s.direct_len + length (without s.large k) + o) seen
+          ∙ shrink
+    ]
+
+-- SM05, SM08: `min_label` is the lowest open label, and `None` exactly when none is open.
+abbrev pub first : List (Option ℕ) → ℕ → Option ℕ
+first [] i = none
+first (none ∷ r) i = first r (suc i)
+first ((some v) ∷ r) i = some i
+
+abbrev pub least : ℕ → Option ℕ → ℕ
+least a none = a
+least a (some m) = min a m
+
+abbrev pub minkey : List (ℕ × ℕ) → Option ℕ
+minkey [] = none
+minkey ((a, v) ∷ r) = some (least a (minkey r))
+
+abbrev pub min_label : State → Option ℕ
+min_label s = cond (ltb 0 s.direct_len) (first s.direct 0) (minkey s.large)
+
+abbrev pub unwrap : Option ℕ → ℕ
+unwrap none = 0
+unwrap (some v) = v
+
+closed-not-open : (v : ℕ) → some v ≢ none
+closed-not-open v e = absurd (omega (ap one e))
+
+pub count-zero : (l : List (Option ℕ)) → count l ≡ 0 → (j : ℕ) → get_or l j none ≡ none
+count-zero [] e j = refl
+count-zero (none ∷ r) e zero = refl
+count-zero (none ∷ r) e (suc j) = count-zero r (omega e) j
+count-zero ((some v) ∷ r) e j = absurd (omega e)
+
+pub first-none : (l : List (Option ℕ)) (i : ℕ) → first l i ≡ none → count l ≡ 0
+first-none [] i e = refl
+first-none (none ∷ r) i e = omega (first-none r (suc i) e)
+first-none ((some v) ∷ r) i e = absurd (closed-not-open i e)
+
+pub first-some : (l : List (Option ℕ)) (i m : ℕ) → first l i ≡ some m →
+    (i ≤ m) × (m - i < length l) × (get_or l (m - i) none ≢ none) × ((j : ℕ) → j < m - i → get_or l j none ≡ none)
+first-some [] i m e = absurd (closed-not-open m (sym e))
+first-some (none ∷ r) i m e =
+    let ih : (suc i ≤ m) × (m - suc i < length r) × (get_or r (m - suc i) none ≢ none) × ((j : ℕ) → j < m - suc i → get_or r j none ≡ none) =
+      first-some r (suc i) m e in
+    let shift : m - i ≡ suc (m - suc i) = omega (ih.0) in
+    let here : get_or (none ∷ r) (m - i) none ≡ get_or r (m - suc i) none =
+      ap (λ n. get_or (none ∷ r) n none) shift in
+    let below_none : (j : ℕ) → j < m - i → get_or (none ∷ r) j none ≡ none = λ j lt. first-some-step r j (m - suc i) ih.3 (omega (lt, shift)) in
+    (omega (ih.0), omega (ih.1, shift), λ h. ih.2 (sym here ∙ h), below_none)
+  where
+    first-some-step : (r : List (Option ℕ)) (j n : ℕ) → ((k : ℕ) → k < n → get_or r k none ≡ none) → j < suc n → get_or (none ∷ r) j none ≡ none
+    first-some-step r zero n f lt = refl
+    first-some-step r (suc j) n f lt = f j (omega lt)
+first-some ((some v) ∷ r) i m e =
+    let same : i ≡ m = ap unwrap e in
+    let zero_at : m - i ≡ 0 = omega same in
+    let here : get_or ((some v) ∷ r) (m - i) none ≡ some v = ap (λ n. get_or ((some v) ∷ r) n none) zero_at in
+    (omega same, omega (zero_at), λ h. closed-not-open v (sym here ∙ h), λ j lt. absurd (omega (lt, zero_at)))
+
+pub minkey-none : (l : List (ℕ × ℕ)) → minkey l ≡ none → l ≡ []
+minkey-none [] e = refl
+minkey-none ((a, v) ∷ r) e = absurd (closed-not-open (least a (minkey r)) e)
+
+hit-head : (a v : ℕ) (r : List (ℕ × ℕ)) (k : ℕ) → a ≡ k → lookup ((a, v) ∷ r) k ≡ some v
+hit-head a v r k e = ap (λ t. cond t (some v) (lookup r k)) (yes a k e)
+
+skip-head : (a v : ℕ) (r : List (ℕ × ℕ)) (k : ℕ) → a ≢ k → lookup ((a, v) ∷ r) k ≡ lookup r k
+skip-head a v r k e = ap (λ t. cond t (some v) (lookup r k)) (no a k e)
+
+abbrev pub Lowest : List (ℕ × ℕ) → ℕ → Type 0
+Lowest l m = (lookup l m ≢ none) × ((k : ℕ) → k < m → lookup l k ≡ none)
+
+pub minkey-some : (l : List (ℕ × ℕ)) (m : ℕ) → minkey l ≡ some m → Lowest l m
+minkey-some [] m e = absurd (closed-not-open m (sym e))
+minkey-some ((a, v) ∷ r) m e = go (λ n q. minkey-some r n q) (minkey r) refl
+  where
+    go : ((n : ℕ) → minkey r ≡ some n → Lowest r n) → (o : Option ℕ) → minkey r ≡ o → Lowest ((a, v) ∷ r) m
+    go tail-spec none q =
+        let empty_rest : r ≡ [] = minkey-none r q in
+        let value : a ≡ m = ap unwrap (ap (λ t. some (least a t)) (sym q) ∙ e) in
+        let found : lookup ((a, v) ∷ r) m ≡ some v = hit-head a v r m value in
+        (λ h. closed-not-open v (sym found ∙ h),
+         λ k lt. skip-head a v r k (λ h. absurd (omega (lt, value, h))) ∙ ap (λ x. lookup x k) empty_rest)
+    go tail-spec (some n) q =
+        let value : min a n ≡ m = ap unwrap (ap (λ t. some (least a t)) (sym q) ∙ e) in
+        let tail : Lowest r n = tail-spec n q in
+        let side : (a ≤ n) ⊎ (n < a) = omega in
+        elim side [
+          | inl le ↦
+              let am : a ≡ m = omega (value, le) in
+              let found : lookup ((a, v) ∷ r) m ≡ some v = hit-head a v r m am in
+              (λ h. closed-not-open v (sym found ∙ h),
+               λ k lt. skip-head a v r k (λ h. absurd (omega (lt, am, h))) ∙ tail.1 k (omega (lt, value)))
+          | inr gt ↦
+              let nm : n ≡ m = omega (value, gt) in
+              let na : a ≢ m = λ h. absurd (omega (h, nm, gt)) in
+              let found : lookup ((a, v) ∷ r) m ≡ lookup r m = skip-head a v r m na in
+              (λ h. tail.0 (ap (lookup r) nm ∙ sym found ∙ h),
+               λ k lt. skip-head a v r k (λ h. absurd (omega (lt, nm, gt, h))) ∙ tail.1 k (omega (lt, nm)))
+        ]
+
+pub lookup-small : (l : List (ℕ × ℕ)) → Distinct l → (k : ℕ) → k < 100 → lookup l k ≡ none
+lookup-small [] d k h = refl
+lookup-small ((a, v) ∷ r) d k h =
+    skip-head a v r k (λ e. absurd (omega (d.0, e, h))) ∙ lookup-small r d.2 k h
+
+abbrev pub IsMin : State → ℕ → Type 0
+IsMin s m = (abs s m ≢ none) × ((k : ℕ) → k < m → abs s k ≡ none)
+
+min-direct : (s : State) → 0 < s.direct_len → min_label s ≡ first s.direct 0
+min-direct s h = ap (λ t. cond t (first s.direct 0) (minkey s.large)) ((ltb-eq-true_iff 0 s.direct_len).1 h)
+
+min-map : (s : State) → s.direct_len ≡ 0 → min_label s ≡ minkey s.large
+min-map s h = ap (λ t. cond t (first s.direct 0) (minkey s.large)) ((ltb-eq-false_iff 0 s.direct_len).1 (omega h))
+
+pub min-some : (s : State) → WF s → (m : ℕ) → min_label s ≡ some m → IsMin s m
+min-some s wf m e =
+    let side : (0 < s.direct_len) ⊎ (s.direct_len ≡ 0) = omega in
+    elim side [
+      | inl used ↦
+          let spec : (0 ≤ m) × (m - 0 < length s.direct) × (get_or s.direct (m - 0) none ≢ none)
+                     × ((j : ℕ) → j < m - 0 → get_or s.direct j none ≡ none) =
+            first-some s.direct 0 m (sym (min-direct s used) ∙ e) in
+          let at : m - 0 ≡ m = omega in
+          let small : m < 100 = omega (spec.1, wf.0) in
+          (λ h. spec.2 (ap (λ n. get_or s.direct n none) at ∙ sym (abs-direct s m small) ∙ h),
+           λ k lt. abs-direct s k (omega (lt, small)) ∙ spec.3 k (omega lt))
+      | inr unused ↦
+          let spec : Lowest s.large m = minkey-some s.large m (sym (min-map s unused) ∙ e) in
+          let closed_direct : (j : ℕ) → get_or s.direct j none ≡ none =
+            count-zero s.direct (omega (wf.1, unused)) in
+          let found : lookup s.large m ≢ none = spec.0 in
+          let big : (m < 100) ⊎ (100 ≤ m) = omega in
+          elim big [
+            | inl small ↦ absurd (found (lookup-small s.large wf.2 m small))
+            | inr large ↦
+                (λ h. found (sym (abs-large s m large) ∙ h),
+                 λ k lt.
+                   let where_k : (k < 100) ⊎ (100 ≤ k) = omega in
+                   elim where_k [
+                     | inl ks ↦ abs-direct s k ks ∙ closed_direct k
+                     | inr kl ↦ abs-large s k kl ∙ spec.1 k lt
+                   ])
+          ]
+    ]
+
+pub min-none : (s : State) → WF s → min_label s ≡ none → (k : ℕ) → abs s k ≡ none
+min-none s wf e k =
+    let side : (0 < s.direct_len) ⊎ (s.direct_len ≡ 0) = omega in
+    elim side [
+      | inl used ↦
+          let none_at : count s.direct ≡ 0 = first-none s.direct 0 (sym (min-direct s used) ∙ e) in
+          absurd (omega (none_at, used, wf.1))
+      | inr unused ↦
+          let empty_map : s.large ≡ [] = minkey-none s.large (sym (min-map s unused) ∙ e) in
+          let closed_direct : (j : ℕ) → get_or s.direct j none ≡ none =
+            count-zero s.direct (omega (wf.1, unused)) in
+          let where_k : (k < 100) ⊎ (100 ≤ k) = omega in
+          elim where_k [
+            | inl ks ↦ abs-direct s k ks ∙ closed_direct k
+            | inr kl ↦ abs-large s k kl ∙ ap (λ x. lookup x k) empty_map
+          ]
+    ]

@@ -6,8 +6,13 @@ from chematic.BitVec use
     set-get_same, set-set_bit, set_bit, vand, vor
 from chematic.Similarity use
     InUnit, dice, dice-in-unit, dice-self, dice-sym, tanimoto, tanimoto-in-unit, tanimoto-self, tanimoto-sym
+from chematic.OpenRings use
+    State, WF, abs, empty, get-insert, get-remove, insert, len, len-insert, len-remove, min-none, min-some, min_label,
+    one, remove, wf-empty, wf-insert, wf-remove
+from native.Bool use eqb
 from native.List use length
-from std.Bool use Bool, true, ◌&&◌, ◌||◌
+from std.Bool use Bool, cond, true, ◌&&◌, ◌||◌
+from std.Option use none, some
 from std.List use List
 from std.Logic use ◌≢◌
 from std.Path use ◌≡◌
@@ -50,3 +55,31 @@ fp09-dice = dice-self
 
 fp10 : (n : ℕ) (a b : List ℕ) → length a ≡ 4 * n → length b ≡ 4 * n → lanes a b 0 0 0 0 ≡ popcount (vand a b)
 fp10 = lanes-popcount
+
+sm01-07-insert : (s : State) → WF s → (k v j : ℕ) → abs (insert s k v) j ≡ cond (eqb j k) (some v) (abs s j)
+sm01-07-insert = get-insert
+
+sm02-remove : (s : State) → WF s → (k j : ℕ) → abs (remove s k) j ≡ cond (eqb j k) none (abs s j)
+sm02-remove = get-remove
+
+sm-invariant-empty : WF empty
+sm-invariant-empty = wf-empty
+
+sm-invariant-insert : (s : State) → WF s → (k v : ℕ) → WF (insert s k v)
+sm-invariant-insert = wf-insert
+
+sm-invariant-remove : (s : State) → WF s → (k : ℕ) → WF (remove s k)
+sm-invariant-remove = wf-remove
+
+sm04-insert : (s : State) → WF s → (k v : ℕ) → len (insert s k v) + one (abs s k) ≡ len s + 1
+sm04-insert = len-insert
+
+sm04-remove : (s : State) → WF s → (k : ℕ) → len (remove s k) + one (abs s k) ≡ len s
+sm04-remove = len-remove
+
+sm05 : (s : State) → WF s → (m : ℕ) → min_label s ≡ some m
+    → (abs s m ≢ none) × ((k : ℕ) → k < m → abs s k ≡ none)
+sm05 = min-some
+
+sm08 : (s : State) → WF s → min_label s ≡ none → (k : ℕ) → abs s k ≡ none
+sm08 = min-none

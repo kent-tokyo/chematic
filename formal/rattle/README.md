@@ -37,13 +37,37 @@ fraction, and that every `i / u` with `u <= 4096` lies in `[0, 1]` and equals
 
 `BitVec2048::fold` is not covered.
 
+`antt/src/OpenRings.antt` models
+`crates/chematic-smiles/src/parser/open_rings.rs`: the open ring labels of one
+parse, as a table of 100 slots with a count, plus a map for larger labels. The
+theorems start from a well-formed state (`WF`: 100 slots, the count equal to the
+occupied slots, map keys distinct and at least 100).
+
+| ID | Statement |
+| --- | --- |
+| SM01, SM07 | After `insert(k, v)`, label `k` holds `v` and every other label is unchanged (labels below and above 100). |
+| SM02 | After `remove(k)`, label `k` is closed and every other label is unchanged. |
+| SM-inv | The empty state is well formed, and `insert` and `remove` keep it so. |
+| SM04 | `len` grows by one when `insert` opens a closed label (not when it reopens one), and drops by one when `remove` closes an open one. |
+| SM05 | `min_label` returns an open label, and no open label is below it. |
+| SM08 | `min_label` returns nothing only when no label is open. |
+
+SM03 and SM06 of the plan are covered by these: closing a label is SM02, and
+the label staying reusable follows from SM01 after SM02.
+
 ## What is tested (Rust against the models)
 
-`harness/` writes random vectors and what `chematic-fp` computed for them as an
-AnTT module; `Check.agree` recomputes each case with the models. `run.sh` checks
-5 seeds of 200 cases (`BitVec2048` and `BitVecN` up to 256 bits), then
-`mutate.py` puts seven wrong steps into `bitvec.rs`, each of which must be
+`harness/` writes random vectors, random `insert`/`remove` sequences, and what
+the Rust code returned for them as an AnTT module; `Check.agree` and
+`Check.agree_rings` recompute each case with the models. The harness compiles
+`open_rings.rs` itself (it is private to the parser) and also checks that the
+parser accepts and rejects a few ring-closure strings. `run.sh` checks 5 seeds
+of 200 cases (`BitVec2048` and `BitVecN` up to 256 bits), then `mutate.py` puts
+twelve wrong steps into `bitvec.rs` and `open_rings.rs`, each of which must be
 caught.
+
+Not covered: the parser around `OpenRings` (matching bond symbols, ring-closure
+order, errors), and `u32` overflow (labels are natural numbers in the model).
 
 ## Running
 

@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - crates/chematic-fp/src/bitvec.rs
+      - crates/chematic-smiles/src/parser.rs
+      - crates/chematic-smiles/src/parser/open_rings.rs
       - formal/rattle/**
       - .github/workflows/formal-rattle.yml
 

@@ -10,3 +10,4 @@ publish = false
 
 [dependencies]
 chematic-fp = { path = "../../../crates/chematic-fp" }
+chematic-smiles = { path = "../../../crates/chematic-smiles" }
