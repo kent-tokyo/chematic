@@ -18,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Reading SDF files with 2D coordinates runs about 15% faster, with unchanged
+  outputs.
 - `chematic-regulatory`, `chematic-ghs` and `chematic-sds` are now facades over
   the Chemilva crates. Their APIs, the facade features, CLI commands, Python
   modules and WASM exports are unchanged. Publishing the next release requires

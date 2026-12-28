@@ -44,10 +44,13 @@ fn is_v3000_record(block: &str) -> bool {
 // leading whitespace and trailing text on the terminator, while excluding the
 // title/comment header and later SD values from consideration.
 fn sdf_ctab_end(block: &str) -> Option<usize> {
-    let mut end = 0;
-    for (index, line) in block.split_inclusive('\n').enumerate() {
-        end += line.len();
-        if index >= 4 && line.trim_start().starts_with("M  END") {
+    let bytes = block.as_bytes();
+    let header = memchr::memchr_iter(b'\n', bytes).nth(3)? + 1;
+    for found in memchr::memmem::find_iter(&bytes[header..], b"M  END") {
+        let at = header + found;
+        let line = memchr::memrchr(b'\n', &bytes[..at]).map_or(0, |newline| newline + 1);
+        if block[line..at].chars().all(char::is_whitespace) {
+            let end = memchr::memchr(b'\n', &bytes[at..]).map_or(bytes.len(), |n| at + n + 1);
             return Some(end);
         }
     }
@@ -804,3 +807,19 @@ impl<R: std::io::BufRead> Iterator for SdfBatchReader<R> {
 #[cfg(test)]
 #[path = "sdf_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod ctab_end_tests {
+    use super::sdf_ctab_end;
+
+    #[test]
+    fn finds_the_first_terminator_line_after_the_header() {
+        // "M  END" in the header lines, or after other text on a line, is not one.
+        let block = "M  END\n\n M  END\n  0  0\ntext M  END\n \t M  END more\n> <x>\n";
+        let end = block.find("> <x>").expect("field");
+        assert_eq!(sdf_ctab_end(block), Some(end));
+        assert_eq!(sdf_ctab_end("a\nb\nc\nd\nM  END"), Some(14));
+        assert_eq!(sdf_ctab_end("a\nb\nc\nM  END\n"), None);
+        assert_eq!(sdf_ctab_end("a\nb\nc\nd\nM END\n"), None);
+    }
+}
