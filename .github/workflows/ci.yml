@@ -462,6 +462,9 @@ jobs:
           .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --interpreter .venv/bin/python --out dist/chemilva
           .venv/bin/pip install --no-deps dist/chemilva/*.whl
           .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
+          .venv/bin/maturin build --locked -m crates/chemilva-py/Cargo.toml --features mhlw --interpreter .venv/bin/python --out dist/chemilva-mhlw
+          .venv/bin/pip install --no-deps --force-reinstall dist/chemilva-mhlw/*.whl
+          .venv/bin/python -m pytest -q -p no:cacheprovider crates/chemilva-py/tests
 
   test-python:
     name: Test (Python bindings)

@@ -952,8 +952,12 @@ dependencies = [
 name = "chemilva-py"
 version = "0.1.0"
 dependencies = [
+ "chemilva-mhlw",
  "chemilva-pybind",
  "pyo3",
+ "reqwest",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
