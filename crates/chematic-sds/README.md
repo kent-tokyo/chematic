@@ -38,7 +38,8 @@ reference identifiers may be used for internal reports: no source is fetched.
   finite [0,100] percent intervals with at most nine significant fractional decimal
   places (excess precision is rejected before float parsing; scientific notation
   is accepted only when exactly representable at that decimal precision) and feasible composition totals. Mixed bases
-  cannot be summed. An incomplete composition never implies safety of the rest.
+  cannot be summed. A composition declared complete without any component is an
+  error; an empty partial composition is a review warning. An incomplete composition never implies safety of the rest.
 - `measured`, `calculated`, `predicted` and `not_available` property records
   stay distinct. Reported results require method, explicit units and sources;
   retain raw notation/conditions. Missing values cannot carry a result/unit.
