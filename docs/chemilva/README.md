@@ -8,7 +8,7 @@ unconfirmed. All standard checks run offline; the opt-in `mhlw` commands that
 use an LLM or PubChem are listed in [Moving from sdsforge](sdsforge.md).
 
 It lives in the chematic repository and Cargo workspace with its own version
-(0.1.0). Nothing is published yet.
+(0.1.0).
 
 | Crate | Owns |
 |---|---|

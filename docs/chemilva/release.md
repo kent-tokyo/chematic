@@ -1,6 +1,6 @@
 # Releasing Chemilva
 
-Not published yet. Nothing in the chematic release publishes Chemilva: its
+Nothing in the chematic release publishes Chemilva: its
 crates are left out of `scripts/checks/check_publish_graph.py`'s publish order,
 and `publish_crates_safely.py` stops before publishing anything while a
 required Chemilva version is missing from crates.io.

@@ -27,3 +27,10 @@ extraction from local files run offline.
   on macOS, Meiryo on Windows, IPA Gothic on Linux). `harumi` cannot embed CFF
   fonts such as Hiragino or Noto Sans CJK. The PDF lists each field as a
   `key: value` line; `sdsforge` drew them in tables.
+## Source
+
+`SdsRoot` and the related types were generated from the item-definition workbook
+of the Japanese Ministry of Health, Labour and Welfare's SDS data exchange
+format, and then edited. 出典：厚生労働省ホームページ (<https://www.mhlw.go.jp/>),
+used under the [Public Data License 1.0](https://www.mhlw.go.jp/chosakuken/index.html).
+This library is not made or endorsed by the Ministry.

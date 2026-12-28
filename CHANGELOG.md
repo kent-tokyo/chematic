@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Chemilva 0.1.0 (unpublished): the SDS, GHS, regulation and mixture code as
+- Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
   independent `chemilva-*` crates, a `chemilva` command and Python package, and
   per-area SDS diagnostics. See [docs/chemilva](docs/chemilva/README.md).
 - Opt-in `chemilva-mhlw` crate and `chemilva mhlw` commands: MHLW-format SDS
