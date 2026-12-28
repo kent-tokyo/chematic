@@ -8,6 +8,13 @@ on:
   schedule:
     - cron: '23 21 * * 0'
   workflow_dispatch:
+  # A change to the data or to the check runs it too. Not a required check: it
+  # depends on the publishers' sites.
+  pull_request:
+    paths:
+      - 'crates/chematic-regulatory/data/**'
+      - 'scripts/checks/check_regulatory_currency.py'
+      - '.github/workflows/regulatory-currency.yml'
 
 permissions:
   contents: read
