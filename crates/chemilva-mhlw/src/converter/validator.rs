@@ -150,19 +150,33 @@ fn collect_strings(v: &serde_json::Value, out: &mut Vec<String>) {
 /// Does not hard-fail so partial results are still usable.
 pub fn validate(sds: &SdsRoot) -> Vec<String> {
     let mut w: Vec<String> = Vec::new();
+    check_product_and_hazards(sds, &mut w);
+    check_composition(sds, &mut w);
+    check_sections_present(sds, &mut w);
+    check_dates_and_names(sds, &mut w);
+    check_concentrations(sds, &mut w);
+    check_statements_present(sds, &mut w);
+    check_ghs_elements(sds, &mut w);
+    check_cas_and_names(sds, &mut w);
+    check_transport(sds, &mut w);
+    check_duplicate_codes(sds, &mut w);
+    check_units(sds, &mut w);
+    w
+}
 
-    macro_rules! missing {
-        ($section:literal) => {
-            w.push(format!(
-                "{}: section not extracted — check source document.",
-                $section
-            ))
-        };
-    }
+macro_rules! missing {
+    ($w:ident, $section:literal) => {
+        $w.push(format!(
+            "{}: section not extracted — check source document.",
+            $section
+        ))
+    };
+}
 
+fn check_product_and_hazards(sds: &SdsRoot, w: &mut Vec<String>) {
     // ── Section 1: Identification ─────────────────────────────────────────────
     match &sds.identification {
-        None => missing!("Section 1 (Identification)"),
+        None => missing!(w, "Section 1 (Identification)"),
         Some(id) => {
             let has_name = id
                 .trade_product_identity
@@ -182,7 +196,7 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
 
     // ── Section 2: HazardIdentification ──────────────────────────────────────
     match &sds.hazard_identification {
-        None => missing!("Section 2 (HazardIdentification)"),
+        None => missing!(w, "Section 2 (HazardIdentification)"),
         Some(hz) => {
             if hz.classification.is_none() && hz.hazard_labelling.is_none() {
                 w.push("Section 2 (HazardIdentification): neither Classification nor HazardLabelling extracted.".into());
@@ -239,10 +253,12 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_composition(sds: &SdsRoot, w: &mut Vec<String>) {
     // ── Section 3: Composition ────────────────────────────────────────────────
     match &sds.composition {
-        None => missing!("Section 3 (Composition)"),
+        None => missing!(w, "Section 3 (Composition)"),
         Some(comp) => {
             let items = comp.composition_and_concentration.as_deref().unwrap_or(&[]);
             if items.is_empty() {
@@ -277,40 +293,42 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_sections_present(sds: &SdsRoot, w: &mut Vec<String>) {
     // ── Section 4: FirstAidMeasures ───────────────────────────────────────────
     if sds.first_aid_measures.is_none() {
-        missing!("Section 4 (FirstAidMeasures)");
+        missing!(w, "Section 4 (FirstAidMeasures)");
     }
 
     // ── Section 5: FireFightingMeasures ───────────────────────────────────────
     if sds.fire_fighting_measures.is_none() {
-        missing!("Section 5 (FireFightingMeasures)");
+        missing!(w, "Section 5 (FireFightingMeasures)");
     }
 
     // ── Section 6: AccidentalReleaseMeasures ─────────────────────────────────
     if sds.accidental_release_measures.is_none() {
-        missing!("Section 6 (AccidentalReleaseMeasures)");
+        missing!(w, "Section 6 (AccidentalReleaseMeasures)");
     }
 
     // ── Section 7: HandlingAndStorage ────────────────────────────────────────
     if sds.handling_and_storage.is_none() {
-        missing!("Section 7 (HandlingAndStorage)");
+        missing!(w, "Section 7 (HandlingAndStorage)");
     }
 
     // ── Section 8: ExposureControlPersonalProtection ─────────────────────────
     if sds.exposure_control_personal_protection.is_none() {
-        missing!("Section 8 (ExposureControlPersonalProtection)");
+        missing!(w, "Section 8 (ExposureControlPersonalProtection)");
     }
 
     // ── Section 9: PhysicalChemicalProperties ────────────────────────────────
     if sds.physical_chemical_properties.is_none() {
-        missing!("Section 9 (PhysicalChemicalProperties)");
+        missing!(w, "Section 9 (PhysicalChemicalProperties)");
     }
 
     // ── Section 10: StabilityReactivity ──────────────────────────────────────
     match &sds.stability_reactivity {
-        None => missing!("Section 10 (StabilityReactivity)"),
+        None => missing!(w, "Section 10 (StabilityReactivity)"),
         Some(sr) => {
             if sr.stability_description.is_none() && sr.reactivity_description.is_none() {
                 w.push("Section 10 (StabilityReactivity): neither StabilityDescription nor ReactivityDescription extracted.".into());
@@ -320,7 +338,7 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
 
     // ── Section 11: ToxicologicalInformation ─────────────────────────────────
     match &sds.toxicological_information {
-        None => missing!("Section 11 (ToxicologicalInformation)"),
+        None => missing!(w, "Section 11 (ToxicologicalInformation)"),
         Some(list) if list.is_empty() => {
             w.push("Section 11 (ToxicologicalInformation): array is present but empty.".into());
         }
@@ -329,7 +347,7 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
 
     // ── Section 12: EcologicalInformation ────────────────────────────────────
     match &sds.ecological_information {
-        None => missing!("Section 12 (EcologicalInformation)"),
+        None => missing!(w, "Section 12 (EcologicalInformation)"),
         Some(list) if list.is_empty() => {
             w.push("Section 12 (EcologicalInformation): array is present but empty.".into());
         }
@@ -338,24 +356,26 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
 
     // ── Section 13: DisposalConsiderations ───────────────────────────────────
     if sds.disposal_considerations.is_none() {
-        missing!("Section 13 (DisposalConsiderations)");
+        missing!(w, "Section 13 (DisposalConsiderations)");
     }
 
     // ── Section 14: TransportInformation ─────────────────────────────────────
     if sds.transport_information.is_none() {
-        missing!("Section 14 (TransportInformation)");
+        missing!(w, "Section 14 (TransportInformation)");
     }
 
     // ── Section 15: RegulatoryInformation ────────────────────────────────────
     if sds.regulatory_information.is_none() {
-        missing!("Section 15 (RegulatoryInformation)");
+        missing!(w, "Section 15 (RegulatoryInformation)");
     }
 
     // ── Section 16: OtherInformation ─────────────────────────────────────────
     if sds.other_information.is_none() {
-        missing!("Section 16 (OtherInformation)");
+        missing!(w, "Section 16 (OtherInformation)");
     }
+}
 
+fn check_dates_and_names(sds: &SdsRoot, w: &mut Vec<String>) {
     // ── Phase 1: cross-section consistency & value sanity ────────────────────
 
     // Date format: IssueDate / RevisionDate
@@ -393,7 +413,9 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_concentrations(sds: &SdsRoot, w: &mut Vec<String>) {
     // Concentration range: numeric % values should be 0-100
     if let Some(comp) = &sds.composition {
         for (i, item) in comp
@@ -427,7 +449,9 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_statements_present(sds: &SdsRoot, w: &mut Vec<String>) {
     // Cross-consistency: real hazard Classification present but HazardStatement absent.
     // Skip non-hazardous substances (all categories "not classified" / "not applicable").
     if let Some(hz) = &sds.hazard_identification {
@@ -450,7 +474,9 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             );
         }
     }
+}
 
+fn check_ghs_elements(sds: &SdsRoot, w: &mut Vec<String>) {
     // ── MHLW §3 compliance rules ─────────────────────────────────────────────
 
     // [HIGH] S2-GHS-INCOMPLETE: H-codes present but GHS labelling elements missing.
@@ -496,7 +522,9 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_cas_and_names(sds: &SdsRoot, w: &mut Vec<String>) {
     // [HIGH] S3-CAS-WITHOUT-NAME / S3-NAME-WITHOUT-CAS.
     if let Some(comp) = &sds.composition {
         for (i, item) in comp
@@ -545,7 +573,9 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_transport(sds: &SdsRoot, w: &mut Vec<String>) {
     // [HIGH] S14-UN-INCOMPLETE: UN number present but required transport fields missing.
     if let Some(ti) = &sds.transport_information {
         for regs in ti.international_regulations.iter().flatten() {
@@ -579,7 +609,9 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_duplicate_codes(sds: &SdsRoot, w: &mut Vec<String>) {
     // [MED] S2-DUPLICATE-HCODE / S2-DUPLICATE-PCODE.
     if let Some(hz) = &sds.hazard_identification {
         if let Some(hl) = &hz.hazard_labelling {
@@ -633,16 +665,16 @@ pub fn validate(sds: &SdsRoot) -> Vec<String> {
             }
         }
     }
+}
 
+fn check_units(sds: &SdsRoot, w: &mut Vec<String>) {
     // [MED] S9-VALUE-WITHOUT-UNIT: numeric physical property value without a unit.
     if let Some(pcp) = &sds.physical_chemical_properties {
         let Ok(v) = serde_json::to_value(pcp) else {
-            return w;
+            return;
         };
-        check_numeric_without_unit(&v, &mut w);
+        check_numeric_without_unit(&v, w);
     }
-
-    w
 }
 
 /// Walk a JSON value tree and warn for every `NumericRangeWithUnitAndQualifier`-shaped
@@ -1000,7 +1032,14 @@ fn regulatory_mentions_keyword(sds: &SdsRoot, keywords: &[&str]) -> bool {
 
 pub fn verify_against_source(sds: &SdsRoot, source_text: &str, skip_cas: &[String]) -> Vec<String> {
     let mut w: Vec<String> = Vec::new();
+    verify_product_names(sds, source_text, &mut w);
+    verify_cas_numbers(sds, source_text, skip_cas, &mut w);
+    verify_substance_names(sds, source_text, &mut w);
+    verify_kana(sds, source_text, &mut w);
+    w
+}
 
+fn verify_product_names(sds: &SdsRoot, source_text: &str, w: &mut Vec<String>) {
     // ── ProductName ──────────────────────────────────────────────────────────
     let source_has_kana = has_kana(source_text);
     if let Some(id) = &sds.identification {
@@ -1029,7 +1068,9 @@ pub fn verify_against_source(sds: &SdsRoot, source_text: &str, skip_cas: &[Strin
             }
         }
     }
+}
 
+fn verify_cas_numbers(sds: &SdsRoot, source_text: &str, skip_cas: &[String], w: &mut Vec<String>) {
     // ── CAS numbers ─────────────────────────────────────────────────────────
     if let Some(comp) = &sds.composition {
         for (i, item) in comp
@@ -1062,7 +1103,9 @@ pub fn verify_against_source(sds: &SdsRoot, source_text: &str, skip_cas: &[Strin
             }
         }
     }
+}
 
+fn verify_substance_names(sds: &SdsRoot, source_text: &str, w: &mut Vec<String>) {
     // ── Substance names ──────────────────────────────────────────────────────
     if let Some(comp) = &sds.composition {
         for (i, item) in comp
@@ -1094,7 +1137,10 @@ pub fn verify_against_source(sds: &SdsRoot, source_text: &str, skip_cas: &[Strin
             }
         }
     }
+}
 
+fn verify_kana(sds: &SdsRoot, source_text: &str, w: &mut Vec<String>) {
+    let source_has_kana = has_kana(source_text);
     // ── Language-mismatch: Japanese kana in non-Japanese source ──────────────
     // If any name field contains hiragana/katakana but the source document has
     // none, the LLM has fabricated a Japanese transliteration that isn't in the
@@ -1160,8 +1206,6 @@ pub fn verify_against_source(sds: &SdsRoot, source_text: &str, skip_cas: &[Strin
             }
         }
     }
-
-    w
 }
 
 // ---------------------------------------------------------------------------

@@ -189,6 +189,97 @@ fn pdf_text(path: &Path) -> harumi::Result<String> {
     Ok(out)
 }
 
+/// Text layer first, then `pdftotext` and OCR when installed.
+async fn extract_pdf_text(path: &Path) -> Result<String, SdsError> {
+    let path_a = path.to_path_buf();
+    let path_b = path.to_path_buf();
+    let path_c = path.to_path_buf();
+
+    // ① Try text-based extraction with harumi.
+    //   harumi can panic on unsupported font encodings (e.g. 90ms-RKSJ-H,
+    //   FromUtf8Error for Shift-JIS PDFs).  We use catch_unwind so that:
+    //   a) the panic does not propagate as a tokio task failure, and
+    //   b) a debug log message is emitted instead of a noisy panic backtrace.
+    //   (Rust's default panic hook still prints to stderr before catch_unwind runs;
+    //   this is a known limitation — the fallback logic is correct regardless.)
+    let raw = tokio::task::spawn_blocking(move || {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pdf_text(&path_a))) {
+            Ok(Ok(text)) => text,
+            Ok(Err(e)) => {
+                tracing::debug!("harumi error: {e}; will try pdftotext/OCR");
+                String::new()
+            }
+            Err(_) => {
+                tracing::debug!(
+                    "harumi panicked (unsupported font encoding?); \
+                     will try pdftotext/OCR"
+                );
+                String::new()
+            }
+        }
+    })
+    .await
+    .unwrap_or_default(); // JoinError on task cancellation → empty string
+
+    let harumi_chars = raw.trim().chars().count();
+
+    // ② Always try pdftotext (poppler) regardless of harumi result.
+    //   pdftotext handles CID/Shift-JIS fonts and preserves table cell values
+    //   that harumi sometimes drops (returning only column headers).
+    //   If pdftotext returns substantially more text (≥ PDFTOTEXT_PREFER_RATIO ×),
+    //   we prefer it — this catches table-layout PDFs where harumi is garbled.
+    //   pdftotext is silently skipped if not installed.
+    let pt_text = tokio::task::spawn_blocking(move || pdftotext_fallback(&path_b))
+        .await
+        .unwrap_or(None);
+
+    let raw = if let Some(pt) = pt_text {
+        let pt_chars = pt.trim().chars().count();
+        // Prefer pdftotext when:
+        //   a) harumi returned sparse/empty text (< OCR_FALLBACK_THRESHOLD), OR
+        //   b) pdftotext gives at least PDFTOTEXT_MIN_FRACTION % as many chars.
+        // Rationale: pdftotext (Poppler) preserves label-value adjacency in table-layout
+        // PDFs, making it easier for the LLM to pair fields with their values.
+        // Only keep harumi when pdftotext gives substantially less text (likely failed).
+        let prefer_pt = harumi_chars < OCR_FALLBACK_THRESHOLD
+            || (pt_chars >= OCR_FALLBACK_THRESHOLD
+                && pt_chars.saturating_mul(100)
+                    >= harumi_chars.saturating_mul(PDFTOTEXT_MIN_FRACTION));
+        if prefer_pt {
+            tracing::debug!(harumi_chars, pt_chars, "pdftotext preferred over harumi");
+            pt
+        } else {
+            tracing::debug!(
+                harumi_chars,
+                pt_chars,
+                "harumi preferred over pdftotext (insufficient pdftotext output)"
+            );
+            raw
+        }
+    } else {
+        raw
+    };
+
+    // ③ Sparse text: likely a scanned PDF — attempt OCR fallback.
+    let raw = if raw.trim().chars().count() < OCR_FALLBACK_THRESHOLD {
+        let ocr = tokio::task::spawn_blocking(move || ocr_pdf_with_tesseract(&path_c))
+            .await
+            .unwrap_or_else(|e| Err(SdsError::Extract(e.to_string())));
+
+        match ocr {
+            Ok(text) if !text.trim().is_empty() => text,
+            Err(e) => {
+                // Tesseract is unavailable — signal that vision OCR may help.
+                return Err(SdsError::ImageOnlyPdf(e.to_string()));
+            }
+            Ok(_) => raw, // tesseract ran but produced nothing; keep sparse text
+        }
+    } else {
+        raw
+    };
+    Ok(raw)
+}
+
 /// Like [`extract_text`] but truncates to `max_chars` after cleaning.
 pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<String, SdsError> {
     let input_format = detect_format(path)?;
@@ -207,94 +298,7 @@ pub async fn extract_text_limited(path: &Path, max_chars: usize) -> Result<Strin
         )));
     }
     let raw = match input_format {
-        InputFormat::Pdf => {
-            let path_a = path.to_path_buf();
-            let path_b = path.to_path_buf();
-            let path_c = path.to_path_buf();
-
-            // ① Try text-based extraction with harumi.
-            //   harumi can panic on unsupported font encodings (e.g. 90ms-RKSJ-H,
-            //   FromUtf8Error for Shift-JIS PDFs).  We use catch_unwind so that:
-            //   a) the panic does not propagate as a tokio task failure, and
-            //   b) a debug log message is emitted instead of a noisy panic backtrace.
-            //   (Rust's default panic hook still prints to stderr before catch_unwind runs;
-            //   this is a known limitation — the fallback logic is correct regardless.)
-            let raw = tokio::task::spawn_blocking(move || {
-                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pdf_text(&path_a))) {
-                    Ok(Ok(text)) => text,
-                    Ok(Err(e)) => {
-                        tracing::debug!("harumi error: {e}; will try pdftotext/OCR");
-                        String::new()
-                    }
-                    Err(_) => {
-                        tracing::debug!(
-                            "harumi panicked (unsupported font encoding?); \
-                             will try pdftotext/OCR"
-                        );
-                        String::new()
-                    }
-                }
-            })
-            .await
-            .unwrap_or_default(); // JoinError on task cancellation → empty string
-
-            let harumi_chars = raw.trim().chars().count();
-
-            // ② Always try pdftotext (poppler) regardless of harumi result.
-            //   pdftotext handles CID/Shift-JIS fonts and preserves table cell values
-            //   that harumi sometimes drops (returning only column headers).
-            //   If pdftotext returns substantially more text (≥ PDFTOTEXT_PREFER_RATIO ×),
-            //   we prefer it — this catches table-layout PDFs where harumi is garbled.
-            //   pdftotext is silently skipped if not installed.
-            let pt_text = tokio::task::spawn_blocking(move || pdftotext_fallback(&path_b))
-                .await
-                .unwrap_or(None);
-
-            let raw = if let Some(pt) = pt_text {
-                let pt_chars = pt.trim().chars().count();
-                // Prefer pdftotext when:
-                //   a) harumi returned sparse/empty text (< OCR_FALLBACK_THRESHOLD), OR
-                //   b) pdftotext gives at least PDFTOTEXT_MIN_FRACTION % as many chars.
-                // Rationale: pdftotext (Poppler) preserves label-value adjacency in table-layout
-                // PDFs, making it easier for the LLM to pair fields with their values.
-                // Only keep harumi when pdftotext gives substantially less text (likely failed).
-                let prefer_pt = harumi_chars < OCR_FALLBACK_THRESHOLD
-                    || (pt_chars >= OCR_FALLBACK_THRESHOLD
-                        && pt_chars.saturating_mul(100)
-                            >= harumi_chars.saturating_mul(PDFTOTEXT_MIN_FRACTION));
-                if prefer_pt {
-                    tracing::debug!(harumi_chars, pt_chars, "pdftotext preferred over harumi");
-                    pt
-                } else {
-                    tracing::debug!(
-                        harumi_chars,
-                        pt_chars,
-                        "harumi preferred over pdftotext (insufficient pdftotext output)"
-                    );
-                    raw
-                }
-            } else {
-                raw
-            };
-
-            // ③ Sparse text: likely a scanned PDF — attempt OCR fallback.
-            if raw.trim().chars().count() < OCR_FALLBACK_THRESHOLD {
-                let ocr = tokio::task::spawn_blocking(move || ocr_pdf_with_tesseract(&path_c))
-                    .await
-                    .unwrap_or_else(|e| Err(SdsError::Extract(e.to_string())));
-
-                match ocr {
-                    Ok(text) if !text.trim().is_empty() => text,
-                    Err(e) => {
-                        // Tesseract is unavailable — signal that vision OCR may help.
-                        return Err(SdsError::ImageOnlyPdf(e.to_string()));
-                    }
-                    Ok(_) => raw, // tesseract ran but produced nothing; keep sparse text
-                }
-            } else {
-                raw
-            }
-        }
+        InputFormat::Pdf => extract_pdf_text(path).await?,
         InputFormat::Docx => {
             let path = path.to_path_buf();
             tokio::task::spawn_blocking(move || extract_text_from_docx(&path))

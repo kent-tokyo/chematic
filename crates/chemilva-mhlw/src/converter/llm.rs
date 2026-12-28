@@ -8,6 +8,15 @@ use crate::error::SdsError;
 use crate::language::Language;
 use crate::schema::SdsRoot;
 
+mod prompt;
+mod repair;
+use prompt::{MHLW_SCHEMA_HINT, TYPO_WARNINGS};
+pub(crate) use repair::strip_code_fences;
+use repair::{
+    fix_missing_commas, fix_stray_brackets, fix_unescaped_quotes, normalize_string_fields,
+    repair_json,
+};
+
 // ---------------------------------------------------------------------------
 // LlmBackend trait (stable async fn in trait since Rust 1.75)
 // ---------------------------------------------------------------------------
@@ -285,632 +294,6 @@ async fn send_with_retry(
     }
     Ok(response)
 }
-
-pub(crate) fn strip_code_fences(text: &str) -> String {
-    let text = text.trim();
-    let text = if let Some(rest) = text.strip_prefix("```json") {
-        rest.trim_start_matches(['\n', '\r', ' '])
-    } else if let Some(rest) = text.strip_prefix("```") {
-        rest.trim_start_matches(['\n', '\r', ' '])
-    } else {
-        text
-    };
-    text.strip_suffix("```").unwrap_or(text).trim().to_string()
-}
-
-/// Remove stray `]` characters that appear inside an object `{…}` context.
-///
-/// Some LLM outputs produce `"key": "value"]` instead of the correct `"key": "value"`
-/// because the model accidentally emits a closing bracket without the matching `[`.
-/// Example: `"HazardousReactions": { "FullText": "no known reactions"] }` should be
-/// `"HazardousReactions": { "FullText": "no known reactions" }`.
-///
-/// The algorithm uses a context stack (`{` pushes `}`, `[` pushes `]`) and drops any
-/// `]` whose matching `[` is absent — i.e. when the current stack top is `}`, not `]`.
-fn fix_stray_brackets(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut stack: Vec<char> = Vec::new();
-    let mut in_string = false;
-    let mut prev_backslash = false;
-
-    for c in s.chars() {
-        if prev_backslash {
-            prev_backslash = false;
-            out.push(c);
-            continue;
-        }
-        if c == '\\' && in_string {
-            prev_backslash = true;
-            out.push(c);
-            continue;
-        }
-        if c == '"' {
-            in_string = !in_string;
-            out.push(c);
-            continue;
-        }
-        if in_string {
-            out.push(c);
-            continue;
-        }
-        match c {
-            '{' => {
-                stack.push('}');
-                out.push(c);
-            }
-            '[' => {
-                stack.push(']');
-                out.push(c);
-            }
-            '}' => {
-                if stack.last() == Some(&'}') {
-                    stack.pop();
-                }
-                out.push(c);
-            }
-            ']' => {
-                if stack.last() == Some(&']') {
-                    stack.pop();
-                    out.push(c);
-                }
-                // else: stray `]` inside object context — silently drop it.
-            }
-            _ => {
-                out.push(c);
-            }
-        }
-    }
-    out
-}
-
-/// Insert missing commas between adjacent JSON objects/arrays in an array.
-///
-/// LLMs occasionally emit `} {` or `}\n{` (two consecutive objects without a comma).
-/// This pass inserts `,` between `}` and `{` (or `]` and `[`) when outside a string.
-fn fix_missing_commas(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 16);
-    let mut in_string = false;
-    let mut prev_backslash = false;
-    let chars: Vec<char> = s.chars().collect();
-    let n = chars.len();
-
-    for i in 0..n {
-        let c = chars[i];
-        if prev_backslash {
-            prev_backslash = false;
-            out.push(c);
-            continue;
-        }
-        if c == '\\' && in_string {
-            prev_backslash = true;
-            out.push(c);
-            continue;
-        }
-        if c == '"' {
-            in_string = !in_string;
-            out.push(c);
-            continue;
-        }
-        if !in_string && (c == '{' || c == '[') {
-            // Look back through whitespace for a closing `}` or `]`.
-            let mut j = out.len();
-            while j > 0 && matches!(out.as_bytes()[j - 1], b' ' | b'\t' | b'\n' | b'\r') {
-                j -= 1;
-            }
-            if j > 0 && matches!(out.as_bytes()[j - 1], b'}' | b']') {
-                out.insert(j, ',');
-            }
-        }
-        out.push(c);
-    }
-    out
-}
-
-/// Remove trailing commas before `}` / `]` without corrupting string values.
-///
-/// Uses a byte-level state machine to track whether we are inside a JSON string
-/// (honoring `\"` escape sequences), so a value like `"ends here,}"` is preserved.
-fn remove_trailing_commas(s: &str) -> String {
-    let bytes = s.as_bytes();
-    let len = bytes.len();
-    let mut out: Vec<u8> = Vec::with_capacity(len);
-    let mut i = 0;
-    let mut in_string = false;
-    while i < len {
-        let b = bytes[i];
-        match (in_string, b) {
-            // Inside a string: pass escape sequences through unchanged.
-            (true, b'\\') => {
-                out.push(b);
-                i += 1;
-                if i < len {
-                    out.push(bytes[i]);
-                    i += 1;
-                }
-            }
-            // Closing quote.
-            (true, b'"') => {
-                in_string = false;
-                out.push(b);
-                i += 1;
-            }
-            // Any other byte inside a string.
-            (true, _) => {
-                out.push(b);
-                i += 1;
-            }
-            // Opening quote outside a string.
-            (false, b'"') => {
-                in_string = true;
-                out.push(b);
-                i += 1;
-            }
-            // Comma outside a string: emit only if the next non-whitespace byte is
-            // not `}` or `]` (trailing-comma elimination).
-            (false, b',') => {
-                let mut j = i + 1;
-                while j < len && matches!(bytes[j], b' ' | b'\t' | b'\n' | b'\r') {
-                    j += 1;
-                }
-                if j < len && (bytes[j] == b'}' || bytes[j] == b']') {
-                    i += 1; // skip the trailing comma
-                } else {
-                    out.push(b);
-                    i += 1;
-                }
-            }
-            // All other bytes outside a string.
-            (false, _) => {
-                out.push(b);
-                i += 1;
-            }
-        }
-    }
-    // SAFETY: we only removed ASCII bytes (`,`) from valid UTF-8 input, so the
-    // output is still valid UTF-8.
-    unsafe { String::from_utf8_unchecked(out) }
-}
-
-/// Attempt lightweight repair of truncated or malformed JSON before parsing.
-///
-/// Handles:
-/// - Trailing commas before `}` or `]` (common in LLM output)
-/// - Unclosed strings due to mid-value truncation
-/// - Unclosed braces/brackets due to context-limit truncation
-fn repair_json(s: &str) -> String {
-    // Run the string-aware trailing-comma remover to a fixpoint (handles
-    // pathological inputs like `[1,2,,]` that need multiple passes).
-    let mut s = s.to_string();
-    for _ in 0..10 {
-        let next = remove_trailing_commas(&s);
-        if next == s {
-            break;
-        }
-        s = next;
-    }
-
-    // Close unclosed braces/brackets using a stack; also detect truncated strings.
-    let mut stack: Vec<char> = Vec::new();
-    let mut in_string = false;
-    let mut prev_backslash = false;
-    for c in s.chars() {
-        if prev_backslash {
-            prev_backslash = false;
-            continue;
-        }
-        if c == '\\' && in_string {
-            prev_backslash = true;
-            continue;
-        }
-        if c == '"' {
-            in_string = !in_string;
-            continue;
-        }
-        if in_string {
-            continue;
-        }
-        match c {
-            '{' => stack.push('}'),
-            '[' => stack.push(']'),
-            '}' | ']' => {
-                stack.pop();
-            }
-            _ => {}
-        }
-    }
-    // If output was truncated mid-string, close the string first.
-    if in_string {
-        s.push('"');
-    }
-    for closer in stack.iter().rev() {
-        s.push(*closer);
-    }
-    s
-}
-
-// ---------------------------------------------------------------------------
-// Unescaped-quote fixer
-// ---------------------------------------------------------------------------
-
-/// Scan JSON text character-by-character and escape any `"` that appears
-/// *inside* a string value (i.e. after the opening `"` but before the closing `"`
-/// that is followed by `:`, `,`, `}`, or `]`).
-///
-/// This handles cases where the LLM outputs source-document quotation like
-/// `"参見"第8部分"内容"` instead of `"参見\"第8部分\"内容"`.
-///
-/// The heuristic is conservative: only escape `"` when it is clearly inside a
-/// JSON string (not a legitimate delimiter) — specifically when the scanner
-/// encounters a `"` that is not preceded by `\` while `in_string == true`.
-///
-/// Because LLMs always emit the structural tokens (`:`, `,`, `{`, `}`, `[`, `]`)
-/// as ASCII, we can reliably detect delimiter vs. content quotes by checking what
-/// follows: a lone `"` whose next non-whitespace character is NOT one of those
-/// structural tokens is treated as content and gets escaped.
-fn fix_unescaped_quotes(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let n = chars.len();
-    let mut out = String::with_capacity(s.len() + 64);
-    let mut i = 0;
-    let mut in_string = false;
-    let mut prev_backslash = false;
-    // Set to true after processing the second `\` of a `\\` escape sequence.
-    // A `"` immediately following `\\` cannot be a value-closing delimiter
-    // because JSON value strings end with `,`, `}`, `]`, or newline — never `:`.
-    let mut after_double_backslash = false;
-
-    while i < n {
-        let c = chars[i];
-        let was_after_double_backslash = after_double_backslash;
-        after_double_backslash = false;
-
-        if prev_backslash {
-            prev_backslash = false;
-            if c == '\\' {
-                after_double_backslash = true;
-            }
-            out.push(c);
-            i += 1;
-            continue;
-        }
-
-        if c == '\\' {
-            prev_backslash = true;
-            out.push(c);
-            i += 1;
-            continue;
-        }
-
-        if c == '"' {
-            if !in_string {
-                // Opening delimiter — begin string
-                in_string = true;
-                out.push(c);
-            } else {
-                // Could be closing delimiter or unescaped content quote.
-                // Peek at what follows (skip whitespace).
-                let mut j = i + 1;
-                while j < n && (chars[j] == ' ' || chars[j] == '\t') {
-                    j += 1;
-                }
-                let next = chars.get(j).copied().unwrap_or('\0');
-                // After `\\`, a `"` followed by `:` is still a content quote:
-                // value-closing `"` is always followed by `,`, `}`, `]`, or newline.
-                let is_closing = if was_after_double_backslash {
-                    matches!(next, ',' | '}' | ']' | '\n' | '\r' | '\0')
-                } else {
-                    matches!(next, ':' | ',' | '}' | ']' | '\n' | '\r' | '\0')
-                };
-                if is_closing {
-                    in_string = false;
-                    out.push(c);
-                } else {
-                    // Non-structural character follows → unescaped content quote.
-                    out.push('\\');
-                    out.push('"');
-                }
-            }
-        } else {
-            out.push(c);
-        }
-        i += 1;
-    }
-    out
-}
-
-// ---------------------------------------------------------------------------
-// JSON field normalisation
-// ---------------------------------------------------------------------------
-
-/// Normalise JSON values that the LLM occasionally returns as arrays instead of strings.
-///
-/// The MHLW schema defines many fields (e.g. `FullText` inside section objects,
-/// `Substance`, `ReactivityDescription`) as `String`, but LLMs sometimes emit them
-/// as `["str1", "str2"]`.  This function converts such arrays to `"str1\nstr2"`,
-/// *except* when the enclosing key is `AdditionalInfo` — where `FullText` is
-/// intentionally `Vec<String>` per the schema.
-fn normalize_string_fields(val: &mut Value, inside_additional_info: bool) {
-    match val {
-        Value::Object(map) => {
-            // These keys are `String` in the schema but LLMs sometimes emit arrays.
-            if !inside_additional_info {
-                for key in &[
-                    "FullText",
-                    "Substance",
-                    "ReactivityDescription",
-                    "StabilityDescription",
-                    "ConditionsToAvoid",
-                    "MaterialsToAvoid",
-                ] {
-                    if let Some(v) = map.get_mut(*key) {
-                        coerce_array_of_strings_to_string(v);
-                    }
-                }
-                // These keys are plain `String` in the schema but LLMs sometimes return
-                // them as AdditionalInfo objects, e.g. {"AdditionalInfo":{"FullText":["text"]}}.
-                for key in &["Colour", "Odour", "PhysicalState"] {
-                    if let Some(v) = map.get_mut(*key) {
-                        coerce_obj_to_string(v);
-                    }
-                }
-            }
-            // Recurse; mark the subtree when entering an AdditionalInfo object.
-            for (k, child) in map.iter_mut() {
-                normalize_string_fields(child, k == "AdditionalInfo");
-            }
-        }
-        Value::Array(items) => {
-            for item in items.iter_mut() {
-                normalize_string_fields(item, inside_additional_info);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// Extract a plain text string from a JSON value that may be a bare string,
-/// a string array, or an object wrapping either of those under "FullText" or
-/// "AdditionalInfo.FullText".  Returns `None` if no text can be extracted.
-fn extract_text_from_value(val: &Value) -> Option<String> {
-    match val {
-        Value::String(s) if !s.trim().is_empty() => Some(s.clone()),
-        Value::Array(items) => {
-            let joined: String = items
-                .iter()
-                .filter_map(|v| v.as_str())
-                .filter(|s| !s.trim().is_empty())
-                .collect::<Vec<_>>()
-                .join("\n");
-            if joined.is_empty() {
-                None
-            } else {
-                Some(joined)
-            }
-        }
-        Value::Object(map) => {
-            // Try FullText directly in this object.
-            if let Some(ft) = map.get("FullText") {
-                if let Some(s) = extract_text_from_value(ft) {
-                    return Some(s);
-                }
-            }
-            // Try AdditionalInfo.FullText.
-            if let Some(ai) = map.get("AdditionalInfo").and_then(|v| v.as_object()) {
-                if let Some(ft) = ai.get("FullText") {
-                    if let Some(s) = extract_text_from_value(ft) {
-                        return Some(s);
-                    }
-                }
-            }
-            None
-        }
-        _ => None,
-    }
-}
-
-/// If `val` is a JSON object that wraps text (via FullText / AdditionalInfo),
-/// replace it with a plain JSON string.  Leaves non-object values unchanged.
-fn coerce_obj_to_string(val: &mut Value) {
-    if val.is_object() {
-        if let Some(text) = extract_text_from_value(val) {
-            *val = Value::String(text);
-        }
-    }
-}
-
-/// If `val` is a non-empty array of JSON strings, replace it with the items
-/// joined by `"\n"`.  Leaves other value types unchanged.
-fn coerce_array_of_strings_to_string(val: &mut Value) {
-    if let Value::Array(items) = val {
-        if !items.is_empty() && items.iter().all(|v| v.is_string()) {
-            let joined = items
-                .iter()
-                .filter_map(|v| v.as_str())
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join("\n");
-            *val = Value::String(joined);
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// SDS extraction
-// ---------------------------------------------------------------------------
-
-const MHLW_SCHEMA_HINT: &str = r#"Output a JSON object. CRITICAL: Use EXACTLY these key names — they must match the MHLW schema precisely.
-{
-  "Datasheet": { "IssueDate": "YYYY-MM-DD", "SDS-SchemaVersionNo": "1.0" },
-  "Identification": {
-    "TradeProductIdentity": { "TradeNameJP": "...", "TradeNameEN": "...", "ProductNoUser": ["ABC-123"] },
-    "SupplierInformation": {
-      "CompanyName": "...", "Department": "...", "PostCode": "...", "Address": "...",
-      "Phone": "...", "Fax": "...", "Email": "...", "WorkingHours": "...",
-      "EmergencyContact": [{ "Phone": "緊急連絡先番号", "WorkingHours": "24時間対応" }]
-    },
-    "UseAndUseAdvisedAgainst": {
-      "Use": ["シランカップリング剤"],
-      "UseAdvisedAgainst": ["特になし"]
-    }
-  },
-  "HazardIdentification": {
-    "Classification": {
-      "PhysicochemicalEffect": { "FlammableLiquids": "区分2", "Explosives": "該当区分なし" },
-      "HealthEffect": {
-        "AcuteToxicityOral": "区分5",
-        "AcuteToxicityDermal": "区分外",
-        "SkinCorrosionIrritation": "区分2",
-        "EyeDamageOrIrritation": "区分1",
-        "RespiratorySensitisation": "該当区分なし",
-        "SkinSensitisation": "該当区分なし",
-        "GermCellMutagenicity": "分類対象外",
-        "Carcinogenicity": "分類できない",
-        "ReproductiveToxicity": { "Category": "区分2", "Lactation": "分類対象外" },
-        "SpecificTargetOrganSE": [{ "Category": "区分3", "TargetOrgan": ["眼", "皮膚", "気道"], "AdditionalInfo": { "FullText": ["分類根拠の詳細テキスト"] } }],
-        "SpecificTargetOrganRE": [{ "Category": "区分2", "TargetOrgan": ["腎臓"], "AdditionalInfo": { "FullText": ["分類根拠の詳細テキスト"] } }],
-        "AspirationHazard": "該当区分なし"
-      },
-      "EnvironmentalEffect": { "AquaticToxicityAcute": "該当区分なし" }
-    },
-    "HazardLabelling": {
-      "SignalWord": "危険",
-      "HazardStatement": [{ "HazardStatementCode": "H225", "FullText": "引火性の高い液体および蒸気" }],
-      "PrecautionaryStatements": {
-        "Prevention": [{ "PrecautionaryStatementCode": "P210", "FullText": "熱から遠ざけること。" }],
-        "Response": [{ "PrecautionaryStatementCode": "P370+P378", "FullText": "火災の場合：消火に適切な手段を用いること。" }],
-        "Storage": [{ "PrecautionaryStatementCode": "P403+P235", "FullText": "換気の良い場所で保管すること。涼しい場所に置くこと。" }],
-        "Disposal": [{ "PrecautionaryStatementCode": "P501", "FullText": "内容物・容器を法規に従って廃棄すること。" }]
-      }
-    }
-  },
-  "Composition": {
-    "CompositionType": "単一物質",
-    "CompositionAndConcentration": [{
-      "SubstanceIdentifiers": {
-        "SubstanceNames": { "IupacName": "エタノール", "GenericName": "エチルアルコール" },
-        "SubstanceIdentity": { "CASno": { "FullText": ["64-17-5"] } }
-      },
-      "MolecularFormula": "C2H5OH",
-      "MolecularWeight": 46.07,
-      "Concentration": { "NumericRangeWithUnitAndQualifier": { "ExactValue": { "Value": 99.5 }, "Unit": "%" } }
-    }]
-  },
-  "FirstAidMeasures": {
-    "ExposureRoute": {
-      "FirstAidInhalation": { "FullText": "新鮮な空気の場所に移動させ安静を保つ。" },
-      "FirstAidSkin": { "FullText": "石鹸と水で洗い流す。" },
-      "FirstAidEye": { "FullText": "水で十分に洗い流す。" },
-      "FirstAidIngestion": { "FullText": "口をすすぐ。多量に飲み込んだ場合は医師に連絡する。" }
-    }
-  },
-  "FireFightingMeasures": {
-    "MediaToBeUsed": { "FullText": "粉末消火剤、二酸化炭素、泡、水噴霧" },
-    "FireAndExplosionHazards": { "FullText": "..." },
-    "FireFightingProcedures": { "FullText": "..." },
-    "SpecialProtectiveEquipmentForFirefighters": { "FullText": "..." }
-  },
-  "AccidentalReleaseMeasures": {
-    "HumanExposureAndEmergencyMeasuress": { "FullText": "..." },
-    "EnvironmentalPrecautions": { "FullText": "..." },
-    "ContainmentAndCleaningUp": { "FullText": "..." }
-  },
-  "HandlingAndStorage": {
-    "SafeHandling": {
-      "HandlingPrecautions": "火気厳禁。換気の良い場所で取り扱う。",
-      "TechnicalMeasuresAndStorageConditions": {
-        "ProtectiveMeasures": "適切な保護措置を講じる。",
-        "VentilationCondition": "局所排気換気を確保する。"
-      }
-    },
-    "Storage": {
-      "ConditionsForSafeStorage": { "TechnicalMeasuresAndStorageConditions": "冷暗所に保管する。容器を密閉する。" }
-    }
-  },
-  "ExposureControlPersonalProtection": {
-    "OccupationalExposureLimits": [{ "AdditionalInfo": { "FullText": ["管理濃度：500 ppm (エタノール)；ACGIH TLV-TWA：1000 ppm"] } }],
-    "AppropriateEngineeringControls": ["局所排気装置を設置する。"],
-    "PersonalProtectionEquipment": {
-      "EyeProtection": [{ "FullText": "保護眼鏡を着用する。" }],
-      "SkinProtection": [{ "FullText": "保護手袋を着用する。" }],
-      "RespiratoryProtection": [{ "FullText": "蒸気が高濃度の場合は有機ガス用防毒マスクを着用する。" }],
-      "HandProtection": [{ "FullText": "保護手袋を着用する。" }]
-    }
-  },
-  "PhysicalChemicalProperties": {
-    "BasePhysicalChemicalProperties": { "PhysicalState": "液体", "Colour": "無色", "Odour": "特異臭" },
-    "MeltingPointRelated": [{ "ItemName": "融点", "NumericRangeWithUnitAndQualifier": { "ExactValue": { "Value": -117.0 }, "Unit": "°C" } }],
-    "BoilingPointRelated": [{ "ItemName": "沸点", "NumericRangeWithUnitAndQualifier": { "ExactValue": { "Value": 78.4 }, "Unit": "°C" } }],
-    "FlashPoint": [{ "NumericRangeWithUnitAndQualifier": { "ExactValue": { "Value": 13.0 }, "Unit": "°C" } }],
-    "VapourPressure": [{ "NumericRangeWithUnitAndQualifier": { "ExactValue": { "Value": 5.9 }, "Unit": "kPa" } }],
-    "Densities": [{ "NumericRangeWithUnitAndQualifier": { "ExactValue": { "Value": 0.789 }, "Unit": "g/cm3" } }],
-    "Solubilities": { "WaterSolubility": [{ "AdditionalInfo": { "FullText": ["水に混和する"] } }] },
-    "OtherPhysicalChemicalProperty": [{ "ItemName": "その他の物性", "AdditionalInfo": { "FullText": ["テキスト形式の補足情報"] } }]
-  },
-  "StabilityReactivity": {
-    "ReactivityDescription": "反応性についての説明",
-    "StabilityDescription": "通常の保管条件で安定",
-    "HazardousReactions": { "FullText": "強酸化剤と反応する。" },
-    "ConditionsToAvoid": "熱、火花、炎",
-    "MaterialsToAvoid": "強酸化剤",
-    "HazardousDecompositionProducts": { "Substance": "炭素酸化物" }
-  },
-  "ToxicologicalInformation": [{
-    "AcuteToxicity": { "ExposureRoute": [{ "ExposureRouteName": "経口", "Category": "区分4", "AdditionalInfo": { "FullText": ["LD50 ラット 経口 7060 mg/kg"] } }] },
-    "SkinCorrosionIrritation": { "Category": "区分2", "Result": [{ "AdditionalInfo": { "FullText": ["軽度の皮膚刺激性"] } }] },
-    "EyeDamageOrIrritation": { "Category": "区分1", "Result": [{ "AdditionalInfo": { "FullText": ["軽度の眼刺激性"] } }] },
-    "RespiratorySensitisation": { "Category": "区分1", "Result": [{ "AdditionalInfo": { "FullText": ["呼吸器感作性データ"] } }] },
-    "SkinSensitisation": { "Category": "区分1", "Result": [{ "AdditionalInfo": { "FullText": ["皮膚感作性データ"] } }] },
-    "GermCellMutagenicity": { "Category": "区分外", "Result": [{ "AdditionalInfo": { "FullText": ["陰性結果"] } }] },
-    "Carcinogenicity": { "Category": "分類できない", "Result": [{ "AdditionalInfo": { "FullText": ["データなし"] } }] },
-    "ReproductiveToxicity": { "Category": "分類できない", "Result": [{ "AdditionalInfo": { "FullText": ["発生毒性データ"] } }] },
-    "SpecificTargetOrganSE": { "Category": "区分3", "TargetOrgan": ["気道"], "AdditionalInfo": { "FullText": ["分類根拠"] } },
-    "SpecificTargetOrganRE": { "Category": "区分2", "TargetOrgan": ["腎臓"], "AdditionalInfo": { "FullText": ["分類根拠"] } },
-    "AspirationHazard": { "Category": "区分1", "Result": [{ "AdditionalInfo": { "FullText": ["吸引性データ"] } }] },
-    "AdditionalToxicologicalInformation": "その他の毒性情報"
-  }],
-  "EcologicalInformation": [{
-    "EcotoxicologicalInformation": {
-      "AquaticAcuteToxicity": { "Result": [{ "AdditionalInfo": { "FullText": ["LC50 ラット 96h 10000 mg/L"] } }] },
-      "AquaticChronicToxicity": { "Result": [{ "AdditionalInfo": { "FullText": ["NOEC 21d 1000 mg/L"] } }] }
-    },
-    "PersistenceDegradability": {
-      "BiologicalDegradability": "生分解性あり",
-      "AbioticDegradation": "光分解：データなし",
-      "RapidDegradability": true
-    },
-    "AdditionalEcotoxInformation": "その他の生態影響情報"
-  }],
-  "DisposalConsiderations": {
-    "FullText": "廃棄物は関係法令に従って処理する。",
-    "ProductWaste": ["廃棄物処理法に従い処理する"],
-    "PackagingWaste": ["容器はリサイクルまたは適切に廃棄する"]
-  },
-  "TransportInformation": {
-    "InternationalRegulations": [{
-      "RegulationName": [{ "TransportationType": "海上輸送(IMDG)", "FullText": "国連番号：UN1170 品名：ETHANOL" }]
-    }],
-    "DomesticRegulations": [{ "TransportationType": "陸上輸送", "FullText": "消防法：第4類 アルコール類" }]
-  },
-  "RegulatoryInformation": {
-    "OtherLegislation": {
-      "Legislation": [{ "LegislationName": "労働安全衛生法", "Regulations": [{ "RegulationName": "名称等の表示", "AdditionalInfo": { "FullText": ["..."] } }] }]
-    }
-  },
-  "OtherInformation": {
-    "RelatedDocuments": "参考資料リスト",
-    "RevisionInformation": [{ "LastUpdateDate": "YYYY-MM-DD", "FullText": "改訂内容の説明" }],
-    "Desclaimer": "免責事項テキスト"
-  }
-}"#;
-
-const TYPO_WARNINGS: &str = r#"
-CRITICAL — the following key names look like typos but are REQUIRED exactly as shown in the MHLW schema:
-- "HumanExposureAndEmergencyMeasuress"  (two s's at the end — do NOT change to single s)
-- "TestGuidline"  (not "TestGuideline" — the 'e' is missing intentionally)
-- "Desclaimer"  (not "Disclaimer" — letters are transposed intentionally)
-- "gazetteNo"  (lowercase 'g' — do NOT capitalize)
-- "Dose/Concentration"  (literal forward-slash in the key name)
-Use these malformed spellings exactly. Correcting them will break schema validation."#;
 
 /// Build the system prompt for SDS extraction in the given document language.
 fn build_system_prompt(lang: Option<Language>, country: Option<SourceCountry>) -> String {
@@ -1190,17 +573,8 @@ pub async fn extract_sds_from_text<B: LlmBackend + Sync>(
     Ok((sds, warnings))
 }
 
-/// Deserialize LLM JSON output section-by-section, skipping sections with type errors.
-///
-/// Returns `(SdsRoot, Vec<String>)` where the Vec lists skipped section *key names*
-/// (e.g. `["HandlingAndStorage"]`). The full serde error is written to the tracing log.
-fn lenient_deserialize(json_str: &str) -> Result<(SdsRoot, Vec<String>), SdsError> {
-    use crate::schema::*;
-    use tracing::warn;
-
-    // Strip code fences that some models add despite instructions.
-    let json_str = &strip_code_fences(json_str);
-
+/// Parses the model's JSON, repairing it step by step when it does not parse.
+fn parse_repaired(json_str: &str) -> Result<Value, SdsError> {
     // Try parsing as-is first; then progressively more aggressive repair passes.
     //   Pass 1: as-is
     //   Pass 2: remove trailing commas and close unclosed braces/brackets
@@ -1208,7 +582,7 @@ fn lenient_deserialize(json_str: &str) -> Result<(SdsRoot, Vec<String>), SdsErro
     //   Pass 4: remove stray `]` in object context (LLM artifact: `"v"]` instead of `"v"`),
     //           then fix unescaped quotes, then repair
     //   Pass 5: insert missing commas between adjacent objects (`} {` → `},{`), then full repair
-    let mut val: Value = serde_json::from_str(json_str)
+    let val: Value = serde_json::from_str(json_str)
         .or_else(|_| serde_json::from_str(&repair_json(json_str)))
         .or_else(|_| serde_json::from_str(&repair_json(&fix_unescaped_quotes(json_str))))
         .or_else(|_| {
@@ -1239,14 +613,10 @@ fn lenient_deserialize(json_str: &str) -> Result<(SdsRoot, Vec<String>), SdsErro
             ))
         })?;
 
-    // Normalise fields the LLM sometimes returns as arrays instead of strings.
-    normalize_string_fields(&mut val, false);
+    Ok(val)
+}
 
-    let mut obj = match val {
-        Value::Object(map) => map,
-        _ => return Err(SdsError::LlmParse("LLM output is not a JSON object".into())),
-    };
-
+fn unwrap_stacked_sections(obj: &mut serde_json::Map<String, Value>) {
     // Unwrap array-wrapped sections for struct-typed keys.
     //
     // Some LLMs return sections as JSON arrays instead of plain objects:
@@ -1291,6 +661,30 @@ fn lenient_deserialize(json_str: &str) -> Result<(SdsRoot, Vec<String>), SdsErro
             }
         }
     }
+}
+
+/// Deserialize LLM JSON output section-by-section, skipping sections with type errors.
+///
+/// Returns `(SdsRoot, Vec<String>)` where the Vec lists skipped section *key names*
+/// (e.g. `["HandlingAndStorage"]`). The full serde error is written to the tracing log.
+fn lenient_deserialize(json_str: &str) -> Result<(SdsRoot, Vec<String>), SdsError> {
+    use crate::schema::*;
+    use tracing::warn;
+
+    // Strip code fences that some models add despite instructions.
+    let json_str = &strip_code_fences(json_str);
+
+    let mut val = parse_repaired(json_str)?;
+
+    // Normalise fields the LLM sometimes returns as arrays instead of strings.
+    normalize_string_fields(&mut val, false);
+
+    let mut obj = match val {
+        Value::Object(map) => map,
+        _ => return Err(SdsError::LlmParse("LLM output is not a JSON object".into())),
+    };
+
+    unwrap_stacked_sections(&mut obj);
 
     let mut skipped: Vec<&'static str> = Vec::new();
 

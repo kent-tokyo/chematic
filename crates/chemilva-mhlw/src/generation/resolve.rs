@@ -137,6 +137,20 @@ pub(super) fn resolve_measured_properties(
         Err(reason) => unresolved.push(unresolved_for(policy(EXPLOSIVE_LIMITS_PATH), reason)),
     }
 
+    resolve_test_properties(input, sds, &mut unresolved, &mut provenance);
+
+    (unresolved, provenance)
+}
+
+fn resolve_test_properties(
+    input: &ProductInput,
+    sds: &mut SdsRoot,
+    unresolved: &mut Vec<UnresolvedField>,
+    provenance: &mut Vec<FieldProvenance>,
+) {
+    let mp = &input.measured_properties;
+    let evidence = &input.evidence;
+
     match resolve_test_result(&mp.self_reactivity, evidence, policy(SELF_REACTIVITY_PATH)) {
         Ok((tr, source)) => {
             apply_self_reactivity(sds, tr);
@@ -180,8 +194,6 @@ pub(super) fn resolve_measured_properties(
         }
         Err(reason) => unresolved.push(unresolved_for(policy(METAL_CORROSIVITY_PATH), reason)),
     }
-
-    (unresolved, provenance)
 }
 
 /// Checks whether `evidence_id` resolves to an [`EvidenceSource`] eligible

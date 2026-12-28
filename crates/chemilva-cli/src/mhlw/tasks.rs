@@ -248,15 +248,14 @@ pub struct RenderParams {
 // Task runners — shared by CLI and GUI
 // ---------------------------------------------------------------------------
 
-pub async fn run_to_json(params: ToJsonParams, log: LogFn) -> anyhow::Result<()> {
-    let llm_config = LlmConfig {
-        model: params.model.clone(),
-        max_tokens: params.quality.max_tokens(),
-    };
-    let is_url = params.input.starts_with("http://") || params.input.starts_with("https://");
-
+/// `--lang` when given, otherwise detected from the input.
+async fn detect_source_language(
+    params: &ToJsonParams,
+    is_url: bool,
+    log: &LogFn,
+) -> Option<Language> {
     // Auto-detect source language when not specified by the user.
-    let source_language = if params.lang.is_some() {
+    if params.lang.is_some() {
         params.lang
     } else {
         let detected = if is_url {
@@ -273,43 +272,30 @@ pub async fn run_to_json(params: ToJsonParams, log: LogFn) -> anyhow::Result<()>
             ));
         }
         detected
-    };
+    }
+}
 
-    let convert_config = ConvertConfig {
-        source_language,
-        source_country: params.country,
-        output_language: Language::default(),
-        max_chars: params.quality.max_chars(),
-        correction: if params.correct {
-            Some(CorrectionConfig::default())
-        } else {
-            None
-        },
-    };
-    let backend = Arc::new(build_backend(
-        params.provider,
-        params.api_key.clone(),
-        llm_config,
-        params.base_url.clone(),
-    ));
-
-    log(format!("Extracting text from {} ...", params.input));
-
+async fn convert_input(
+    params: &ToJsonParams,
+    is_url: bool,
+    backend: &BackendKind,
+    convert_config: &ConvertConfig,
+    source_language: Option<Language>,
+    log: &LogFn,
+) -> anyhow::Result<(SdsRoot, ConversionReport)> {
     // language_auto_detected: track whether the user specified --lang or we inferred it.
     let user_specified_lang = params.lang.is_some();
 
-    let (sds, report) = if is_url {
+    Ok(if is_url {
         // URL: no structured report yet — build one from warnings.
-        let (sds, warnings) = convert_url_to_json(&params.input, &*backend, &convert_config)
+        let (sds, warnings) = convert_url_to_json(&params.input, backend, convert_config)
             .await
             .map_err(anyhow::Error::from)?;
         let eff_lang = source_language.unwrap_or_default();
         let report = ConversionReport::from_sds(&sds, eff_lang, !user_specified_lang, warnings);
         (sds, report)
     } else {
-        match convert_to_json_with_report(Path::new(&params.input), &*backend, &convert_config)
-            .await
-        {
+        match convert_to_json_with_report(Path::new(&params.input), backend, convert_config).await {
             Ok(pair) => pair,
             Err(SdsError::ImageOnlyPdf(_)) if params.provider == Provider::Anthropic => {
                 log("PDF appears image-only — retrying with Claude vision OCR...".to_string());
@@ -341,7 +327,106 @@ pub async fn run_to_json(params: ToJsonParams, log: LogFn) -> anyhow::Result<()>
             }
             Err(e) => return Err(e.into()),
         }
+    })
+}
+
+fn write_report(report: &ConversionReport, final_output: &Path, log: &LogFn) {
+    // Write <stem>_report.json alongside the output JSON.
+    let report_path = report_path_for(final_output);
+    match serde_json::to_string_pretty(&report) {
+        Ok(report_json) => {
+            if let Err(e) = std::fs::write(&report_path, report_json) {
+                log(format!("WARN: could not write report: {e}"));
+            } else {
+                // Summarise key report fields for the operator.
+                log(format!(
+                    "Report: {} populated, {} empty section(s) — see {}",
+                    report.populated_sections.len(),
+                    report.empty_sections.len(),
+                    report_path.display()
+                ));
+                if !report.empty_sections.is_empty() {
+                    log(format!(
+                        "Empty sections: {}",
+                        report.empty_sections.join(", ")
+                    ));
+                }
+            }
+        }
+        Err(e) => log(format!("WARN: could not serialise report: {e}")),
+    }
+}
+
+fn write_compliance_diff(
+    report: &ConversionReport,
+    country: Option<SourceCountry>,
+    final_output: &Path,
+    log: &LogFn,
+) {
+    // Write <stem>_compliance_<country>.json only when --country was explicitly set.
+    if let (Some(diff), Some(country)) = (&report.compliance_diff, country) {
+        let slug = country.slug();
+        let stem = final_output
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("output");
+        let dir = final_output.parent().unwrap_or(Path::new("."));
+        let compliance_path = dir.join(format!("{stem}_compliance_{slug}.json"));
+        match serde_json::to_string_pretty(diff) {
+            Ok(json) => {
+                if let Err(e) = std::fs::write(&compliance_path, json) {
+                    log(format!("WARN: could not write compliance report: {e}"));
+                } else {
+                    log(format!(
+                        "Compliance diff: {} gap(s) — see {}",
+                        diff.gap_count,
+                        compliance_path.display()
+                    ));
+                }
+            }
+            Err(e) => log(format!("WARN: could not serialise compliance report: {e}")),
+        }
+    }
+}
+
+pub async fn run_to_json(params: ToJsonParams, log: LogFn) -> anyhow::Result<()> {
+    let llm_config = LlmConfig {
+        model: params.model.clone(),
+        max_tokens: params.quality.max_tokens(),
     };
+    let is_url = params.input.starts_with("http://") || params.input.starts_with("https://");
+
+    let source_language = detect_source_language(&params, is_url, &log).await;
+
+    let convert_config = ConvertConfig {
+        source_language,
+        source_country: params.country,
+        output_language: Language::default(),
+        max_chars: params.quality.max_chars(),
+        correction: if params.correct {
+            Some(CorrectionConfig::default())
+        } else {
+            None
+        },
+    };
+    let backend = Arc::new(build_backend(
+        params.provider,
+        params.api_key.clone(),
+        llm_config,
+        params.base_url.clone(),
+    ));
+
+    log(format!("Extracting text from {} ...", params.input));
+
+    let (sds, report) = convert_input(
+        &params,
+        is_url,
+        &backend,
+        &convert_config,
+        source_language,
+        &log,
+    )
+    .await?;
     for w in &report.warnings {
         log(format!("WARN: {w}"));
     }
@@ -378,55 +463,8 @@ pub async fn run_to_json(params: ToJsonParams, log: LogFn) -> anyhow::Result<()>
     };
     log(format!("Saved JSON to {}", final_output.display()));
 
-    // Write <stem>_report.json alongside the output JSON.
-    let report_path = report_path_for(&final_output);
-    match serde_json::to_string_pretty(&report) {
-        Ok(report_json) => {
-            if let Err(e) = std::fs::write(&report_path, report_json) {
-                log(format!("WARN: could not write report: {e}"));
-            } else {
-                // Summarise key report fields for the operator.
-                log(format!(
-                    "Report: {} populated, {} empty section(s) — see {}",
-                    report.populated_sections.len(),
-                    report.empty_sections.len(),
-                    report_path.display()
-                ));
-                if !report.empty_sections.is_empty() {
-                    log(format!(
-                        "Empty sections: {}",
-                        report.empty_sections.join(", ")
-                    ));
-                }
-            }
-        }
-        Err(e) => log(format!("WARN: could not serialise report: {e}")),
-    }
-
-    // Write <stem>_compliance_<country>.json only when --country was explicitly set.
-    if let (Some(diff), Some(country)) = (&report.compliance_diff, params.country) {
-        let slug = country.slug();
-        let stem = final_output
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("output");
-        let dir = final_output.parent().unwrap_or(Path::new("."));
-        let compliance_path = dir.join(format!("{stem}_compliance_{slug}.json"));
-        match serde_json::to_string_pretty(diff) {
-            Ok(json) => {
-                if let Err(e) = std::fs::write(&compliance_path, json) {
-                    log(format!("WARN: could not write compliance report: {e}"));
-                } else {
-                    log(format!(
-                        "Compliance diff: {} gap(s) — see {}",
-                        diff.gap_count,
-                        compliance_path.display()
-                    ));
-                }
-            }
-            Err(e) => log(format!("WARN: could not serialise compliance report: {e}")),
-        }
-    }
+    write_report(&report, &final_output, &log);
+    write_compliance_diff(&report, params.country, &final_output, &log);
 
     Ok(())
 }

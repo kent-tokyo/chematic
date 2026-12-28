@@ -366,28 +366,7 @@ async fn execute(command: Commands) -> anyhow::Result<()> {
             model,
             provider,
             base_url,
-        } => {
-            if section != 4 {
-                anyhow::bail!("assist v1 only supports --section 4 (first-aid measures)");
-            }
-            let provider = Provider::from(provider);
-            let api_key = resolve_api_key(api_key, provider)?;
-            let model =
-                model.unwrap_or_else(|| provider.default_model(Quality::Medium).to_string());
-
-            tasks::run_assist(
-                AssistParams {
-                    source,
-                    output,
-                    provider,
-                    api_key,
-                    model,
-                    base_url,
-                },
-                Arc::clone(&log),
-            )
-            .await?;
-        }
+        } => exec_assist(source, section, output, api_key, model, provider, base_url).await?,
 
         Commands::ToJson {
             input,
@@ -406,65 +385,24 @@ async fn execute(command: Commands) -> anyhow::Result<()> {
             correct,
             suggested_name,
         } => {
-            let provider = Provider::from(provider);
-            let quality = Quality::from(quality);
-            let api_key = resolve_api_key(api_key, provider)?;
-            let model = model.unwrap_or_else(|| provider.default_model(quality).to_string());
-            let country = country.map(SourceCountry::from);
-
-            eprintln!(
-                "Quality: {} (max_chars={}, max_tokens={}, model={})",
-                quality.label(),
-                quality.max_chars(),
-                quality.max_tokens(),
-                model
-            );
-
-            match (input, input_dir) {
-                (Some(input), None) => {
-                    let output = output.ok_or_else(|| anyhow::anyhow!("--output required"))?;
-                    tasks::run_to_json(
-                        ToJsonParams {
-                            input,
-                            output,
-                            provider,
-                            api_key,
-                            model,
-                            quality,
-                            lang: lang.map(Language::from),
-                            country,
-                            base_url,
-                            enrich,
-                            correct,
-                            use_suggested_filename: suggested_name,
-                        },
-                        Arc::clone(&log),
-                    )
-                    .await?;
-                }
-                (None, Some(dir)) => {
-                    let out_dir =
-                        output_dir.ok_or_else(|| anyhow::anyhow!("--output-dir required"))?;
-                    std::fs::create_dir_all(&out_dir)?;
-                    batch_to_json(
-                        &dir,
-                        &out_dir,
-                        provider,
-                        api_key,
-                        model,
-                        quality,
-                        lang.map(Language::from),
-                        country,
-                        base_url,
-                        concurrency,
-                        enrich,
-                        correct,
-                        suggested_name,
-                    )
-                    .await;
-                }
-                _ => anyhow::bail!("Specify either --input or --input-dir"),
-            }
+            exec_to_json(ToJsonArgs {
+                input,
+                input_dir,
+                output,
+                output_dir,
+                api_key,
+                lang,
+                country,
+                model,
+                provider,
+                base_url,
+                quality,
+                concurrency,
+                enrich,
+                correct,
+                suggested_name,
+            })
+            .await?
         }
 
         Commands::Render {
@@ -475,80 +413,15 @@ async fn execute(command: Commands) -> anyhow::Result<()> {
             to,
             lang,
             template,
-        } => {
-            let lang = Language::from(lang);
-            let format = RenderFormat::from(to);
-            match (input, input_dir) {
-                (Some(input), None) => {
-                    let output = output.ok_or_else(|| anyhow::anyhow!("--output required"))?;
-                    tasks::run_render(
-                        RenderParams {
-                            input,
-                            output,
-                            lang,
-                            format,
-                            template,
-                        },
-                        Arc::clone(&log),
-                    )
-                    .await?;
-                }
-                (None, Some(dir)) => {
-                    let out_dir =
-                        output_dir.ok_or_else(|| anyhow::anyhow!("--output-dir required"))?;
-                    std::fs::create_dir_all(&out_dir)?;
-                    match format {
-                        RenderFormat::Docx => {
-                            batch_to_docx(&dir, &out_dir, lang, template.as_deref())?
-                        }
-                        RenderFormat::Html => batch_to_html(&dir, &out_dir, lang)?,
-                        RenderFormat::Pdf => batch_to_pdf(&dir, &out_dir, lang)?,
-                    }
-                }
-                _ => anyhow::bail!("Specify either --input or --input-dir"),
-            }
-        }
+        } => exec_render(input, input_dir, output, output_dir, to, lang, template).await?,
 
         Commands::Validate {
             input,
             json,
             strict_mhlw,
-        } => {
-            let findings = tasks::run_validate(input, Arc::clone(&log)).await?;
-            if json {
-                println!("{}", serde_json::to_string_pretty(&findings)?);
-            }
-            if strict_mhlw {
-                let has_high_or_crit = findings
-                    .iter()
-                    .any(|f| f.level == "HIGH" || f.level == "CRIT");
-                if has_high_or_crit {
-                    eprintln!("strict-mhlw: HIGH/CRIT findings present — see warnings above.");
-                    std::process::exit(1);
-                }
-            } else if !findings.is_empty() && !json {
-                std::process::exit(1);
-            }
-        }
+        } => exec_validate(input, json, strict_mhlw).await?,
 
-        Commands::ExtractText { input, output } => {
-            use anyhow::Context as _;
-            use chemilva_mhlw::{extract_text, extract_text_from_url};
-            let is_url = input.starts_with("http://") || input.starts_with("https://");
-            let text = if is_url {
-                extract_text_from_url(&input).await?
-            } else {
-                extract_text(Path::new(&input)).await?
-            };
-            match output {
-                Some(path) => {
-                    std::fs::write(&path, &text)
-                        .with_context(|| format!("writing {}", path.display()))?;
-                    eprintln!("Saved text to {}", path.display());
-                }
-                None => print!("{text}"),
-            }
-        }
+        Commands::ExtractText { input, output } => exec_extract_text(input, output).await?,
 
         Commands::DetectLang { input } => {
             use chemilva_mhlw::{detect_language_from_file, detect_language_from_url};
@@ -560,6 +433,216 @@ async fn execute(command: Commands) -> anyhow::Result<()> {
             };
             println!("{} ({})", lang.name_en(), lang.bcp47());
         }
+    }
+    Ok(())
+}
+
+async fn exec_validate(input: PathBuf, json: bool, strict_mhlw: bool) -> anyhow::Result<()> {
+    let log: LogFn = tasks::stdout_log();
+    let findings = tasks::run_validate(input, Arc::clone(&log)).await?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&findings)?);
+    }
+    if strict_mhlw {
+        let has_high_or_crit = findings
+            .iter()
+            .any(|f| f.level == "HIGH" || f.level == "CRIT");
+        if has_high_or_crit {
+            eprintln!("strict-mhlw: HIGH/CRIT findings present — see warnings above.");
+            std::process::exit(1);
+        }
+    } else if !findings.is_empty() && !json {
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+async fn exec_assist(
+    source: PathBuf,
+    section: u32,
+    output: PathBuf,
+    api_key: Option<String>,
+    model: Option<String>,
+    provider: CliProvider,
+    base_url: Option<String>,
+) -> anyhow::Result<()> {
+    let log: LogFn = tasks::stdout_log();
+    if section != 4 {
+        anyhow::bail!("assist v1 only supports --section 4 (first-aid measures)");
+    }
+    let provider = Provider::from(provider);
+    let api_key = resolve_api_key(api_key, provider)?;
+    let model = model.unwrap_or_else(|| provider.default_model(Quality::Medium).to_string());
+
+    tasks::run_assist(
+        AssistParams {
+            source,
+            output,
+            provider,
+            api_key,
+            model,
+            base_url,
+        },
+        Arc::clone(&log),
+    )
+    .await?;
+    Ok(())
+}
+
+async fn exec_extract_text(input: String, output: Option<PathBuf>) -> anyhow::Result<()> {
+    use anyhow::Context as _;
+    use chemilva_mhlw::{extract_text, extract_text_from_url};
+    let is_url = input.starts_with("http://") || input.starts_with("https://");
+    let text = if is_url {
+        extract_text_from_url(&input).await?
+    } else {
+        extract_text(Path::new(&input)).await?
+    };
+    match output {
+        Some(path) => {
+            std::fs::write(&path, &text).with_context(|| format!("writing {}", path.display()))?;
+            eprintln!("Saved text to {}", path.display());
+        }
+        None => print!("{text}"),
+    }
+    Ok(())
+}
+
+struct ToJsonArgs {
+    input: Option<String>,
+    input_dir: Option<PathBuf>,
+    output: Option<PathBuf>,
+    output_dir: Option<PathBuf>,
+    api_key: Option<String>,
+    lang: Option<CliLanguage>,
+    country: Option<CliCountry>,
+    model: Option<String>,
+    provider: CliProvider,
+    base_url: Option<String>,
+    quality: CliQuality,
+    concurrency: usize,
+    enrich: bool,
+    correct: bool,
+    suggested_name: bool,
+}
+
+async fn exec_to_json(args: ToJsonArgs) -> anyhow::Result<()> {
+    let ToJsonArgs {
+        input,
+        input_dir,
+        output,
+        output_dir,
+        api_key,
+        lang,
+        country,
+        model,
+        provider,
+        base_url,
+        quality,
+        concurrency,
+        enrich,
+        correct,
+        suggested_name,
+    } = args;
+    let log: LogFn = tasks::stdout_log();
+    let provider = Provider::from(provider);
+    let quality = Quality::from(quality);
+    let api_key = resolve_api_key(api_key, provider)?;
+    let model = model.unwrap_or_else(|| provider.default_model(quality).to_string());
+    let country = country.map(SourceCountry::from);
+
+    eprintln!(
+        "Quality: {} (max_chars={}, max_tokens={}, model={})",
+        quality.label(),
+        quality.max_chars(),
+        quality.max_tokens(),
+        model
+    );
+
+    match (input, input_dir) {
+        (Some(input), None) => {
+            let output = output.ok_or_else(|| anyhow::anyhow!("--output required"))?;
+            tasks::run_to_json(
+                ToJsonParams {
+                    input,
+                    output,
+                    provider,
+                    api_key,
+                    model,
+                    quality,
+                    lang: lang.map(Language::from),
+                    country,
+                    base_url,
+                    enrich,
+                    correct,
+                    use_suggested_filename: suggested_name,
+                },
+                Arc::clone(&log),
+            )
+            .await?;
+        }
+        (None, Some(dir)) => {
+            let out_dir = output_dir.ok_or_else(|| anyhow::anyhow!("--output-dir required"))?;
+            std::fs::create_dir_all(&out_dir)?;
+            batch_to_json(
+                &dir,
+                &out_dir,
+                provider,
+                api_key,
+                model,
+                quality,
+                lang.map(Language::from),
+                country,
+                base_url,
+                concurrency,
+                enrich,
+                correct,
+                suggested_name,
+            )
+            .await;
+        }
+        _ => anyhow::bail!("Specify either --input or --input-dir"),
+    }
+    Ok(())
+}
+
+async fn exec_render(
+    input: Option<PathBuf>,
+    input_dir: Option<PathBuf>,
+    output: Option<PathBuf>,
+    output_dir: Option<PathBuf>,
+    to: CliRenderFormat,
+    lang: CliLanguage,
+    template: Option<PathBuf>,
+) -> anyhow::Result<()> {
+    let log: LogFn = tasks::stdout_log();
+    let lang = Language::from(lang);
+    let format = RenderFormat::from(to);
+    match (input, input_dir) {
+        (Some(input), None) => {
+            let output = output.ok_or_else(|| anyhow::anyhow!("--output required"))?;
+            tasks::run_render(
+                RenderParams {
+                    input,
+                    output,
+                    lang,
+                    format,
+                    template,
+                },
+                Arc::clone(&log),
+            )
+            .await?;
+        }
+        (None, Some(dir)) => {
+            let out_dir = output_dir.ok_or_else(|| anyhow::anyhow!("--output-dir required"))?;
+            std::fs::create_dir_all(&out_dir)?;
+            match format {
+                RenderFormat::Docx => batch_to_docx(&dir, &out_dir, lang, template.as_deref())?,
+                RenderFormat::Html => batch_to_html(&dir, &out_dir, lang)?,
+                RenderFormat::Pdf => batch_to_pdf(&dir, &out_dir, lang)?,
+            }
+        }
+        _ => anyhow::bail!("Specify either --input or --input-dir"),
     }
     Ok(())
 }
