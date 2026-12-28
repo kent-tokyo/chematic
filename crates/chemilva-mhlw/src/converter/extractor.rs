@@ -1,6 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+use markup5ever_rcdom::{Handle, NodeData, RcDom};
+
 use crate::error::SdsError;
 
 /// Default maximum characters to send to the LLM — consistent with ConvertConfig::default().
@@ -605,24 +607,6 @@ pub fn extract_text_from_xlsx(path: &Path) -> Result<String, SdsError> {
     Ok(out)
 }
 
-/// Returns lazily-initialised, shared CSS selectors for HTML extraction.
-fn html_selectors() -> (
-    &'static scraper::Selector,
-    &'static scraper::Selector,
-    &'static scraper::Selector,
-) {
-    use scraper::Selector;
-    use std::sync::OnceLock;
-    static ROW: OnceLock<Selector> = OnceLock::new();
-    static CELL: OnceLock<Selector> = OnceLock::new();
-    static BODY: OnceLock<Selector> = OnceLock::new();
-    (
-        ROW.get_or_init(|| Selector::parse("tr").expect("static CSS selector is valid")),
-        CELL.get_or_init(|| Selector::parse("td, th").expect("static CSS selector is valid")),
-        BODY.get_or_init(|| Selector::parse("body").expect("static CSS selector is valid")),
-    )
-}
-
 /// Returns a long-lived shared `reqwest::Client` for URL fetches.
 /// Avoids creating a new client (and TLS context) on every call.
 fn shared_http_client() -> &'static reqwest::Client {
@@ -641,44 +625,66 @@ fn shared_http_client() -> &'static reqwest::Client {
 /// Extract visible text from an HTML string, skipping script/style/nav elements.
 /// Table cells are tab-separated; rows are newline-separated.
 pub fn extract_text_from_html_str(html: &str) -> String {
-    use scraper::Html;
+    use html5ever::tendril::TendrilSink;
 
-    let document = Html::parse_document(html);
-    let (row_sel, cell_sel, body_sel) = html_selectors();
+    let document =
+        html5ever::parse_document(RcDom::default(), Default::default()).one(html);
 
-    let body = match document.select(&body_sel).next() {
+    let body = match elements(&document.document, &["body"]).into_iter().next() {
         Some(b) => b,
         None => return String::new(),
     };
 
     let mut out = String::new();
 
-    for node in body.children() {
-        collect_node_text(
-            scraper::ElementRef::wrap(node),
-            &row_sel,
-            &cell_sel,
-            &mut out,
-        );
+    for node in body.children.borrow().iter() {
+        collect_node_text(node, &mut out);
     }
 
     out
 }
 
-fn collect_node_text(
-    node: Option<scraper::ElementRef<'_>>,
-    row_sel: &scraper::Selector,
-    cell_sel: &scraper::Selector,
-    out: &mut String,
-) {
-    let Some(el) = node else { return };
-    let tag = el.value().name();
+/// Descendant elements with one of the local names, in document order.
+fn elements(node: &Handle, names: &[&str]) -> Vec<Handle> {
+    let mut found = Vec::new();
+    let mut stack: Vec<Handle> = node.children.borrow().iter().rev().cloned().collect();
+    while let Some(next) = stack.pop() {
+        if element_name(&next).is_some_and(|n| names.contains(&n)) {
+            found.push(next.clone());
+        }
+        stack.extend(next.children.borrow().iter().rev().cloned());
+    }
+    found
+}
+
+fn element_name(node: &Handle) -> Option<&str> {
+    match &node.data {
+        NodeData::Element { name, .. } => Some(&name.local),
+        _ => None,
+    }
+}
+
+/// All descendant text, concatenated.
+fn text_of(node: &Handle) -> String {
+    let mut out = String::new();
+    let mut stack: Vec<Handle> = vec![node.clone()];
+    while let Some(next) = stack.pop() {
+        if let NodeData::Text { contents } = &next.data {
+            out.push_str(&contents.borrow());
+        }
+        stack.extend(next.children.borrow().iter().rev().cloned());
+    }
+    out
+}
+
+fn collect_node_text(el: &Handle, out: &mut String) {
+    let Some(tag) = element_name(el) else { return };
 
     if tag == "table" {
-        for row in el.select(row_sel) {
-            let cells: Vec<String> = row
-                .select(cell_sel)
-                .map(|c| c.text().collect::<String>().trim().to_string())
+        for row in elements(el, &["tr"]) {
+            let cells: Vec<String> = elements(&row, &["td", "th"])
+                .iter()
+                .map(|c| text_of(c).trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect();
             if !cells.is_empty() {
@@ -722,15 +728,16 @@ fn collect_node_text(
         out.push('\n');
     }
 
-    for child in el.children() {
-        if let Some(text) = child.value().as_text() {
-            let t = text.trim();
+    for child in el.children.borrow().iter() {
+        if let NodeData::Text { contents } = &child.data {
+            let contents = contents.borrow();
+            let t = contents.trim();
             if !t.is_empty() {
                 out.push_str(t);
                 out.push(' ');
             }
-        } else if let Some(child_el) = scraper::ElementRef::wrap(child) {
-            collect_node_text(Some(child_el), row_sel, cell_sel, out);
+        } else {
+            collect_node_text(child, out);
         }
     }
 
