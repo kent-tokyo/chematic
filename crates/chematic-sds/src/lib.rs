@@ -5,15 +5,19 @@ mod compare;
 mod concentration;
 mod mixture;
 mod model;
+mod properties;
 mod quantity;
 mod review;
+mod structured;
 mod validate;
 pub use chematic_regulatory::Error;
 pub use compare::{Change, ChangeArea, Diff, Impact, compare};
 pub use model::*;
+pub use properties::property_key;
 pub use quantity::{QuantityComparison, compare_quantities};
 pub use review::{CheckStatus, Checks, Review};
 use serde::{Deserialize, Serialize};
+pub use structured::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -68,12 +72,13 @@ impl Document {
 
 /// The [`Review`] of a document as JSON: status, checks and the report fields.
 pub fn validate_json(json: &str) -> Result<String, Error> {
-    serde_json::to_string(&Document::from_json(json)?.review()).map_err(|e| Error(e.to_string()))
+    serde_json::to_string(&StructuredDocument::from_json(json)?.review())
+        .map_err(|e| Error(e.to_string()))
 }
 
 /// The [`Diff`] between an earlier and a later document as JSON.
 pub fn compare_json(old_json: &str, new_json: &str) -> Result<String, Error> {
-    let old = Document::from_json(old_json)?;
-    let new = Document::from_json(new_json)?;
-    serde_json::to_string(&compare(&old, &new)).map_err(|e| Error(e.to_string()))
+    let old = StructuredDocument::from_json(old_json)?;
+    let new = StructuredDocument::from_json(new_json)?;
+    serde_json::to_string(&compare_structured(&old, &new)).map_err(|e| Error(e.to_string()))
 }

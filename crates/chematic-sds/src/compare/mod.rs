@@ -21,6 +21,7 @@ pub enum ChangeArea {
     Property,
     Regulatory,
     Section,
+    Transport,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,10 +56,10 @@ pub struct Diff {
     pub changes: Vec<Change>,
 }
 
-struct Changes(Vec<Change>);
+pub(crate) struct Changes(Vec<Change>);
 
 impl Changes {
-    fn add(
+    pub(crate) fn add(
         &mut self,
         area: ChangeArea,
         code: &str,
@@ -217,8 +218,18 @@ fn sections(old: &Document, new: &Document, out: &mut Changes) {
     }
 }
 
-/// Compare an earlier and a later revision.
-pub fn compare(old: &Document, new: &Document) -> Diff {
+impl Changes {
+    pub(crate) fn finish(self, old: &Document, new: &Document) -> Diff {
+        Diff {
+            old_revision: old.revision.clone(),
+            new_revision: new.revision.clone(),
+            requires_review: self.0.iter().any(|c| c.impact == Impact::Review),
+            changes: self.0,
+        }
+    }
+}
+
+pub(crate) fn documents(old: &Document, new: &Document) -> Changes {
     let mut out = Changes(Vec::new());
     metadata(old, new, &mut out);
     composition::compare(old, new, &mut out);
@@ -226,10 +237,10 @@ pub fn compare(old: &Document, new: &Document) -> Diff {
     values::properties(old, new, &mut out);
     values::regulations(old, new, &mut out);
     sections(old, new, &mut out);
-    Diff {
-        old_revision: old.revision.clone(),
-        new_revision: new.revision.clone(),
-        requires_review: out.0.iter().any(|c| c.impact == Impact::Review),
-        changes: out.0,
-    }
+    out
+}
+
+/// Compare an earlier and a later revision.
+pub fn compare(old: &Document, new: &Document) -> Diff {
+    documents(old, new).finish(old, new)
 }

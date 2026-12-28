@@ -128,7 +128,7 @@ pub fn sds_compare_json(old_json: &str, new_json: &str) -> Result<String, JsValu
 #[cfg(feature = "sds")]
 #[wasm_bindgen]
 pub fn sds_roundtrip_json(document_json: &str) -> Result<String, JsValue> {
-    chematic_sds::Document::from_json(document_json)
+    chematic_sds::StructuredDocument::from_json(document_json)
         .and_then(|d| d.to_json())
         .map_err(error)
 }

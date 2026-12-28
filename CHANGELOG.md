@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   with unit conversion, regulatory claims, supplier and section text) and
   quantity comparison, in Rust, Python (`sds.compare`, `sds.load`), CLI
   (`chematic sds old.json --compare new.json`, `--strict`) and WASM.
+- `chematic-sds`: schema version 2 with structured `details` for sections 1, 2,
+  3, 14 and 15, checks across sections, and multilingual section 9 property
+  names. Version 1 documents are read unchanged.
 - `chematic-ghs`: language-independent endpoint keys and category comparison
   for Japanese, English, Chinese and Korean notation.
 

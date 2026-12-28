@@ -66,6 +66,10 @@ class Diff:
         return self._area("regulatory")
 
     @property
+    def transport_changes(self) -> list[Change]:
+        return self._area("transport")
+
+    @property
     def administrative_changes(self) -> list[Change]:
         return [c for c in self.changes if c.impact == "administrative"]
 

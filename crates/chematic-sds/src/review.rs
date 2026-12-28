@@ -112,32 +112,35 @@ fn summable(d: &Document) -> bool {
         && basis.is_some()
 }
 
+pub(crate) fn build(d: &Document, report: ValidationReport) -> Review {
+    let has_components = !d.composition.components.is_empty();
+    let checks = Checks {
+        document_structure: status(&report, Area::Structure, true),
+        substance_identity: status(&report, Area::Identity, has_components),
+        composition: status(&report, Area::Composition, summable(d)),
+        properties: status(&report, Area::Properties, !d.properties.is_empty()),
+        ghs_classification: status(&report, Area::Ghs, !d.ghs.is_empty()),
+        regulatory: status(&report, Area::Regulatory, !d.regulations.is_empty()),
+        provenance: status(&report, Area::Provenance, !d.sources.is_empty()),
+    };
+    let all = checks.all();
+    let status = if !report.consistent || all.contains(&CheckStatus::Failed) {
+        CheckStatus::Failed
+    } else if all.iter().any(|&c| c != CheckStatus::Passed) || !report.issues.is_empty() {
+        CheckStatus::NeedsReview
+    } else {
+        CheckStatus::Passed
+    };
+    Review {
+        status,
+        checks,
+        report,
+    }
+}
+
 impl Document {
     /// [`Document::validate`] with a status for each area.
     pub fn review(&self) -> Review {
-        let report = self.validate();
-        let has_components = !self.composition.components.is_empty();
-        let checks = Checks {
-            document_structure: status(&report, Area::Structure, true),
-            substance_identity: status(&report, Area::Identity, has_components),
-            composition: status(&report, Area::Composition, summable(self)),
-            properties: status(&report, Area::Properties, !self.properties.is_empty()),
-            ghs_classification: status(&report, Area::Ghs, !self.ghs.is_empty()),
-            regulatory: status(&report, Area::Regulatory, !self.regulations.is_empty()),
-            provenance: status(&report, Area::Provenance, !self.sources.is_empty()),
-        };
-        let all = checks.all();
-        let status = if !report.consistent || all.contains(&CheckStatus::Failed) {
-            CheckStatus::Failed
-        } else if all.iter().any(|&c| c != CheckStatus::Passed) || !report.issues.is_empty() {
-            CheckStatus::NeedsReview
-        } else {
-            CheckStatus::Passed
-        };
-        Review {
-            status,
-            checks,
-            report,
-        }
+        build(self, self.validate())
     }
 }

@@ -275,3 +275,21 @@ pub fn compare_quantities(a: &str, a_unit: &str, b: &str, b_unit: &str) -> Quant
         _ => EqualWithinRounding,
     }
 }
+
+/// Lowest and highest °C a stated temperature allows; an open side is infinite.
+pub(crate) fn celsius_bounds(value: &str, unit_text: &str) -> Option<(f64, f64)> {
+    let (u, found) = (unit(unit_text)?, range(value)?);
+    if u.dimension != Dimension::Temperature || found.approximate {
+        return None;
+    }
+    let celsius = |side: Option<Bound>, open: f64| {
+        side.map_or(open, |b| {
+            let value = b.number.value * u.scale + u.offset - 273.15;
+            (value * 1e6).round() / 1e6
+        })
+    };
+    Some((
+        celsius(found.lower, f64::NEG_INFINITY),
+        celsius(found.upper, f64::INFINITY),
+    ))
+}

@@ -1,12 +1,15 @@
 //! Properties compared as quantities, and supplied regulatory assertions.
 use super::{ChangeArea, Changes, Impact, collapse, group, subject_key};
-use crate::{Document, Property, QuantityComparison, RegulatoryClaim, compare_quantities};
+use crate::{
+    Document, Property, QuantityComparison, RegulatoryClaim, compare_quantities, property_key,
+};
 use chematic_resolver::normalize_name;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn properties_by_name(d: &Document) -> BTreeMap<String, Vec<&Property>> {
     group(d.properties.iter().map(|p| {
-        let name = normalize_name(&p.name).to_lowercase();
+        let name = property_key(&p.name)
+            .map_or_else(|| normalize_name(&p.name).to_lowercase(), str::to_string);
         (format!("properties.{}.{name}", p.section), p)
     }))
 }

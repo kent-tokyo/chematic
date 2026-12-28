@@ -16,10 +16,10 @@ pub(super) struct Options {
     strict: bool,
 }
 
-fn load(path: &Path) -> Result<chematic_sds::Document, String> {
+fn load(path: &Path) -> Result<chematic_sds::StructuredDocument, String> {
     let file = (path.as_os_str() != "-").then(|| path.to_path_buf());
     let input = super::read_limited_input(file.as_ref(), super::MAX_INPUT_BYTES)?;
-    chematic_sds::Document::from_json(&input).map_err(|e| e.to_string())
+    chematic_sds::StructuredDocument::from_json(&input).map_err(|e| e.to_string())
 }
 
 pub(super) fn run(o: Options) -> Result<(), String> {
@@ -28,7 +28,7 @@ pub(super) fn run(o: Options) -> Result<(), String> {
         return super::write_output(None, &d.to_json().map_err(|e| e.to_string())?);
     }
     if let Some(newer) = &o.compare {
-        let diff = chematic_sds::compare(&d, &load(newer)?);
+        let diff = chematic_sds::compare_structured(&d, &load(newer)?);
         let text = serde_json::to_string_pretty(&diff).map_err(|e| e.to_string())?;
         return super::write_output(None, &text);
     }

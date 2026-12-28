@@ -65,6 +65,22 @@ GHS classification, regulatory, provenance) with `passed`, `needs_review`,
 every area passed. The JSON report of the CLI, Python and WASM carries `status`
 and `checks` beside `consistent` and `issues`.
 
+## Structured details (schema version 2)
+
+`StructuredDocument` reads version 1 unchanged and version 2, which adds an
+optional `details` object: `identification` (section 1), `hazard_summary`
+(section 2: classifications, pictograms, signal word, H/P codes, other
+hazards), `composition` (section 3: substance or mixture, EC and gazette
+numbers, SMILES, InChIKey), `transport` (section 14) and `designations`
+(section 15). The CLI, Python and WASM accept both versions.
+
+Checks across sections are warnings and name both sides: flash point against the
+flammable liquid category, H codes and label elements against classifications,
+transport class against physical hazards, and section 15 against the listed
+components. No code, pictogram or classification is derived from another.
+Section 9 names are recognised across Japanese, English, Chinese and Korean
+(`property_key`). Sections 8, 11 and 12 remain free text and `properties`.
+
 ## Comparing revisions
 
 `compare(&old, &new)` reports changes by area with an impact of `review`,
