@@ -202,6 +202,22 @@ fn composition(d: &Document, r: &mut ValidationReport) {
 
 fn composition_totals(d: &Document, r: &mut ValidationReport) {
     let cs = &d.composition.components;
+    if cs.is_empty() {
+        // An empty list cannot account for a whole product; a partial
+        // disclosure may legitimately still be missing its ingredients.
+        let severity = if d.composition.complete {
+            Error
+        } else {
+            Warning
+        };
+        r.add(
+            severity,
+            "empty_composition",
+            "composition.components",
+            "no component is listed; the product composition cannot be checked",
+        );
+        return;
+    }
     let same_basis = cs.first().is_some_and(|first| {
         cs.iter()
             .all(|c| c.concentration.basis == first.concentration.basis)
@@ -211,7 +227,7 @@ fn composition_totals(d: &Document, r: &mut ValidationReport) {
             Warning,
             "composition_basis",
             "composition",
-            "missing, invalid or mixed-basis composition cannot be summed",
+            "invalid or mixed-basis composition cannot be summed",
         );
         return;
     }

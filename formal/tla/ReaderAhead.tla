@@ -11,7 +11,7 @@ CONSTANTS
   Batches,    \* batches the reader starts
   Gate,       \* a fork closes a gate that keeps new batches off the pool
   ChildReset, \* the child clears the count and the gate it inherited
-  DropLeaks   \* the child leaks an inherited channel instead of dropping it
+  DropLeaks   \* the child leaks an inherited result slot instead of dropping it
 
 VARIABLES
   started,    \* batches started so far
@@ -77,7 +77,7 @@ ChildForks ==
   /\ child' = IF cCount = 0 THEN "forked" ELSE "stuck"
   /\ UNCHANGED <<started, reader, worker, count, gate, forker, cCount, cGate, cWorker>>
 
-\* Dropping a channel waits for a message that is half sent.
+\* Dropping a slot that is being filled would wait on a worker the child lacks.
 ChildDrops ==
   /\ child = "running"
   /\ child' = IF cWorker = "sending" /\ ~DropLeaks THEN "stuck" ELSE "dropped"

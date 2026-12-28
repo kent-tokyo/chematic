@@ -51,6 +51,12 @@ jobs:
           shasum -a 256 candidate-wheel/*.whl rdkit-wheel/*.whl | tee wheel-sha256.txt
           python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
           python -m pip install --no-deps candidate-wheel/*.whl rdkit-wheel/*.whl
+      - name: SDF read-ahead across fork
+        run: |
+          python -m pip install --require-hashes -r .github/requirements/maturin-pytest.txt
+          for i in $(seq 20); do
+            python -m pytest -q -p no:cacheprovider crates/chematic-py/tests/test_sdf_read_ahead.py
+          done
       - name: InChI profiles
         run: |
           python scripts/validation/published_inchi_profiles.py \

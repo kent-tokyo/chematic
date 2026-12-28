@@ -23,6 +23,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   modules and WASM exports are unchanged. Publishing the next release requires
   the Chemilva crates on crates.io first.
 
+### Fixed
+
+- macOS: a process forked after `chematic` had read an SDF file in the parent,
+  or in the middle of a read, no longer crashes with SIGTRAP when it reads
+  (a regression in 1.3.16).
+- `chematic-sds`: a composition declared complete with no components now fails
+  validation (`empty_composition`) in Rust, Python, CLI and WASM. An empty
+  partial composition stays a review warning.
+
 ## [1.3.16] - 2026-12-27
 
 Offline regulatory list screening, source-attributed GHS data and structured SDS
