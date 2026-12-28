@@ -84,3 +84,6 @@ crates/chematic-wasm-lite/pkg-node/
 
 # AI-agent summary published with the docs site
 !docs/llms.txt
+
+# Stray target directories from builds run inside crates/.
+/crates/target/
