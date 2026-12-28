@@ -65,6 +65,20 @@ Its jobs do not gate the GitHub Release. PyPI must trust `publish-pypi.yml`
 tag that was released without it, run the Release workflow manually from
 `main` with `names_cjk_tag` set to that tag; nothing else is published.
 
+If GitHub never gives the macOS wheel jobs a runner, `release-rerun.yml` runs
+them again, up to three attempts in all; after that, re-run the failed jobs by
+hand. When only macOS x86_64 keeps failing, finish the release without moving
+the tag: run
+the Release workflow manually from `main` with `recover_tag` set to the tag and
+`recover_run_id` to its Release run. It builds and tests only the macOS x86_64
+wheels, from the tag on an Intel runner, reuses the other files of that run and
+then publishes, verifies and creates the GitHub Release as usual.
+[`check_release_recovery.py`](check_release_recovery.py) refuses unless that
+run has finished, everything but its macOS x86_64 wheels passed and the version is on
+no registry. The recovery shares the concurrency group of the tag's Release
+run, so the two never run at the same time. If a publishing job of the
+recovery fails, re-run its failed jobs; do not start a second recovery.
+
 If only some channels publish, check each registry before retrying. Retry
 against the same tag and, where possible, the original artifacts. The
 crates.io job now packages each crate from the exact clean tagged checkout,
