@@ -604,7 +604,19 @@ impl PyPreparedFingerprintIndex {
 // Register
 // ---------------------------------------------------------------------------
 
+/// The version of the bits the named fingerprint produces now.
+///
+/// Store it next to saved fingerprints: fingerprints with different versions
+/// must not be compared. Names are those of the ``Mol`` methods.
+#[pyfunction]
+fn fingerprint_version(name: &str) -> PyResult<u32> {
+    chematic_fp::fingerprint_version(name).ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(format!("unknown fingerprint name: {name}"))
+    })
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(fingerprint_version, m)?)?;
     m.add_class::<PySimilarityIndex>()?;
     m.add_class::<PyPreparedFingerprintIndex>()?;
     mapped_scan::register(m)?;

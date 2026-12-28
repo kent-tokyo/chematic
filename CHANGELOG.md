@@ -26,6 +26,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The Python wheels, source distribution and npm packages include the license
   texts and third-party notices.
 
+### Added
+
+- `fingerprint_version` (Python and Rust) returns the version of the bits a
+  fingerprint produces, to store next to saved fingerprints. See
+  [the compatibility guide](docs/reference/fingerprint-compatibility.md).
+
 ## [1.3.16] - 2026-12-27
 
 Offline regulatory list screening, source-attributed GHS data and structured SDS
