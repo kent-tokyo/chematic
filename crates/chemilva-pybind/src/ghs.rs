@@ -1,4 +1,4 @@
-use chematic_ghs::{Catalog, Identifier};
+use chemilva_ghs::{Catalog, Identifier};
 use pyo3::{exceptions::PyValueError, prelude::*};
 
 #[pyclass(name = "_GhsCatalog", frozen, skip_from_py_object)]

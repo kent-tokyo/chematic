@@ -1,0 +1,17 @@
+[package]
+name = "chemilva-pybind"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared PyO3 bindings for Chemilva"
+publish = false
+
+[dependencies]
+chemilva-regulatory = { path = "../chemilva-regulatory" }
+chemilva-ghs = { path = "../chemilva-ghs" }
+chemilva-sds = { path = "../chemilva-sds" }
+pyo3 = { version = "0.29", features = ["multiple-pymethods"] }
+serde_json = "1.0"

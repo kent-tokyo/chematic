@@ -2,12 +2,12 @@ use pyo3::{exceptions::PyValueError, prelude::*};
 
 #[pyfunction]
 fn _sds_validate_json(document_json: &str) -> PyResult<String> {
-    chematic_sds::validate_json(document_json).map_err(|e| PyValueError::new_err(e.to_string()))
+    chemilva_sds::validate_json(document_json).map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
 #[pyfunction]
 fn _sds_roundtrip_json(document_json: &str) -> PyResult<String> {
-    chematic_sds::Document::from_json(document_json)
+    chemilva_sds::Document::from_json(document_json)
         .and_then(|d| d.to_json())
         .map_err(|e| PyValueError::new_err(e.to_string()))
 }

@@ -1,5 +1,5 @@
 //! Python uses the same indexed, offline Rust catalog as the CLI and facade.
-use chematic_regulatory::{
+use chemilva_regulatory::{
     Catalog, Identifier,
     registry::{Law, Registry},
 };

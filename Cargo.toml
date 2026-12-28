@@ -33,6 +33,8 @@ members = [
     "crates/chemilva-sds",
     "crates/chemilva",
     "crates/chemilva-cli",
+    "crates/chemilva-pybind",
+    "crates/chemilva-py",
     "crates/chematic-names-cjk",
     "crates/chematic-names-en",
     "crates/chematic-mcp",

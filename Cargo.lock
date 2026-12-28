@@ -608,20 +608,18 @@ dependencies = [
  "chematic-elements",
  "chematic-ff",
  "chematic-fp",
- "chematic-ghs",
  "chematic-inchi",
  "chematic-iupac",
  "chematic-mol",
  "chematic-nuclear-data",
  "chematic-perception",
- "chematic-regulatory",
  "chematic-resolver",
  "chematic-rxn",
- "chematic-sds",
  "chematic-smarts",
  "chematic-smiles",
  "chematic-surface",
  "chematic-trajectory",
+ "chemilva-pybind",
  "mimalloc",
  "ndarray",
  "numpy",
@@ -805,6 +803,25 @@ dependencies = [
  "chematic-resolver",
  "chemilva-core",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chemilva-py"
+version = "0.1.0"
+dependencies = [
+ "chemilva-pybind",
+ "pyo3",
+]
+
+[[package]]
+name = "chemilva-pybind"
+version = "0.1.0"
+dependencies = [
+ "chemilva-ghs",
+ "chemilva-regulatory",
+ "chemilva-sds",
+ "pyo3",
  "serde_json",
 ]
 

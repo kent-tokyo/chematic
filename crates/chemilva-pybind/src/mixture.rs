@@ -7,7 +7,7 @@ fn _mixture_evaluate_json(
     as_of: &str,
     rules_json: Option<&str>,
 ) -> PyResult<String> {
-    use chematic_regulatory::mixture::{Mixture, RuleSet};
+    use chemilva_regulatory::mixture::{Mixture, RuleSet};
     let run = || {
         let rules = if let Some(s) = rules_json {
             RuleSet::from_json(s)?
@@ -16,9 +16,9 @@ fn _mixture_evaluate_json(
         };
         let m = Mixture::from_json(mixture_json)?;
         serde_json::to_string(&rules.evaluate(&m, &as_of.parse()?)?)
-            .map_err(|e| chematic_regulatory::Error(e.to_string()))
+            .map_err(|e| chemilva_regulatory::Error(e.to_string()))
     };
-    run().map_err(|e: chematic_regulatory::Error| PyValueError::new_err(e.to_string()))
+    run().map_err(|e: chemilva_regulatory::Error| PyValueError::new_err(e.to_string()))
 }
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_mixture_evaluate_json, m)?)
