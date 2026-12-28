@@ -44,10 +44,13 @@ fn is_v3000_record(block: &str) -> bool {
 // leading whitespace and trailing text on the terminator, while excluding the
 // title/comment header and later SD values from consideration.
 fn sdf_ctab_end(block: &str) -> Option<usize> {
-    let mut end = 0;
-    for (index, line) in block.split_inclusive('\n').enumerate() {
-        end += line.len();
-        if index >= 4 && line.trim_start().starts_with("M  END") {
+    let bytes = block.as_bytes();
+    let header = memchr::memchr_iter(b'\n', bytes).nth(3)? + 1;
+    for found in memchr::memmem::find_iter(&bytes[header..], b"M  END") {
+        let at = header + found;
+        let line = memchr::memrchr(b'\n', &bytes[..at]).map_or(0, |newline| newline + 1);
+        if block[line..at].chars().all(char::is_whitespace) {
+            let end = memchr::memchr(b'\n', &bytes[at..]).map_or(bytes.len(), |n| at + n + 1);
             return Some(end);
         }
     }

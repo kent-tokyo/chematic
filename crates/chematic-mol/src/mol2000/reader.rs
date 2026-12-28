@@ -84,6 +84,10 @@ fn parse_z_coordinate(line: &str, line_number: usize) -> Result<f64, MolParseErr
     let Some(raw) = line.get(20..30) else {
         return Ok(0.0);
     };
+    // The spelling nearly every writer uses for a flat atom.
+    if raw == "    0.0000" {
+        return Ok(0.0);
+    }
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed == "0.0000" || trimmed == "0" {
         return Ok(0.0);
@@ -107,6 +111,22 @@ fn parse_atom_identity(
     symbol: &str,
     line_number: usize,
 ) -> Result<(Atom, Option<WildcardLabel>), MolParseError> {
+    // The common left-justified spellings need none of the checks below.
+    let common = match symbol {
+        "C  " => Some(Element::C),
+        "N  " => Some(Element::N),
+        "O  " => Some(Element::O),
+        "H  " => Some(Element::H),
+        "S  " => Some(Element::S),
+        "P  " => Some(Element::P),
+        "F  " => Some(Element::F),
+        "Cl " => Some(Element::CL),
+        "Br " => Some(Element::BR),
+        _ => None,
+    };
+    if let Some(element) = common {
+        return Ok((Atom::new(element), None));
+    }
     let trimmed = symbol.trim();
     if trimmed == "*" {
         return Ok((Atom::wildcard(), None));
@@ -134,21 +154,11 @@ fn parse_atom_identity(
             })?;
         return Ok((Atom::wildcard(), Some(WildcardLabel::RGroup(label))));
     }
-    let element = match symbol {
-        "C  " => Some(Element::C),
-        "N  " => Some(Element::N),
-        "O  " => Some(Element::O),
-        "H  " => Some(Element::H),
-        "S  " => Some(Element::S),
-        "P  " => Some(Element::P),
-        "F  " => Some(Element::F),
-        "Cl " => Some(Element::CL),
-        "Br " => Some(Element::BR),
-        _ => crate::element_symbol::lenient_element(trimmed),
-    }
-    .ok_or_else(|| MolParseError::UnknownElement {
-        symbol: trimmed.to_string(),
-        line: line_number,
+    let element = crate::element_symbol::lenient_element(trimmed).ok_or_else(|| {
+        MolParseError::UnknownElement {
+            symbol: trimmed.to_string(),
+            line: line_number,
+        }
     })?;
     Ok((Atom::new(element), None))
 }
@@ -202,7 +212,12 @@ fn parse_atom_line(
     atom.isotope = line
         .get(34..36)
         .and_then(|field| decode_mass_difference(atom.element, field))
-        .or_else(|| crate::element_symbol::hydrogen_isotope(symbol.trim()));
+        // "D" and "T" are read as hydrogen.
+        .or_else(|| {
+            (atom.element == Element::H)
+                .then(|| crate::element_symbol::hydrogen_isotope(symbol.trim()))
+                .flatten()
+        });
     atom.atom_map = line
         .get(60..63)
         .and_then(parse_unsigned_ascii)
