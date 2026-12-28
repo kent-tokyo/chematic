@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.17] - 2026-12-28
+
+A stabilization release. It fixes a crash in forked macOS processes that read
+SDF files, keeps the bundled regulatory data usable after its retrieval date,
+and adds the missing license files to the packages.
+
 ### Fixed
 
 - macOS: a process forked after `chematic` had read an SDF file in the parent,

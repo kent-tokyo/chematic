@@ -41,7 +41,7 @@ cargo run -p chematic-mcp --release
 
 ```toml
 [dependencies]
-chematic-mcp = { version = "1.3.16", path = "../chematic-mcp" }
+chematic-mcp = { version = "1.3.17", path = "../chematic-mcp" }
 ```
 
 ## Transports and protocol

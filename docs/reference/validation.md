@@ -23,13 +23,29 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
-## v1.3.16 release qualification
+## v1.3.17 release qualification
 
-Source and registry versions are prepared for 1.3.16. Publication has not yet
+Source and registry versions are prepared for 1.3.17. Publication has not yet
 been verified. The candidate-wheel, hard-case stereo and Linux riscv64 wheel
 checks are required before tagging; the exact main commit must also pass CI,
 Coverage and Security. Registry and package evidence will be recorded here
 after publication. Previous release evidence below remains tied to its tags.
+
+## v1.3.16 published release
+
+The tag points to `4c85ae8e46081f8e007421ae21a686773d9b0ea2`.
+The [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/52150735177)
+passed on attempt 2; the first attempt stopped because macOS jobs got no
+runner. crates.io serves 30 crates, npm serves the full and lite packages, and
+PyPI serves 33 wheels, one source distribution and `chematic-names-cjk`
+1.3.16. The crates identify the tag commit. GitHub Pages displays v1.3.16. The
+docs.rs package reference was not checked.
+
+Known issue: a macOS process forked after its parent read an SDF file crashes
+when it reads one itself. Version 1.3.17 fixes this.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.3.16.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.3.16-verification-2026-12-28.json)
 
 ## v1.3.15 published release
 
