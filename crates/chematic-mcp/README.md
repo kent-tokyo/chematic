@@ -10,10 +10,12 @@ that call an external service (PubChem).
 The local `search_elements` tool combines periodic-table filters and numeric
 property ranges; see the [element search reference](../../docs/reference/element-search.md).
 
+- Registry name: mcp-name: io.github.kent-tokyo/chematic
+
 ## Install and configure
 
 ```bash
-cargo install chematic-mcp --version 1.1.3 --locked
+cargo install chematic-mcp --version 1.3.17 --locked
 ```
 
 Ensure Cargo's binary directory is on `PATH` (`$CARGO_HOME/bin`, normally
