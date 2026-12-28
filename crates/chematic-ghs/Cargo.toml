@@ -7,11 +7,14 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Source-attributed published GHS classifications and label evidence, offline by default"
+description = "Deprecated, use chemilva-ghs: source-attributed published GHS classifications and label evidence, offline by default"
 readme = "README.md"
 keywords = ["chemistry", "ghs", "sds", "hazards", "classification"]
 categories = ["science"]
 include = ["src/**", "README.md"]
+
+[badges]
+maintenance = { status = "deprecated" }
 
 [dependencies]
 chemilva-ghs = "0.1.0"

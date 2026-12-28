@@ -4,10 +4,22 @@ use super::*;
 
 pub(super) fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
-        Command::Mixture(options) => mixture_cli::run(options),
-        Command::Sds(options) => sds_cli::run(options),
-        Command::Ghs(options) => ghs_cli::run(options),
-        Command::Regulatory(options) => regulatory_cli::run(options),
+        Command::Mixture(options) => {
+            warn_moved("mixture");
+            mixture_cli::run(options)
+        }
+        Command::Sds(options) => {
+            warn_moved("sds");
+            sds_cli::run(options)
+        }
+        Command::Ghs(options) => {
+            warn_moved("ghs");
+            ghs_cli::run(options)
+        }
+        Command::Regulatory(options) => {
+            warn_moved("regulatory");
+            regulatory_cli::run(options)
+        }
         Command::Normalize {
             input,
             output,
@@ -598,4 +610,12 @@ mod tests {
             );
         }
     }
+}
+
+/// Commands that moved to `chemilva` say so on stderr; stdout is unchanged.
+fn warn_moved(command: &str) {
+    eprintln!(
+        "warning: `chematic {command}` moved to `chemilva {command}` (cargo install chemilva-cli) \
+         and will be removed in a future release"
+    );
 }

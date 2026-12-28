@@ -3,6 +3,8 @@
 Only source CAS numbers and Japanese substance/designation names are indexed.
 Every candidate and its conditions are retained. Matches need review; absence
 from this incomplete list never means that a substance is unregulated.
+
+Deprecated: this module moved to ``chemilva.regulatory`` (``pip install chemilva``).
 """
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ import json
 from typing import Any, Iterable, Literal
 
 from . import chematic as _ext
+from ._moved import warn_moved
 
 __all__ = ["Catalog", "LookupResult", "LookupError", "lookup", "lookup_many", "Registry", "Screening", "screen", "screen_many", "evaluate_mixture"]
 
@@ -56,6 +59,7 @@ class LookupError:
 class Catalog:
     """Reusable Rust index; optional JSON must follow the documented snapshot schema."""
     def __init__(self, snapshot_json: str | None = None) -> None:
+        warn_moved("chematic.regulatory.Catalog", "chemilva.regulatory.Catalog")
         self._catalog = _ext._RegulatoryCatalog(snapshot_json)
 
     def lookup(self, *, name: str | None = None, cas: str | None = None,
@@ -76,16 +80,21 @@ class Catalog:
 
 @lru_cache(maxsize=1)
 def _default_catalog() -> Catalog:
-    return Catalog()
+    # Skips __init__: the public caller has already been warned.
+    default = Catalog.__new__(Catalog)
+    default._catalog = _ext._RegulatoryCatalog(None)
+    return default
 
 
 def lookup(*, name: str | None = None, cas: str | None = None,
            jurisdiction: str = "JP", as_of: str) -> LookupResult:
+    warn_moved("chematic.regulatory.lookup", "chemilva.regulatory.lookup")
     return _default_catalog().lookup(name=name, cas=cas, jurisdiction=jurisdiction, as_of=as_of)
 
 
 def lookup_many(queries: Iterable[dict[str, str]], *, as_of: str,
                 jurisdiction: str = "JP") -> list[LookupResult | LookupError]:
+    warn_moved("chematic.regulatory.lookup_many", "chemilva.regulatory.lookup_many")
     return _default_catalog().lookup_many(queries, jurisdiction=jurisdiction, as_of=as_of)
 
 
@@ -110,6 +119,7 @@ class Registry:
     v2 snapshots may include additional source regimes under caller-held rights.
     """
     def __init__(self, snapshots_json: str | None = None) -> None:
+        warn_moved("chematic.regulatory.Registry", "chemilva.regulatory.Registry")
         self._registry = _ext._RegulatoryRegistry(snapshots_json)
 
     def screen(self, *, law: str, as_of: str, name: str | None = None,
@@ -134,16 +144,21 @@ class Registry:
 
 @lru_cache(maxsize=1)
 def _default_registry() -> Registry:
-    return Registry()
+    # Skips __init__: the public caller has already been warned.
+    default = Registry.__new__(Registry)
+    default._registry = _ext._RegulatoryRegistry(None)
+    return default
 
 
 def screen(*, law: str, as_of: str, name: str | None = None,
            cas: str | None = None) -> Screening:
+    warn_moved("chematic.regulatory.screen", "chemilva.regulatory.screen")
     return _default_registry().screen(law=law, as_of=as_of, name=name, cas=cas)
 
 
 def screen_many(queries: Iterable[dict[str, str]], *, law: str,
                 as_of: str) -> list[Screening | LookupError]:
+    warn_moved("chematic.regulatory.screen_many", "chemilva.regulatory.screen_many")
     return _default_registry().screen_many(queries, law=law, as_of=as_of)
 
 
@@ -153,6 +168,7 @@ def evaluate_mixture(mixture: str | dict, *, as_of: str, rules: str | dict | Non
     Percent intervals are exact decimal strings. No identities, derivative/group
     memberships, element factors or product exemptions are inferred.
     """
+    warn_moved("chematic.regulatory.evaluate_mixture", "chemilva.regulatory.evaluate_mixture")
     m = mixture if isinstance(mixture, str) else json.dumps(mixture, ensure_ascii=False, allow_nan=False)
     r = rules if isinstance(rules, str) or rules is None else json.dumps(rules, ensure_ascii=False, allow_nan=False)
     return json.loads(_ext._mixture_evaluate_json(m, as_of, r))
