@@ -42,7 +42,7 @@ fn name_in<'a>(node: Node<'a, '_>, namespace: &str) -> Option<&'a str> {
         .then(|| node.tag_name().name())
 }
 
-fn push_row(cells: Vec<String>, out: &mut String) {
+pub(super) fn push_row(cells: Vec<String>, out: &mut String) {
     let cells: Vec<String> = cells
         .iter()
         .map(|c| c.split('\n').filter(|l| !l.is_empty()).collect::<Vec<_>>())

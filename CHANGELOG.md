@@ -31,6 +31,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chemilva-mhlw`: DOCX input reads tables, tabs, line breaks, tracked
+  insertions and whole hyperlinks; URL input refuses error and redirect
+  responses; URL and PDF vision results are normalized like file input; a long
+  `--correct` excerpt no longer panics.
 - macOS: a process forked after `chematic` had read an SDF file in the parent,
   or in the middle of a read, no longer crashes with SIGTRAP when it reads
   (a regression in 1.3.16).

@@ -8,8 +8,9 @@ DOCX files are compared by their unzipped entries (the ZIP container bytes
 change with the ZIP library). PDF bytes depend on the installed CJK font, so PDF cases run only with --pdf on
 the machine that recorded them.
 
-Deliberate differences (PDF layout and PDF text extraction, both now harumi)
-are kept in mhlw-intended.json; `accept` rewrites it from the given binary.
+Deliberate differences (PDF layout and text extraction, now harumi; DOCX
+tables and breaks, now read) are kept in mhlw-intended.json; `accept` rewrites
+it from the given binary, so without --pdf it drops the PDF render entries.
 
 Usage: check_chemilva_mhlw_parity.py record|check|accept <binary> [--pdf]
 """

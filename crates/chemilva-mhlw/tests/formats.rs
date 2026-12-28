@@ -61,6 +61,21 @@ async fn rtf_and_macro_enabled_word() {
 }
 
 #[tokio::test]
+async fn word_tables_breaks_links_and_insertions() {
+    let document = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+<w:tbl><w:tr><w:tc><w:p><w:r><w:t>CAS</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>64-17-5</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:hyperlink><w:r><w:t>first </w:t></w:r><w:r><w:t>second</w:t></w:r></w:hyperlink></w:p>
+<w:p><w:r><w:t>a</w:t><w:tab/><w:t>b</w:t><w:br/><w:t>c</w:t></w:r></w:p>
+<w:p><w:ins><w:r><w:t>added</w:t></w:r></w:ins><w:del><w:r><w:delText>removed</w:delText></w:r></w:del><w:fldSimple><w:r><w:t> field</w:t></w:r></w:fldSimple></w:p>
+</w:body></w:document>"#;
+    let docx = archive(&[("word/document.xml", document)]);
+    assert_eq!(
+        text_of("a.docx", &docx).await.unwrap(),
+        "CAS\t64-17-5\nfirst second\na\tb\nc\nadded field\n"
+    );
+}
+
+#[tokio::test]
 async fn open_document_text() {
     let content = r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"><office:body><office:text>
 <text:tracked-changes><text:p>deleted</text:p></text:tracked-changes>

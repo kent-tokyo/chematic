@@ -50,6 +50,12 @@ the draft lacks most sections.
   `/tmp`; private IPv6 URL hosts are blocked; deleting two invalid H/P codes in
   `--correct` no longer removes a valid one. `SdsError`, `InputFormat`,
   `SourceCountry` and `Language` are `#[non_exhaustive]`.
+- DOCX input also reads table rows (as tab-separated lines), tabs, line breaks,
+  simple fields, tracked insertions and every run of a hyperlink, which
+  `sdsforge` skipped.
+- A correction excerpt is no longer cut inside a character. URL input refuses
+  error and redirect responses, and URL and PDF vision results are normalized
+  like file input (CAS lists split, Section 2 always present).
 - Only the wording of the ZIP error for a damaged file differs otherwise.
 
 ## Not ported
