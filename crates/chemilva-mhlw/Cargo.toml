@@ -28,7 +28,6 @@ harumi = { version = "0.4", features = ["html"] }
 base64 = "0.22"
 pdf-extract = "0.12"
 roxmltree = "0.21"
-docx-rs = "0.4.22"
 calamine = "0.41"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 html5ever = "0.39"

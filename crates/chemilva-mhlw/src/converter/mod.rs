@@ -1,6 +1,7 @@
 pub mod compliance;
 pub mod corrector;
 mod docx_text;
+mod docx_write;
 pub mod extractor;
 pub mod generator;
 pub mod html;

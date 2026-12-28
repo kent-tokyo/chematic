@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use docx_rs::*;
 use serde_json::Value;
 
+use super::docx_write::{Docx, Paragraph, Run, Table, TableCell, TableRow};
 use crate::error::SdsError;
 use crate::language::Language;
 use crate::schema::SdsRoot;
@@ -1592,8 +1592,7 @@ pub fn render_docx(sds: &SdsRoot, output_path: &Path, lang: Language) -> Result<
     }
 
     let file = std::fs::File::create(output_path)?;
-    doc.build()
-        .pack(file)
+    doc.pack(file)
         .map_err(|e| SdsError::Docx(format!("pack failed: {e:?}")))?;
 
     Ok(())
@@ -1626,7 +1625,7 @@ fn render_value(doc: Docx, val: &Value, indent: usize, lang: Language) -> Docx {
                         if items.len() > 1 {
                             d = d.add_paragraph(
                                 Paragraph::new()
-                                    .indent(Some(indent_twips(indent)), None, None, None)
+                                    .indent(indent_twips(indent))
                                     .add_run(Run::new().add_text(format!("[{}]", i + 1)).bold()),
                             );
                         }
@@ -1727,7 +1726,7 @@ fn indent_twips(indent: usize) -> i32 {
 fn add_label(doc: Docx, label: &str, indent: usize) -> Docx {
     doc.add_paragraph(
         Paragraph::new()
-            .indent(Some(indent_twips(indent)), None, None, None)
+            .indent(indent_twips(indent))
             .add_run(Run::new().add_text(label).bold()),
     )
 }
@@ -1740,7 +1739,7 @@ fn add_leaf_multiline(doc: Docx, text: &str, indent: usize) -> Docx {
         if !line.is_empty() {
             d = d.add_paragraph(
                 Paragraph::new()
-                    .indent(Some(indent_twips(indent)), None, None, None)
+                    .indent(indent_twips(indent))
                     .add_run(Run::new().add_text(line)),
             );
         }
@@ -1764,7 +1763,7 @@ fn add_label_value_multiline(doc: Docx, label: &str, value: &str, indent: usize)
     // First line: bold label + value on the same paragraph
     let mut d = doc.add_paragraph(
         Paragraph::new()
-            .indent(Some(indent_twips(indent)), None, None, None)
+            .indent(indent_twips(indent))
             .add_run(Run::new().add_text(format!("{label}: ")).bold())
             .add_run(Run::new().add_text(lines[0])),
     );
@@ -1772,7 +1771,7 @@ fn add_label_value_multiline(doc: Docx, label: &str, value: &str, indent: usize)
     for line in &lines[1..] {
         d = d.add_paragraph(
             Paragraph::new()
-                .indent(Some(indent_twips(indent + 1)), None, None, None)
+                .indent(indent_twips(indent + 1))
                 .add_run(Run::new().add_text(*line)),
         );
     }
@@ -1787,16 +1786,12 @@ fn add_label_value_multiline(doc: Docx, label: &str, value: &str, indent: usize)
 const PAGE_WIDTH: usize = 8505;
 
 fn cell_text(text: &str, width: usize) -> TableCell {
-    TableCell::new()
-        .width(width, WidthType::Dxa)
-        .add_paragraph(Paragraph::new().add_run(Run::new().add_text(text)))
+    TableCell::new(width, Paragraph::new().add_run(Run::new().add_text(text)))
 }
 
 fn cell_bold(text: &str, width: usize) -> TableCell {
-    TableCell::new()
-        .width(width, WidthType::Dxa)
-        .shading(Shading::new().fill("D9D9D9"))
-        .add_paragraph(Paragraph::new().add_run(Run::new().add_text(text).bold()))
+    let paragraph = Paragraph::new().add_run(Run::new().add_text(text).bold());
+    TableCell::new(width, paragraph).fill("D9D9D9")
 }
 
 // ---------------------------------------------------------------------------
