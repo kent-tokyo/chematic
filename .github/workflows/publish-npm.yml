@@ -45,6 +45,11 @@ jobs:
             const path = 'crates/chematic-wasm/pkg/package.json';
             const pkg = JSON.parse(fs.readFileSync(path, 'utf8'));
             pkg.name = '@kent-tokyo/chematic';
+            const licenses = 'crates/chematic-py/licenses';
+            for (const name of fs.readdirSync(licenses)) {
+              fs.copyFileSync(licenses + '/' + name, 'crates/chematic-wasm/pkg/' + name);
+              if (!pkg.files.includes(name)) pkg.files.push(name);
+            }
             fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n');
           "
 
@@ -89,6 +94,11 @@ jobs:
             const path = 'crates/chematic-wasm-lite/pkg/package.json';
             const pkg = JSON.parse(fs.readFileSync(path, 'utf8'));
             pkg.name = '@kent-tokyo/chematic-lite';
+            const licenses = 'crates/chematic-py/licenses';
+            for (const name of fs.readdirSync(licenses)) {
+              fs.copyFileSync(licenses + '/' + name, 'crates/chematic-wasm-lite/pkg/' + name);
+              if (!pkg.files.includes(name)) pkg.files.push(name);
+            }
             fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n');
           "
 
