@@ -1,0 +1,548 @@
+{
+ "detect-lang": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "Japanese (ja)\n"
+ },
+ "extract-text": {
+  "exit": 0,
+  "files": {},
+  "stderr": "",
+  "stdout": "\n安全データシート\n化学品の名称：テスト品\n"
+ },
+ "generate aqueous_mixture_evidence ['--strict']": {
+  "exit": 0,
+  "files": {
+   "generation_report.json": "53875a18047e8437d5840751c928321e9e3985db57288caed46e94341f3ad6b6",
+   "official_sds.json": "6c4ffa6257e8413948ee5518fe164ae637ce73fe25f91e2ec7af9d94de90cc24",
+   "review_report.md": "3d165cfcc7fc774571c5438d13d21bb8bcea8d1e36aba13f87cb0635205325fb"
+  },
+  "stderr": "Generated SDS draft: <OUT>/official_sds.json\nGeneration report: <OUT>/generation_report.json\nReview report: <OUT>/review_report.md\nRelease status: ReviewRequired\nUnresolved fields: 8\nBlocking actions: 0\n",
+  "stdout": ""
+ },
+ "generate aqueous_mixture_evidence []": {
+  "exit": 0,
+  "files": {
+   "generation_report.json": "53875a18047e8437d5840751c928321e9e3985db57288caed46e94341f3ad6b6",
+   "official_sds.json": "6c4ffa6257e8413948ee5518fe164ae637ce73fe25f91e2ec7af9d94de90cc24",
+   "review_report.md": "3d165cfcc7fc774571c5438d13d21bb8bcea8d1e36aba13f87cb0635205325fb"
+  },
+  "stderr": "Generated SDS draft: <OUT>/official_sds.json\nGeneration report: <OUT>/generation_report.json\nReview report: <OUT>/review_report.md\nRelease status: ReviewRequired\nUnresolved fields: 8\nBlocking actions: 0\n",
+  "stdout": ""
+ },
+ "generate blocked_invalid_cas ['--strict']": {
+  "exit": 1,
+  "files": {
+   "generation_report.json": "584dd598852587bd95b7d965b07139df6608a65ed706e9ef247c03973959c986",
+   "official_sds.json": "2648528f61b319cb059f073882095dae13f4624045f667236b0160d7039c36be",
+   "review_report.md": "2fa057c1b8e76d4f02eedb66fa0fd6a4b6537a22053880dcb0ce5ce248b01da8"
+  },
+  "stderr": "Generated SDS draft: <OUT>/official_sds.json\nGeneration report: <OUT>/generation_report.json\nReview report: <OUT>/review_report.md\nRelease status: Blocked\nUnresolved fields: 7\nBlocking actions: 0\nRelease status: BLOCKED (1 blocking finding(s), 7 unresolved field(s)) — see review_report.md\n",
+  "stdout": ""
+ },
+ "generate blocked_invalid_cas []": {
+  "exit": 0,
+  "files": {
+   "generation_report.json": "584dd598852587bd95b7d965b07139df6608a65ed706e9ef247c03973959c986",
+   "official_sds.json": "2648528f61b319cb059f073882095dae13f4624045f667236b0160d7039c36be",
+   "review_report.md": "2fa057c1b8e76d4f02eedb66fa0fd6a4b6537a22053880dcb0ce5ce248b01da8"
+  },
+  "stderr": "Generated SDS draft: <OUT>/official_sds.json\nGeneration report: <OUT>/generation_report.json\nReview report: <OUT>/review_report.md\nRelease status: Blocked\nUnresolved fields: 7\nBlocking actions: 0\nRelease status: BLOCKED (1 blocking finding(s), 7 unresolved field(s)) — see review_report.md\n",
+  "stdout": ""
+ },
+ "generate single_substance_ethanol ['--strict']": {
+  "exit": 0,
+  "files": {
+   "generation_report.json": "2fa2bc37792cc3966d97f49db30a0f429f53d0ea049ed5d88c8fc2d1dc229b83",
+   "official_sds.json": "1f65f573d856ae6e452089e518ceba122d023c0f12f1792e38075ec65a4f3963",
+   "review_report.md": "a13b37fe985cf5b43427cca0b01c6d3f381e96ad2fe43a498214515b58aedb4a"
+  },
+  "stderr": "Generated SDS draft: <OUT>/official_sds.json\nGeneration report: <OUT>/generation_report.json\nReview report: <OUT>/review_report.md\nRelease status: ReviewRequired\nUnresolved fields: 8\nBlocking actions: 0\n",
+  "stdout": ""
+ },
+ "generate single_substance_ethanol []": {
+  "exit": 0,
+  "files": {
+   "generation_report.json": "2fa2bc37792cc3966d97f49db30a0f429f53d0ea049ed5d88c8fc2d1dc229b83",
+   "official_sds.json": "1f65f573d856ae6e452089e518ceba122d023c0f12f1792e38075ec65a4f3963",
+   "review_report.md": "a13b37fe985cf5b43427cca0b01c6d3f381e96ad2fe43a498214515b58aedb4a"
+  },
+  "stderr": "Generated SDS draft: <OUT>/official_sds.json\nGeneration report: <OUT>/generation_report.json\nReview report: <OUT>/review_report.md\nRelease status: ReviewRequired\nUnresolved fields: 8\nBlocking actions: 0\n",
+  "stdout": ""
+ },
+ "render blocked docx en": {
+  "exit": 0,
+  "files": {
+   "r.docx": "574394ac344a2e8e1c9091dd3ccc3e96a42b86738fbc1ad1457ccb0ad8eaf69a"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render blocked docx ja": {
+  "exit": 0,
+  "files": {
+   "r.docx": "574394ac344a2e8e1c9091dd3ccc3e96a42b86738fbc1ad1457ccb0ad8eaf69a"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render blocked docx zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.docx": "c5f2e8ed8ad00ce61d13a1cb8172c07954822dd2405e0bb2e415e1a283662f13"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render blocked docx zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.docx": "7866a81ebf41a7edc726e2f2d87ec30a25681ece3595fe02f75a5a12c132c901"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render blocked html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "3a6e8cd7fe9db749676c0152b3824acd53b0cb4977369682988c0335b25a7e88"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "ed6c606a636439c83f5968cdefab9d30613d7d3c014ead20bf5be102cf6e84a3"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "c8c16fa036f361e86576639e432e387b52e78b09b35b3bca9068263795d0bacf"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "42c21b32741ff3042b7422efe69eb812a62d8b47a4dd1f4619c226c031956183"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render blocked pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "696159dbe3d578e981987f68266fd6f67ee130c46d06fa4fb5c5218e554f97ff"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render blocked pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "1641d15feb1b976e4d1bb89cbf2eaee274283deb26ae8d30c7293442c0394366"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render blocked pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "f9377e48e91fdc7842795f613ddb08f029eb9c841c9cdfcd2eaa12c10f36c072"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render blocked pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "7e46a6046a87b1b957222e0867ef633bff134f153d44e552397d5fc17ae2faee"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty docx en": {
+  "exit": 0,
+  "files": {
+   "r.docx": "363276a89d9dc67bb92de930e7b019ec81f26d8073d83efad17ae147b27140d8"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render empty docx ja": {
+  "exit": 0,
+  "files": {
+   "r.docx": "9c4b1241925b99c674701323223519f48a9814c211da5a239ce0910f347aafc0"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render empty docx zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.docx": "d9d944d8370043d06cd0af3514cd3ad411492501b6214ead77960071a4ac025e"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render empty docx zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.docx": "f98e44a8aafe4efbb1c0782c9aee5a6b66ab4e62b38b2de3eafd2a4e957d7039"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render empty html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "36fc0d4eb5ffd4a9510673e6d7b15a4aef2d42f61ff37fb8b0b5acc74a857a83"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render empty html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "881a08df71c4fbae15a0dfac8e7d4f59928073ae4b98396cd87425a687b37560"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render empty html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "7589aed36fdcbdbb4a56b87368f59b38d56a6ed458e5ed3b5ee7b09be54184f1"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render empty html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "1a19c650707035eca082ab97f1cb939dcc4f84c28e57dc298aaf1da2b3c70186"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render empty pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "630bad3573276cf70b5c2087ad3277b99846ddf3fd5069b0a1fa33de8b2700ee"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "ee1d677e3e9edacae0d931bb0018883f4dee6e31697d99a40db33f5c3ba94385"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "e213f77c2a0cf0ae329b398d920df23de7927e50b18c4e8ccf644652c89fb82b"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render empty pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "c69127965effd07894e2dd4c03db845f2bde044db0060470a7ed345a4f89c465"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol docx en": {
+  "exit": 0,
+  "files": {
+   "r.docx": "9632464d0703ede121db57014ff6841518d8e7d1f45eef9192149d4100786b4b"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render ethanol docx ja": {
+  "exit": 0,
+  "files": {
+   "r.docx": "9632464d0703ede121db57014ff6841518d8e7d1f45eef9192149d4100786b4b"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render ethanol docx zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.docx": "154b28b2a95b293843df01e3cba5f1b87d68f857b6fca43c8d1bafaa9930b997"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render ethanol docx zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.docx": "30a2f9499965ed37f84a7e3d920e95a70a25a5534fc895c6105a980fa9cca13e"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render ethanol html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "0ac88cd4aa7a3c933189e078acd8f6219c6b2908853f72ae19eb7a415124f4cf"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "bf28d319abdb3e51d69649efe5d3239d4c6f54e72640b6d2b0db35568e8098a1"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "cda5c097ffb2bed0f0bcd9bf78148669fe18046ff8c16d4aa673b9f79089a594"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "4cbed78a028c79b950f53a05914f92a3b918196c69bfbb7fb20d1a4094d8f846"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render ethanol pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "eb19e08cfda24e5ea0f285d7730b2cee88f3b3f5efac5272ccdd153291f83875"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "c3915c3ef4ce730244c8b444237f463d08ae581956c22a521fce1263d015824d"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "421d4d50127a5c526be9d5f39249561ad85e71fe32470bec1ec55aab9e3e0e4c"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render ethanol pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "bb789181574596329c80d8ae5f0185cd663b6344fee89463aedc02e422d69db1"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture docx en": {
+  "exit": 0,
+  "files": {
+   "r.docx": "0d5449ffdcd3266b72d9f699010b7b45fd270b4b72e9d82638cab24341ecd9ea"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render mixture docx ja": {
+  "exit": 0,
+  "files": {
+   "r.docx": "0d5449ffdcd3266b72d9f699010b7b45fd270b4b72e9d82638cab24341ecd9ea"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render mixture docx zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.docx": "c6882fd1d4f4d6e6daa1817e7864cc437d939b4dd9667314209998c628ac682c"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render mixture docx zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.docx": "214bfedfc113e259b065e29eedb195941a5c2295f0377dc4f7c87a199f7043f3"
+  },
+  "stderr": "Saved DOCX to <OUT>/r.docx\n",
+  "stdout": ""
+ },
+ "render mixture html en": {
+  "exit": 0,
+  "files": {
+   "r.html": "f8b7e720761c38f3059fc9cd225e96c113919056a9d5f1e7c93417d66e43da4b"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html ja": {
+  "exit": 0,
+  "files": {
+   "r.html": "3bd1bf00b18d757a6983e0c947a14a9b982b42feb249b27b2db61426cd684b8b"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.html": "4fea5a57294ee9867e292809d616ef35da09e74fa0dd9b04a16d20a2b8a49217"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture html zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.html": "e80146814a2c3757f113f1e2207e582281ffcd5a566dc79a9f83b6bb59fa5307"
+  },
+  "stderr": "Saved HTML to <OUT>/r.html\n",
+  "stdout": ""
+ },
+ "render mixture pdf en": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "d4bf6b753ad3b3606cfe5e50c9dcfbb9b53aac17254d206488900826097300c3"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture pdf ja": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "21b65e793e7fc5da34ab644dbb18b00f7fd85b015274bf8017722e2ba25eac1e"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture pdf zh-cn": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "ab7ce57b12c76faa57191e8a01ce06930177f3b9c21b0a168b7285edcd5eb157"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "render mixture pdf zh-tw": {
+  "exit": 0,
+  "files": {
+   "r.pdf": "9126a610e408b5873f5014f16e9168f244c86baaa7c7e34703c913a21bb2a6a3"
+  },
+  "stderr": "Saved PDF to <OUT>/r.pdf\n",
+  "stdout": ""
+ },
+ "validate blocked ['--json']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 3 (Composition[0]): CAS check digit mismatch '7732-18-6' (expected check digit 5, source has 6)\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": "[\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 2 (HazardIdentification): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 3 (Composition[0]): CAS check digit mismatch '7732-18-6' (expected check digit 5, source has 6)\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 4 (FirstAidMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 5 (FireFightingMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 7 (HandlingAndStorage): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 10 (StabilityReactivity): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 11 (ToxicologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 12 (EcologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 13 (DisposalConsiderations): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 14 (TransportInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 15 (RegulatoryInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 16 (OtherInformation): section not extracted — check source document.\"\n  }\n]\n"
+ },
+ "validate blocked ['--strict-mhlw']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 3 (Composition[0]): CAS check digit mismatch '7732-18-6' (expected check digit 5, source has 6)\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate blocked []": {
+  "exit": 1,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 3 (Composition[0]): CAS check digit mismatch '7732-18-6' (expected check digit 5, source has 6)\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate broken ['--json']": {
+  "exit": 1,
+  "files": {},
+  "stderr": "Error: expected ident at line 1 column 2\n",
+  "stdout": ""
+ },
+ "validate broken ['--strict-mhlw']": {
+  "exit": 1,
+  "files": {},
+  "stderr": "Error: expected ident at line 1 column 2\n",
+  "stdout": ""
+ },
+ "validate broken []": {
+  "exit": 1,
+  "files": {},
+  "stderr": "Error: expected ident at line 1 column 2\n",
+  "stdout": ""
+ },
+ "validate empty ['--json']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 1 (Identification): section not extracted — check source document.\nWARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 3 (Composition): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": "[\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 1 (Identification): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 2 (HazardIdentification): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 3 (Composition): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 4 (FirstAidMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 5 (FireFightingMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 7 (HandlingAndStorage): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 10 (StabilityReactivity): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 11 (ToxicologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 12 (EcologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 13 (DisposalConsiderations): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 14 (TransportInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 15 (RegulatoryInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 16 (OtherInformation): section not extracted — check source document.\"\n  }\n]\n"
+ },
+ "validate empty ['--strict-mhlw']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 1 (Identification): section not extracted — check source document.\nWARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 3 (Composition): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate empty []": {
+  "exit": 1,
+  "files": {},
+  "stderr": "WARN: Section 1 (Identification): section not extracted — check source document.\nWARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 3 (Composition): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate ethanol ['--json']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": "[\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 2 (HazardIdentification): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 4 (FirstAidMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 5 (FireFightingMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 7 (HandlingAndStorage): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 10 (StabilityReactivity): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 11 (ToxicologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 12 (EcologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 13 (DisposalConsiderations): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 14 (TransportInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 15 (RegulatoryInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 16 (OtherInformation): section not extracted — check source document.\"\n  }\n]\n"
+ },
+ "validate ethanol ['--strict-mhlw']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate ethanol []": {
+  "exit": 1,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 9 (PhysicalChemicalProperties): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate mixture ['--json']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": "[\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 2 (HazardIdentification): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 4 (FirstAidMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 5 (FireFightingMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 7 (HandlingAndStorage): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 10 (StabilityReactivity): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 11 (ToxicologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 12 (EcologicalInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 13 (DisposalConsiderations): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 14 (TransportInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 15 (RegulatoryInformation): section not extracted — check source document.\"\n  },\n  {\n    \"level\": \"WARN\",\n    \"rule\": \"STRUCTURAL\",\n    \"message\": \"Section 16 (OtherInformation): section not extracted — check source document.\"\n  }\n]\n"
+ },
+ "validate mixture ['--strict-mhlw']": {
+  "exit": 0,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ },
+ "validate mixture []": {
+  "exit": 1,
+  "files": {},
+  "stderr": "WARN: Section 2 (HazardIdentification): section not extracted — check source document.\nWARN: Section 4 (FirstAidMeasures): section not extracted — check source document.\nWARN: Section 5 (FireFightingMeasures): section not extracted — check source document.\nWARN: Section 6 (AccidentalReleaseMeasures): section not extracted — check source document.\nWARN: Section 7 (HandlingAndStorage): section not extracted — check source document.\nWARN: Section 8 (ExposureControlPersonalProtection): section not extracted — check source document.\nWARN: Section 10 (StabilityReactivity): section not extracted — check source document.\nWARN: Section 11 (ToxicologicalInformation): section not extracted — check source document.\nWARN: Section 12 (EcologicalInformation): section not extracted — check source document.\nWARN: Section 13 (DisposalConsiderations): section not extracted — check source document.\nWARN: Section 14 (TransportInformation): section not extracted — check source document.\nWARN: Section 15 (RegulatoryInformation): section not extracted — check source document.\nWARN: Section 16 (OtherInformation): section not extracted — check source document.\n",
+  "stdout": ""
+ }
+}
