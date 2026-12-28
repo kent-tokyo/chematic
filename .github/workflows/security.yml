@@ -32,7 +32,7 @@ jobs:
     # On PRs, cargo audit/deny run only when a manifest, lockfile or deny
     # policy changed, and the parser corpus only when crates/ changed. Main
     # pushes, the weekly schedule and release qualification run everything.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pull-requests: read
@@ -60,22 +60,11 @@ jobs:
             --paginate --jq '.[].filename' > changed.txt
           python3 scripts/checks/ci_changed_scope.py --expected-count "$CHANGED_FILES" < changed.txt
 
-  local-security-gate:
-    name: Local security review gate
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: Run repository-local S4/S5 gate
-        run: python3 scripts/validation/security_review_gate.py
-
   parser-security-corpus:
     name: Isolated parser-security corpus
     needs: changes
     if: needs.changes.outputs.crates == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -103,28 +92,32 @@ jobs:
     name: Cargo Audit
     needs: changes
     if: needs.changes.outputs.deps == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-          key: ${{ runner.os }}-cargo-audit-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-audit-
-
       - name: Install Rust
         uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
 
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked --force
+      # The release binary takes seconds; building it took about three minutes.
+      - name: Install cargo-audit (verified Linux x64 release)
+        env:
+          CARGO_AUDIT_VERSION: '0.23.0'
+          CARGO_AUDIT_SHA256: b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59
+        run: |
+          release="cargo-audit-x86_64-unknown-linux-gnu-v$CARGO_AUDIT_VERSION"
+          archive="$RUNNER_TEMP/$release.tgz"
+          bin_dir="$RUNNER_TEMP/cargo-audit-bin"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv$CARGO_AUDIT_VERSION/$release.tgz"
+          printf '%s  %s\n' "$CARGO_AUDIT_SHA256" "$archive" | sha256sum --check
+          mkdir -p "$bin_dir"
+          tar -xzf "$archive" -C "$bin_dir" --strip-components=1
+          "$bin_dir/cargo-audit" --version
+          printf '%s\n' "$bin_dir" >> "$GITHUB_PATH"
 
       - name: Run cargo audit
         run: cargo audit --json > audit-results.json
@@ -148,7 +141,7 @@ jobs:
 
   fmt:
     name: Format Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -163,9 +156,14 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
+      # Takes seconds, so it shares this runner instead of waiting for its own.
+      - name: Run repository-local S4/S5 gate
+        if: ${{ !cancelled() }}
+        run: python3 scripts/validation/security_review_gate.py
+
   build:
     name: Build Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -179,9 +177,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
+          key: ubuntu-24.04-cargo-build-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-build-
+            ubuntu-24.04-cargo-build-
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
@@ -193,7 +191,7 @@ jobs:
     name: Cargo Deny
     needs: changes
     if: needs.changes.outputs.deps == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
