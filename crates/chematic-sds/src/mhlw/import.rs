@@ -3,7 +3,7 @@ use super::*;
 use crate::{
     Basis, Component, ComponentDetail, Composition, CompositionDetail, Concentration,
     DeclaredClass, Designation, Details, Document, HazardSummary, Identification, InformationState,
-    Product, Property, Reference, Section, SubstanceKind, Supplier, Transport, ValueKind,
+    Product, Reference, Section, SubstanceKind, Supplier, Transport, UnclassifiedValue,
 };
 use chematic_regulatory::registry::Law;
 use chematic_resolver::{is_inchikey, is_valid_cas};
@@ -58,7 +58,7 @@ pub fn from_mhlw(json: &str, source: Option<Source>) -> Result<MhlwImport, Error
     head.revision = revisions.pop().unwrap_or_default();
     let composition = composition(&mut r, &mut details);
     details.hazard_summary = hazard(&mut r);
-    let properties = properties(&mut r);
+    details.unclassified_values = properties(&mut r);
     details.transport = transport(&mut r);
     details.designations = designations(&mut r, &composition);
     let mut text_only = Vec::new();
@@ -75,7 +75,8 @@ pub fn from_mhlw(json: &str, source: Option<Source>) -> Result<MhlwImport, Error
         supplier: head.supplier,
         composition,
         sections,
-        properties,
+        // The format does not say how a value was determined.
+        properties: Vec::new(),
         ghs: Vec::new(),
         regulations: Vec::new(),
         sources: source
@@ -449,7 +450,7 @@ fn written(range: &Value) -> Option<String> {
     }
 }
 
-fn properties(r: &mut Reader) -> Vec<Property> {
+fn properties(r: &mut Reader) -> Vec<UnclassifiedValue> {
     let mut out = Vec::new();
     for (member, name) in PROPERTIES {
         let list = format!("PhysicalChemicalProperties/{member}");
@@ -460,7 +461,7 @@ fn properties(r: &mut Reader) -> Vec<Property> {
     out
 }
 
-fn property(r: &mut Reader, at: &str, default_name: &str) -> Option<Property> {
+fn property(r: &mut Reader, at: &str, default_name: &str) -> Option<UnclassifiedValue> {
     let path = format!("{at}/NumericRangeWithUnitAndQualifier");
     let range = r.tree.pointer(&format!("/{path}"))?;
     let value = written(range)?;
@@ -474,12 +475,10 @@ fn property(r: &mut Reader, at: &str, default_name: &str) -> Option<Property> {
         // pH has no unit.
         .or_else(|| (default_name == "pH").then(|| "-".into()));
     let conditions = r.string(&format!("{at}/Condition")).unwrap_or_default();
-    r.assume(at, "the format does not say whether the value was measured");
-    Some(Property {
+    Some(UnclassifiedValue {
         section: 9,
         name,
-        kind: ValueKind::Measured,
-        value: Some(value),
+        value,
         unit,
         conditions,
         method: r.string(&format!("{at}/Method")),

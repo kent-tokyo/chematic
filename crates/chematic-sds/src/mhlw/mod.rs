@@ -8,7 +8,9 @@
 //! not produced or endorsed by MHLW.
 //!
 //! Each imported SDS section keeps the source JSON as its text, so writing an
-//! imported document reproduces it. Only part of the format has a structured
+//! imported document reproduces it. Property values go to
+//! [`crate::Details::unclassified_values`], because the format does not say
+//! whether they were measured, calculated or predicted. Only part of the format has a structured
 //! counterpart; the rest is listed in [`MhlwImport::text_only`].
 mod export;
 mod import;

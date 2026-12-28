@@ -4,7 +4,7 @@ mod composition;
 mod ghs;
 mod values;
 
-use crate::{Document, Subject};
+use crate::{Document, Subject, UnclassifiedValue};
 use chematic_resolver::normalize_name;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -229,12 +229,16 @@ impl Changes {
     }
 }
 
-pub(crate) fn documents(old: &Document, new: &Document) -> Changes {
+pub(crate) fn documents(
+    old: &Document,
+    new: &Document,
+    unclassified: (&[UnclassifiedValue], &[UnclassifiedValue]),
+) -> Changes {
     let mut out = Changes(Vec::new());
     metadata(old, new, &mut out);
     composition::compare(old, new, &mut out);
     ghs::compare(old, new, &mut out);
-    values::properties(old, new, &mut out);
+    values::properties((old, unclassified.0), (new, unclassified.1), &mut out);
     values::regulations(old, new, &mut out);
     sections(old, new, &mut out);
     out
@@ -242,5 +246,5 @@ pub(crate) fn documents(old: &Document, new: &Document) -> Changes {
 
 /// Compare an earlier and a later revision.
 pub fn compare(old: &Document, new: &Document) -> Diff {
-    documents(old, new).finish(old, new)
+    documents(old, new, (&[], &[])).finish(old, new)
 }

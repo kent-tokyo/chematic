@@ -1,35 +1,80 @@
 //! Properties compared as quantities, and supplied regulatory assertions.
 use super::{ChangeArea, Changes, Impact, collapse, group, subject_key};
 use crate::{
-    Document, Property, QuantityComparison, RegulatoryClaim, compare_quantities, property_key,
+    Document, Property, QuantityComparison, RegulatoryClaim, UnclassifiedValue, ValueKind,
+    compare_quantities, property_key,
 };
 use chematic_resolver::normalize_name;
 use std::collections::{BTreeMap, BTreeSet};
 
-fn properties_by_name(d: &Document) -> BTreeMap<String, Vec<&Property>> {
-    group(d.properties.iter().map(|p| {
-        let name = property_key(&p.name)
-            .map_or_else(|| normalize_name(&p.name).to_lowercase(), str::to_string);
+/// A property of either sort; `kind` is `None` when the source states none.
+pub(crate) struct Row<'a> {
+    section: u8,
+    name: &'a str,
+    kind: Option<ValueKind>,
+    value: Option<&'a str>,
+    unit: Option<&'a str>,
+    conditions: &'a str,
+    method: Option<&'a str>,
+}
+
+impl<'a> From<&'a Property> for Row<'a> {
+    fn from(p: &'a Property) -> Self {
+        Row {
+            section: p.section,
+            name: &p.name,
+            kind: Some(p.kind),
+            value: p.value.as_deref(),
+            unit: p.unit.as_deref(),
+            conditions: &p.conditions,
+            method: p.method.as_deref(),
+        }
+    }
+}
+
+impl<'a> From<&'a UnclassifiedValue> for Row<'a> {
+    fn from(p: &'a UnclassifiedValue) -> Self {
+        Row {
+            section: p.section,
+            name: &p.name,
+            kind: None,
+            value: Some(&p.value),
+            unit: p.unit.as_deref(),
+            conditions: &p.conditions,
+            method: p.method.as_deref(),
+        }
+    }
+}
+
+fn properties_by_name<'a>(
+    d: &'a Document,
+    unclassified: &'a [UnclassifiedValue],
+) -> BTreeMap<String, Vec<Row<'a>>> {
+    let rows = d.properties.iter().map(Row::from);
+    group(rows.chain(unclassified.iter().map(Row::from)).map(|p| {
+        let name = property_key(p.name)
+            .map_or_else(|| normalize_name(p.name).to_lowercase(), str::to_string);
         (format!("properties.{}.{name}", p.section), p)
     }))
 }
 
-fn describe(p: &Property) -> String {
-    let value = p.value.as_deref().unwrap_or("-");
-    let unit = p.unit.as_deref().unwrap_or("");
-    let conditions = collapse(&p.conditions);
+fn describe(p: &Row) -> String {
+    let value = p.value.unwrap_or("-");
+    let unit = p.unit.unwrap_or("");
+    let conditions = collapse(p.conditions);
     format!("{value} {unit} [{conditions}]")
 }
 
-fn property(a: &Property, b: &Property, path: &str, out: &mut Changes) {
+fn property(a: &Row, b: &Row, path: &str, out: &mut Changes) {
     let mut add = |code: &str, x: String, y: String, impact| {
         out.add(ChangeArea::Property, code, path, Some(x), Some(y), impact);
     };
     if a.kind != b.kind {
-        let (x, y) = (format!("{:?}", a.kind), format!("{:?}", b.kind));
+        let kind = |k: Option<ValueKind>| k.map_or_else(|| "unstated".into(), |k| format!("{k:?}"));
+        let (x, y) = (kind(a.kind), kind(b.kind));
         add("property_kind_changed", x, y, Impact::Review);
     }
-    let method = |p: &Property| collapse(p.method.as_deref().unwrap_or(""));
+    let method = |p: &Row| collapse(p.method.unwrap_or(""));
     if method(a) != method(b) {
         add(
             "property_method_changed",
@@ -38,7 +83,7 @@ fn property(a: &Property, b: &Property, path: &str, out: &mut Changes) {
             Impact::Review,
         );
     }
-    if collapse(&a.conditions) != collapse(&b.conditions) {
+    if collapse(a.conditions) != collapse(b.conditions) {
         let (x, y) = (describe(a), describe(b));
         add("property_conditions_changed", x, y, Impact::Review);
         return;
@@ -47,10 +92,9 @@ fn property(a: &Property, b: &Property, path: &str, out: &mut Changes) {
     if x == y {
         return;
     }
-    let text = |v: &Option<String>| v.clone().unwrap_or_default();
-    let (va, ua) = (text(&a.value), text(&a.unit));
-    let (vb, ub) = (text(&b.value), text(&b.unit));
-    let (code, impact) = match compare_quantities(&va, &ua, &vb, &ub) {
+    let (va, ua) = (a.value.unwrap_or(""), a.unit.unwrap_or(""));
+    let (vb, ub) = (b.value.unwrap_or(""), b.unit.unwrap_or(""));
+    let (code, impact) = match compare_quantities(va, ua, vb, ub) {
         QuantityComparison::Equal | QuantityComparison::EqualWithinRounding => {
             ("property_notation_changed", Impact::Equivalent)
         }
@@ -61,8 +105,15 @@ fn property(a: &Property, b: &Property, path: &str, out: &mut Changes) {
 }
 
 /// Pair same-named rows: directly when unique, otherwise by identical rows.
-pub(super) fn properties(old: &Document, new: &Document, out: &mut Changes) {
-    let (a, b) = (properties_by_name(old), properties_by_name(new));
+pub(super) fn properties(
+    old: (&Document, &[UnclassifiedValue]),
+    new: (&Document, &[UnclassifiedValue]),
+    out: &mut Changes,
+) {
+    let (a, b) = (
+        properties_by_name(old.0, old.1),
+        properties_by_name(new.0, new.1),
+    );
     let keys: BTreeSet<_> = a.keys().chain(b.keys()).collect();
     for key in keys {
         let empty = Vec::new();
@@ -71,8 +122,7 @@ pub(super) fn properties(old: &Document, new: &Document, out: &mut Changes) {
             property(x, y, key, out);
             continue;
         }
-        let written =
-            |v: &[&Property]| -> BTreeSet<String> { v.iter().map(|p| describe(p)).collect() };
+        let written = |v: &[Row]| -> BTreeSet<String> { v.iter().map(describe).collect() };
         let (x, y) = (written(x), written(y));
         for row in x.difference(&y) {
             let row = Some(row.clone());

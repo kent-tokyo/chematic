@@ -292,14 +292,22 @@ fn range(value: &str, unit: Option<&String>) -> Option<Value> {
 
 fn properties(x: &StructuredDocument) -> Value {
     let mut groups: BTreeMap<&str, Vec<Value>> = BTreeMap::new();
-    for p in &x.document.properties {
-        let key = crate::property_key(&p.name);
+    let classified = x.document.properties.iter().filter_map(|p| {
+        let value = p.value.as_deref()?;
+        Some((&p.name, value, p.unit.as_ref(), &p.conditions, &p.method))
+    });
+    let unclassified = x.details.unclassified_values.iter().map(|p| {
+        let unit = p.unit.as_ref();
+        (&p.name, p.value.as_str(), unit, &p.conditions, &p.method)
+    });
+    for (property_name, value, unit, conditions, method) in classified.chain(unclassified) {
+        let key = crate::property_key(property_name);
         let Some((member, _)) = PROPERTIES.iter().find(|(_, name)| {
-            *name == p.name || (key.is_some() && crate::property_key(name) == key)
+            name == property_name || (key.is_some() && crate::property_key(name) == key)
         }) else {
             continue;
         };
-        let Some(range) = p.value.as_deref().and_then(|v| range(v, p.unit.as_ref())) else {
+        let Some(range) = range(value, unit) else {
             continue;
         };
         let item = [
@@ -310,7 +318,7 @@ fn properties(x: &StructuredDocument) -> Value {
             "Densities",
         ]
         .contains(member)
-        .then_some(&p.name);
+        .then_some(property_name);
         // These members take a structured condition, the others text.
         let condition = (!matches!(
             *member,
@@ -322,11 +330,11 @@ fn properties(x: &StructuredDocument) -> Value {
                 | "MeltingPointRelated"
                 | "BoilingPointRelated"
         ))
-        .then_some(&p.conditions);
+        .then_some(conditions);
         groups.entry(member).or_default().push(json!({
             "ItemName": item,
             "NumericRangeWithUnitAndQualifier": range,
-            "Method": p.method,
+            "Method": method,
             "Condition": condition,
         }));
     }
@@ -398,8 +406,38 @@ fn losses(document: &StructuredDocument, json: &str) -> Result<Vec<MhlwItem>, Er
         Ok(v)
     };
     let mut out = Vec::new();
+    let document = &without_kinds(document, &mut out);
     missing(&tree(document)?, &tree(&back)?, "", &mut out);
     Ok(out)
+}
+
+/// The format has no place for how a value was determined, so it reads back
+/// without one. Report that, and compare the rest of the value.
+fn without_kinds(document: &StructuredDocument, out: &mut Vec<MhlwItem>) -> StructuredDocument {
+    let mut copy = document.clone();
+    let properties = std::mem::take(&mut copy.document.properties);
+    for (i, p) in properties.into_iter().enumerate() {
+        let Some(value) = p.value.clone() else {
+            copy.document.properties.push(p);
+            continue;
+        };
+        out.push(MhlwItem {
+            path: format!("properties.{i}.kind"),
+            value: format!("{:?}", p.kind),
+        });
+        copy.details
+            .unclassified_values
+            .push(crate::UnclassifiedValue {
+                section: p.section,
+                name: p.name,
+                value,
+                unit: p.unit,
+                conditions: p.conditions,
+                method: p.method,
+                references: p.references,
+            });
+    }
+    copy
 }
 
 /// Component ids are renumbered on import, and section text is carried under
@@ -412,7 +450,7 @@ fn strip(v: &mut Value) {
                 o.remove("id");
                 o.remove("references");
             }
-            if o.contains_key("number") {
+            if o.contains_key("number") || o.contains_key("section") {
                 o.remove("text");
                 o.remove("references");
             }

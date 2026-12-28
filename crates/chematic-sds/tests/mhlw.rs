@@ -82,7 +82,9 @@ fn import_maps_the_structured_items_and_lists_the_rest() {
     );
     assert_eq!(b.identity_note, "営業秘密");
     assert!(!d.composition.complete);
-    assert_eq!(d.properties[0].value.as_deref(), Some("13"));
+    // No kind is claimed for a value whose source states none.
+    assert!(d.properties.is_empty());
+    assert_eq!(read.document.details.unclassified_values[0].value, "13");
 
     let details = &read.document.details;
     let hazard = details.hazard_summary.as_ref().unwrap();
@@ -217,4 +219,36 @@ fn json_entry_points_report_both_directions() {
     let written: Value =
         serde_json::from_str(&to_mhlw_json(&read["document"].to_string()).unwrap()).unwrap();
     assert_eq!(written["mhlw"], sample());
+}
+
+#[test]
+fn an_unstated_value_kind_is_reviewed_checked_and_compared() {
+    let mut newer = sample();
+    newer["PhysicalChemicalProperties"]["FlashPoint"][0]["NumericRangeWithUnitAndQualifier"]["ExactValue"]
+        ["Value"] = json!(120);
+    let (old, new) = (read(&sample()).document, read(&newer).document);
+    let codes: Vec<String> = new.validate().issues.into_iter().map(|i| i.code).collect();
+    assert!(codes.iter().any(|c| c == "property_kind_unstated"));
+    assert!(
+        codes.iter().any(|c| c == "flash_point_classification"),
+        "{codes:?}"
+    );
+    assert_eq!(new.review().checks.properties, CheckStatus::NeedsReview);
+    let changes = compare_structured(&old, &new).changes;
+    assert!(changes.iter().any(|c| c.code == "property_value_changed"));
+}
+
+#[test]
+fn writing_a_measured_value_reports_only_its_kind_as_lost() {
+    let mut native = StructuredDocument::from_json(BASE).unwrap();
+    native.document.properties[0].name = "引火点".into();
+    native.document.properties[0].unit = Some("°C".into());
+    let written = to_mhlw(&native).unwrap();
+    let lost: Vec<&str> = written
+        .not_written
+        .iter()
+        .map(|i| i.path.as_str())
+        .filter(|p| p.starts_with("properties") || p.starts_with("details.unclassified"))
+        .collect();
+    assert_eq!(lost, ["properties.0.kind"], "{:?}", written.not_written);
 }

@@ -17,12 +17,30 @@ pub struct Details {
     pub transport: Option<Transport>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub designations: Vec<Designation>,
+    /// Values whose source does not say whether they were measured,
+    /// calculated or predicted. No [`crate::ValueKind`] is assigned to them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unclassified_values: Vec<UnclassifiedValue>,
 }
 
 impl Details {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+}
+
+/// A property value of unstated kind; see [`Details::unclassified_values`].
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+#[non_exhaustive]
+pub struct UnclassifiedValue {
+    pub section: u8,
+    pub name: String,
+    pub value: String,
+    pub unit: Option<String>,
+    pub conditions: String,
+    pub method: Option<String>,
+    pub references: Vec<crate::Reference>,
 }
 
 /// Section 1.

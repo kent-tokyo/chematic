@@ -120,8 +120,11 @@ not produced or endorsed by MHLW.
   CAS number are structured. Everything else is listed in `text_only`.
 - Nothing missing is filled in. A concentration that cannot be read is recorded
   as 0 to 100, completeness of the composition is never claimed, and readings
-  the source does not state (such as `%` as mass percent, or a property value
-  as `measured`) are listed in `assumed`.
+  the source does not state (such as `%` as mass percent) are listed in
+  `assumed`.
+- The format does not say whether a property value was measured, calculated or
+  predicted, so imported values are kept in `details.unclassified_values`
+  without a kind, and validation marks each for review.
 - `IssueDate` is required. Pass a source record to attribute the facts;
   otherwise validation reports them as unsourced.
 - Writing lists in `not_written` whatever the format has no place for, and

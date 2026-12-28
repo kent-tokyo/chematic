@@ -132,8 +132,9 @@ fn designations(x: &Details) -> BTreeMap<String, String> {
 pub fn compare_structured(old: &StructuredDocument, new: &StructuredDocument) -> Diff {
     use ChangeArea::{Composition, Ghs, Product, Regulatory, Transport};
     use Impact::{Administrative, Review};
-    let mut out = documents(&old.document, &new.document);
     let (a, b) = (&old.details, &new.details);
+    let unclassified = (&a.unclassified_values[..], &b.unclassified_values[..]);
+    let mut out = documents(&old.document, &new.document, unclassified);
     let section_1 = |x: &Details| flatten("details.identification", &x.identification);
     fields(
         Product,

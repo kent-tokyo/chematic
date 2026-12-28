@@ -112,13 +112,14 @@ fn summable(d: &Document) -> bool {
         && basis.is_some()
 }
 
-pub(crate) fn build(d: &Document, report: ValidationReport) -> Review {
+pub(crate) fn build(d: &Document, report: ValidationReport, unclassified: bool) -> Review {
+    let has_properties = unclassified || !d.properties.is_empty();
     let has_components = !d.composition.components.is_empty();
     let checks = Checks {
         document_structure: status(&report, Area::Structure, true),
         substance_identity: status(&report, Area::Identity, has_components),
         composition: status(&report, Area::Composition, summable(d)),
-        properties: status(&report, Area::Properties, !d.properties.is_empty()),
+        properties: status(&report, Area::Properties, has_properties),
         ghs_classification: status(&report, Area::Ghs, !d.ghs.is_empty()),
         regulatory: status(&report, Area::Regulatory, !d.regulations.is_empty()),
         provenance: status(&report, Area::Provenance, !d.sources.is_empty()),
@@ -141,6 +142,6 @@ pub(crate) fn build(d: &Document, report: ValidationReport) -> Review {
 impl Document {
     /// [`Document::validate`] with a status for each area.
     pub fn review(&self) -> Review {
-        build(self, self.validate())
+        build(self, self.validate(), false)
     }
 }

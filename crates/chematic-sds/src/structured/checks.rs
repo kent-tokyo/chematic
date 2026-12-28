@@ -15,7 +15,8 @@ pub(super) fn details(d: &Document, x: &Details, r: &mut ValidationReport) {
         statements(h, &product, r);
     }
     components(d, x, r);
-    flash_point(d, &product, r);
+    flash_point(d, x, &product, r);
+    unclassified(d, x, r);
     if let Some(t) = &x.transport {
         transport_format(t, r);
         transport(t, &product, r);
@@ -194,20 +195,28 @@ fn at_most(value: &str, unit: &str, limit: f64) -> Option<bool> {
     }
 }
 
-fn flash_point(d: &Document, classes: &Classes, r: &mut ValidationReport) {
+fn flash_point(d: &Document, x: &Details, classes: &Classes, r: &mut ValidationReport) {
     let Some(liquid) = classes.get("flammable_liquid") else {
         return;
     };
-    for (i, p) in d.properties.iter().enumerate() {
-        if property_key(&p.name) != Some("flash_point") {
+    let classified = d.properties.iter().enumerate().filter_map(|(i, p)| {
+        let (value, unit) = (p.value.as_ref()?, p.unit.as_ref()?);
+        Some((format!("properties.{i}"), &p.name, value, unit))
+    });
+    let unclassified = x
+        .unclassified_values
+        .iter()
+        .enumerate()
+        .filter_map(|(i, p)| {
+            let path = format!("properties.unclassified.{i}");
+            Some((path, &p.name, &p.value, p.unit.as_ref()?))
+        });
+    for (path, name, value, unit) in classified.chain(unclassified) {
+        if property_key(name) != Some("flash_point") {
             continue;
         }
-        let (Some(value), Some(unit)) = (&p.value, &p.unit) else {
-            continue;
-        };
-        let path = format!("properties.{i}");
-        let has = |token: &str| liquid.contains(token);
         let expected = |limit| at_most(value, unit, limit);
+        let has = |token: &str| liquid.contains(token);
         // GHS boundaries: below 23 °C is category 1 or 2, 23 to 60 is 3,
         // above 60 to 93 is 4, above 93 is not a flammable liquid.
         let contradiction = match (expected(93.0), expected(60.0)) {
@@ -227,6 +236,44 @@ fn flash_point(d: &Document, classes: &Classes, r: &mut ValidationReport) {
                            classification (section 2)";
             r.add(Warning, "flash_point_classification", &path, message);
         }
+    }
+}
+
+/// The rules of `properties` that apply to a value of unstated kind.
+fn unclassified(d: &Document, x: &Details, r: &mut ValidationReport) {
+    for (i, v) in x.unclassified_values.iter().enumerate() {
+        let path = format!("properties.unclassified.{i}");
+        if v.name.trim().is_empty() || v.value.trim().is_empty() {
+            r.add(
+                Error,
+                "property_value",
+                &path,
+                "a name and a value are required",
+            );
+        }
+        if !matches!(v.section, 8..=12) {
+            let message = "structured values belong to sections 8 through 12";
+            r.add(Error, "property_section", &path, message);
+        }
+        if v.unit.as_ref().is_none_or(|u| u.trim().is_empty()) {
+            r.add(Warning, "property_unit_missing", &path, "no unit is given");
+        }
+        let broken = |f: &crate::Reference| {
+            !d.sources.contains_key(&f.source_id) || f.locator.trim().is_empty()
+        };
+        if v.references.is_empty() {
+            r.add(
+                Error,
+                "missing_source",
+                &path,
+                "reported facts need source references",
+            );
+        } else if v.references.iter().any(broken) {
+            let message = "source id must exist and locator must be nonempty";
+            r.add(Error, "broken_reference", &path, message);
+        }
+        let message = "the source does not say whether this was measured, calculated or predicted";
+        r.add(Warning, "property_kind_unstated", &path, message);
     }
 }
 

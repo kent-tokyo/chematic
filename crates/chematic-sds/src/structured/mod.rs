@@ -99,6 +99,7 @@ impl StructuredDocument {
     }
 
     pub fn review(&self) -> Review {
-        crate::review::build(&self.document, self.validate())
+        let unclassified = !self.details.unclassified_values.is_empty();
+        crate::review::build(&self.document, self.validate(), unclassified)
     }
 }
