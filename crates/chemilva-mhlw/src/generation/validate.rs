@@ -87,7 +87,9 @@ pub fn validate_product_input(input: &ProductInput) -> Vec<Finding> {
                 });
             }
         }
-        if let Some(exact) = conc.exact {
+        // Only percentages add up to 100. A missing unit is already flagged.
+        let percent = conc.unit.trim().is_empty() || conc.unit.contains(['%', '％']);
+        if let Some(exact) = conc.exact.filter(|_| percent) {
             concentration_sum += exact;
         }
     }
@@ -142,6 +144,22 @@ mod tests {
                 component("7732-18-5", "Water", 60.0),
                 component("64-17-5", "Ethanol", 40.0),
             ],
+            measured_properties: Default::default(),
+            evidence: vec![],
+        };
+        let findings = validate_product_input(&input);
+        assert!(findings.is_empty(), "unexpected findings: {findings:?}");
+    }
+
+    #[test]
+    fn a_ppm_concentration_is_not_counted_as_percent() {
+        let mut trace = component("64-17-5", "Ethanol", 500.0);
+        trace.concentration.unit = "ppm".into();
+        let input = ProductInput {
+            trade_name: "Test Solvent".into(),
+            other_names: vec![],
+            supplier: supplier(),
+            components: vec![component("7732-18-5", "Water", 99.0), trace],
             measured_properties: Default::default(),
             evidence: vec![],
         };
