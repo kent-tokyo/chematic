@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- macOS: a process forked after `chematic` had read an SDF file in the parent,
+  or in the middle of a read, no longer crashes with SIGTRAP when it reads
+  (a regression in 1.3.16).
+
 ## [1.3.16] - 2026-12-27
 
 Offline regulatory list screening, source-attributed GHS data and structured SDS
