@@ -55,6 +55,16 @@ crates.io checksums and source commit, npm version and integrity, and the
 smoke and chemistry jobs, the GitHub Release and its metadata asset, and the
 version shown on docs.rs and the project site.
 
+After crates.io, the run lists `chematic-mcp` in the
+[MCP Registry](https://registry.modelcontextprotocol.io/) as
+`io.github.kent-tokyo/chematic`, from
+[`server.json`](../../crates/chematic-mcp/server.json) with the version set to
+the release. The registry accepts it only while the crate README shows
+`mcp-name: io.github.kent-tokyo/chematic` as visible text. A failure does not
+fail the release; run the
+[Publish to MCP Registry](../../.github/workflows/publish-mcp-registry.yml)
+workflow with the version to retry.
+
 The same run builds the pure-Python `chematic-names-cjk` wheel (the
 dictionary behind `pip install "chematic[names]"`), publishes it to PyPI after
 `chematic` and checks in fresh environments that `chematic[names]==X` installs

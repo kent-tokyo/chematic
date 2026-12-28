@@ -196,6 +196,18 @@ jobs:
       commit: ${{ needs.recover-check.outputs.commit || github.sha }}
     secrets: inherit
 
+  # Nothing waits for this job, and its failure does not fail the release.
+  mcp-registry:
+    name: MCP Registry
+    if: ${{ !cancelled() && needs.publish-crates.result == 'success' }}
+    needs: [preflight, publish-crates]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-mcp-registry.yml
+    with:
+      version: ${{ needs.preflight.outputs.version }}
+
   publish-npm:
     name: Publish npm
     # Publish to no registry until every wheel and the sdist have been built,
