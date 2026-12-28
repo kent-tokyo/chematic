@@ -9,6 +9,8 @@ use std::{
 };
 
 pub mod ghs;
+#[cfg(feature = "mhlw")]
+pub mod mhlw;
 pub mod mixture;
 pub mod regulatory;
 pub mod sds;

@@ -20,8 +20,12 @@ regulatory = ["dep:chemilva-regulatory"]
 ghs = ["dep:chemilva-ghs"]
 # An SDS document embeds GHS records and regulatory claims.
 sds = ["dep:chemilva-sds", "ghs", "regulatory"]
+# MHLW-format SDS generation, conversion and rendering (ported from sdsforge).
+# Not a default: it brings network, LLM and document-parsing dependencies.
+mhlw = ["dep:chemilva-mhlw"]
 
 [dependencies]
+chemilva-mhlw = { path = "../chemilva-mhlw", version = "0.1.0", optional = true }
 chemilva-core = { path = "../chemilva-core", version = "0.1.0" }
 chemilva-regulatory = { path = "../chemilva-regulatory", version = "0.1.0", optional = true }
 chemilva-ghs = { path = "../chemilva-ghs", version = "0.1.0", optional = true }

@@ -28,6 +28,12 @@ enum Command {
     Ghs(ghs::Options),
     /// Screen Japan's chemical regulatory list offline (not a compliance decision).
     Regulatory(regulatory::Options),
+    /// Generate, convert, validate and render MHLW-format SDS documents (from sdsforge).
+    #[cfg(feature = "mhlw")]
+    Mhlw {
+        #[command(subcommand)]
+        command: chemilva_cli::mhlw::Commands,
+    },
 }
 
 fn main() {
@@ -46,6 +52,15 @@ fn main() {
         },
         Command::Ghs(o) => ghs::run(o),
         Command::Regulatory(o) => regulatory::run(o),
+        // `sdsforge` exit codes: 1 for failures, not this binary's 2.
+        #[cfg(feature = "mhlw")]
+        Command::Mhlw { command } => {
+            if let Err(error) = chemilva_cli::mhlw::run(command) {
+                eprintln!("Error: {error:?}");
+                std::process::exit(1);
+            }
+            Ok(())
+        }
     };
     if let Err(error) = result {
         eprintln!("chemilva: {error}");

@@ -1,0 +1,51 @@
+[package]
+name = "chemilva-mhlw"
+# Chemilva is versioned independently of the chematic workspace.
+version = "0.1.0"
+# Kept at 2021 so the code ported from sdsforge stays unchanged.
+edition = "2021"
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Generate, convert, validate and render SDS documents in the Japanese MHLW JSON format (ported from sdsforge)"
+readme = "README.md"
+keywords = ["chemistry", "sds", "mhlw", "ghs", "llm"]
+categories = ["science"]
+include = ["src/**", "README.md"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.42", features = ["rt-multi-thread", "macros", "time"] }
+reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
+anyhow = "1.0"
+thiserror = "2.0"
+tracing = "0.1"
+sha2 = "0.10"
+harumi = { version = "0.4", features = ["html"] }
+base64 = "0.22"
+pdf-extract = "0.10"
+docx-rust = "0.1"
+docx-rs = "0.4"
+calamine = "0.35"
+zip = { version = "8", default-features = false, features = ["deflate", "deflate64", "bzip2", "lzma", "ppmd", "time", "zstd", "xz"] }
+scraper = "0.27"
+tempfile = "3"
+
+[dev-dependencies]
+wiremock = "0.6"
+
+# Style lints the ported code does not satisfy; allowed so the port stays verbatim.
+[lints.clippy]
+unnecessary_map_or = "allow"
+doc_lazy_continuation = "allow"
+needless_borrow = "allow"
+manual_contains = "allow"
+needless_range_loop = "allow"
+manual_pattern_char_comparison = "allow"
+if_same_then_else = "allow"
+needless_bool = "allow"
+field_reassign_with_default = "allow"
+collapsible_if = "allow"
