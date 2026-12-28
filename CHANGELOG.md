@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   validation (`empty_composition`) in Rust, Python, CLI and WASM. An empty
   partial composition stays a review warning.
 
+### Changed
+
+- Reading SDF files with 2D coordinates runs about 15% faster, with unchanged
+  outputs.
+
 ## [1.3.16] - 2026-12-27
 
 Offline regulatory list screening, source-attributed GHS data and structured SDS
