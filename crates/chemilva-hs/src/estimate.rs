@@ -1,7 +1,7 @@
 use crate::substances::{Substance, Substances, is_valid_cas};
 use crate::{
-    Candidate, Code, Composition, Evidence, EvidenceKind, IntendedUse, Level, MatchKind, Product,
-    State, Status, Suggestion, Table,
+    Candidate, Code, Composition, Evidence, EvidenceKind, IntendedUse, Level, MatchKind, National,
+    Product, State, Status, Suggestion, Table,
 };
 use chemilva_core::Error;
 
@@ -77,6 +77,10 @@ impl Estimator {
             result.notes.push(note(reason));
             return Ok(result);
         }
+        if is_preparation(product.composition.as_ref()) {
+            self.preparation(product, &mut result);
+            return Ok(result);
+        }
         if let Some(missing) = missing_for_composition(product.composition.as_ref()) {
             result.status = Status::NeedsInformation;
             result.missing_information = missing;
@@ -115,7 +119,10 @@ impl Estimator {
 
     /// Why the goods do not belong to these chapters, if that is already clear.
     fn outside_scope(&self, product: &Product, found: Option<&Substance>) -> Option<String> {
-        if let Some(to) = found.and_then(|s| s.excluded.as_deref()) {
+        if let Some(to) = found
+            .and_then(|s| s.excluded.as_deref())
+            .filter(|_| !is_preparation(product.composition.as_ref()))
+        {
             return Some(format!("classified in {to}"));
         }
         let by_use = match product.intended_use {
@@ -128,18 +135,43 @@ impl Estimator {
         if let Some(chapter) = by_use {
             return Some(format!("check {chapter}"));
         }
-        match product.composition {
-            Some(Composition::Preparation) => Some(
-                "a preparation is not a chemically defined substance; chapter 38 and others are not estimated yet".into(),
+        None
+    }
+
+    /// Mixtures leave chapters 28 and 29; chapter 38 is chosen by function.
+    fn preparation(&self, product: &Product, result: &mut Suggestion) {
+        result.notes.push(note(format!(
+            "not a chemically defined substance, so not chapter 28 or 29 ({NOTE_1})"
+        )));
+        let Some(function) = product.preparation_function else {
+            result.status = Status::NeedsInformation;
+            result.missing_information = vec!["preparation_function".into()];
+            return;
+        };
+        let Some(heading) = function.heading() else {
+            result.status = Status::Unknown;
+            result.notes.push(note(
+                "38.24 is residual: rule out the headings of other chapters first",
+            ));
+            return;
+        };
+        let evidence = Evidence {
+            kind: EvidenceKind::ChapterNote,
+            detail: format!(
+                "stated function: {function:?}; check that no more specific heading applies"
             ),
-            Some(Composition::SolutionInSolvent {
-                for_safety_or_transport_only: safety,
-                suited_to_specific_use: suited,
-            }) if safety == Some(false) || suited == Some(true) => Some(format!(
-                "the solvent takes the product out of chapters 28 and 29 ({NOTE_1}); check headings such as 38.14 and 38.24"
-            )),
-            _ => None,
-        }
+        };
+        result.candidates.extend(
+            heading
+                .parse()
+                .ok()
+                .and_then(|c| self.candidate(&c, evidence)),
+        );
+        result.status = if result.candidates.is_empty() {
+            Status::Unknown
+        } else {
+            Status::SingleCandidate
+        };
     }
 
     /// Candidates from the substance list and from tariff descriptions.
@@ -210,8 +242,29 @@ impl Estimator {
         let entry = self
             .table
             .lookup(code, &self.table.dataset().effective_from);
-        let node = (entry.state == State::Found).then_some(entry.entry?)?.node;
+        let found = (entry.state == State::Found).then_some(entry.entry?)?;
+        let node = found.node;
+        let national = self
+            .table
+            .dataset()
+            .nodes
+            .iter()
+            .filter(|n| {
+                n.code.level() == Level::Statistical
+                    && n.code.as_str().starts_with(node.code.as_str())
+            })
+            .map(|n| National {
+                code: n.code.clone(),
+                name: n.name.clone(),
+                groups: n.groups.clone(),
+            })
+            .collect();
         Some(Candidate {
+            national: if node.code.level() == Level::Heading {
+                Vec::new()
+            } else {
+                national
+            },
             code: node.code.clone(),
             level: node.code.level(),
             name: node.name,
@@ -295,6 +348,24 @@ impl Estimator {
         }
         Ok(())
     }
+}
+
+/// A preparation, or a solution whose solvent goes beyond safety or transport.
+fn is_preparation(composition: Option<&Composition>) -> bool {
+    matches!(
+        composition,
+        Some(
+            Composition::Preparation
+                | Composition::SolutionInSolvent {
+                    for_safety_or_transport_only: Some(false),
+                    ..
+                }
+                | Composition::SolutionInSolvent {
+                    suited_to_specific_use: Some(true),
+                    ..
+                }
+        )
+    )
 }
 
 fn missing_for_composition(composition: Option<&Composition>) -> Option<Vec<String>> {

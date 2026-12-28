@@ -43,6 +43,7 @@ let mut product = Product {
     smiles: None,
     composition: None,
     intended_use: None,
+    preparation_function: None,
     direction: Direction::Import,
     as_of: "2026-12-28".parse()?,
 };
@@ -57,9 +58,15 @@ Candidates come from a list of about 90 substances that tariff lines name (CAS
 numbers added by chematic), from exact matches of a name with a tariff line,
 and, with the `structure` feature, from functional groups read out of a SMILES.
 Structure alone gives a four-digit heading of chapter 29, not a subheading. A
-group or element the rules do not recognise gives no heading. A preparation, a
-solvent that suits a use, and uses that belong to chapters 30 to 33 are
-`out_of_scope`.
+group or element the rules do not recognise gives no heading. Uses that belong to
+chapters 30 to 33 are `out_of_scope`. A preparation, or a solution whose solvent
+suits it to a use, is not a chapter 28 or 29 product: its chapter 38 heading
+follows from `preparation_function`, and without one the answer is
+`needs_information`. Candidates list their Japanese nine-digit lines.
+
+With the `sds` feature (`chemilva`'s `hs-sds`), `Product::from_sds` reads a
+`chemilva-sds` document. It sets the composition only for a complete list with one
+substance of at least 99 %, or one substance in water.
 
 | Status | Meaning |
 |---|---|

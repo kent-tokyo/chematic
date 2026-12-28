@@ -161,9 +161,10 @@ jobs:
         run: cargo test --doc --workspace --exclude chematic-py --exclude chemilva-py --features chematic/full --quiet
       - name: Chemilva CLI parity with the frozen v1.3.16 results
         run: |
-          for features in "" ghs regulatory sds hs full; do
+          for features in "" ghs regulatory sds hs hs-sds full; do
             cargo test --locked -p chemilva --no-default-features --features "$features"
           done
+          cargo test --locked -p chemilva-hs --all-features
           cargo build --locked -p chematic-cli -p chemilva-cli
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chematic
           python3 scripts/checks/check_chemilva_parity.py check target/debug/chemilva

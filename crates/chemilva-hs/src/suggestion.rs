@@ -34,11 +34,21 @@ pub struct Evidence {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct National {
+    pub code: Code,
+    pub name: String,
+    pub groups: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct Candidate {
     pub code: Code,
     pub level: Level,
     pub name: String,
     pub name_en: Option<String>,
+    /// Japanese nine-digit lines under this code. With more than one, the
+    /// description of each has to be checked.
+    pub national: Vec<National>,
     pub evidence: Vec<Evidence>,
 }
 

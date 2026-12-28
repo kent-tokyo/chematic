@@ -24,8 +24,10 @@ sds = ["dep:chemilva-sds", "ghs", "regulatory"]
 hs = ["dep:chemilva-hs"]
 # Read SMILES in HS suggestions.
 hs-structure = ["hs", "chemilva-hs/structure"]
+# Turn an SDS document into HS input. Nothing flows from HS back to SDS.
+hs-sds = ["hs", "sds", "chemilva-hs/sds"]
 # Every area. Nothing here starts network access by itself.
-full = ["sds", "ghs", "regulatory", "hs", "hs-structure"]
+full = ["sds", "ghs", "regulatory", "hs", "hs-structure", "hs-sds"]
 
 [dependencies]
 chemilva-core = { path = "../chemilva-core", version = "0.1.0" }

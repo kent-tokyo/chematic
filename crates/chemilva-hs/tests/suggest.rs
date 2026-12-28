@@ -127,7 +127,42 @@ fn a_solvent_that_suits_a_use_leaves_the_chapter() {
     let result = suggest(
         r#"{"name":"酢酸メチル","smiles":"COC(C)=O","composition":{"kind":"solution_in_solvent","for_safety_or_transport_only":false,"suited_to_specific_use":true}}"#,
     );
-    assert_eq!(result, (Status::OutOfScope, vec![]));
+    assert_eq!(result, (Status::NeedsInformation, vec![]));
+    let thinner = suggest(
+        r#"{"name":"酢酸メチル","preparation_function":"solvent","composition":{"kind":"solution_in_solvent","for_safety_or_transport_only":false}}"#,
+    );
+    assert_eq!(thinner, (Status::SingleCandidate, vec!["3814".to_owned()]));
+}
+
+#[test]
+fn preparations_go_by_function() {
+    for (function, expected) in [
+        (
+            "antifreeze",
+            (Status::SingleCandidate, vec!["3820".to_owned()]),
+        ),
+        ("other", (Status::Unknown, vec![])),
+    ] {
+        let input = format!(
+            r#"{{"cas":"64-17-5","preparation_function":"{function}","composition":{{"kind":"preparation"}}}}"#
+        );
+        assert_eq!(suggest(&input), expected, "{function}");
+    }
+}
+
+#[test]
+fn candidates_carry_their_national_lines() {
+    let s = estimator()
+        .suggest(&product(
+            r#"{"cas":"106-99-0","composition":{"kind":"substance"}}"#,
+        ))
+        .unwrap();
+    let lines: Vec<_> = s.candidates[0]
+        .national
+        .iter()
+        .map(|n| n.code.to_string())
+        .collect();
+    assert_eq!(lines, ["290124010", "290124020"]);
 }
 
 #[test]
@@ -136,7 +171,6 @@ fn excluded_goods_and_other_chapters_are_not_forced_in() {
         format!(r#"{{"cas":"64-17-5",{SUBSTANCE}}}"#),
         format!(r#"{{"name":"尿素",{SUBSTANCE}}}"#),
         format!(r#"{{"cas":"67-64-1","intended_use":"cosmetic",{SUBSTANCE}}}"#),
-        r#"{"cas":"67-64-1","composition":{"kind":"preparation"}}"#.to_owned(),
     ] {
         assert_eq!(suggest(&input), (Status::OutOfScope, vec![]), "{input}");
     }

@@ -934,6 +934,7 @@ dependencies = [
  "chematic-smarts",
  "chematic-smiles",
  "chemilva-core",
+ "chemilva-sds",
  "serde",
  "serde_json",
 ]

@@ -1,4 +1,4 @@
-use crate::Direction;
+use crate::{Direction, PreparationFunction};
 use chemilva_core::Date;
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +54,9 @@ pub struct Product {
     pub composition: Option<Composition>,
     #[serde(default)]
     pub intended_use: Option<IntendedUse>,
+    /// What a mixture or formulated product is for.
+    #[serde(default)]
+    pub preparation_function: Option<PreparationFunction>,
     pub direction: Direction,
     pub as_of: Date,
 }
