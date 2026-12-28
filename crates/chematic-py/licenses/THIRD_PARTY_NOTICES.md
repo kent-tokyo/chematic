@@ -10,7 +10,7 @@ project attribution notice; the third-party notices below remain separate.
 
 ## NITE-CHRIP Japanese regulatory list
 
-`crates/chematic-regulatory/data/` retains the NITE-CHRIP 化管法 Excel list
+`crates/chemilva-regulatory/data/` retains the NITE-CHRIP 化管法 Excel list
 retrieved 2026-12-27 and JSON edited by chematic. Source and Excel terms:
 https://www.nite.go.jp/chem/prtr/msds/msmate.html . Copying, commercial use
 and adaptation are permitted with attribution and disclosure of edits.
@@ -22,7 +22,7 @@ CAS RN is a registered trademark of the American Chemical Society.
 
 ## MHLW and e-Gov regulatory sources
 
-`crates/chematic-regulatory/data/registry/` archives the MHLW ISHL workbook
+`crates/chemilva-regulatory/data/registry/` archives the MHLW ISHL workbook
 updated 2026-06-05 and e-Gov JSON legal-text editions of the CSCL Enforcement
 Order, Poisonous and Deleterious Substances Control Act and Designation Order.
 Retrieved 2026-12-27, processed by chematic, not endorsed by the publishers.
@@ -551,7 +551,7 @@ Copyright 2017 Daniel Lowe, MIT license. The full license is retained at
 
 ## e-Gov PRTR/SDS mixture product rules
 
-`crates/chematic-regulatory/data/mixture/` archives official e-Gov PRTR Act
+`crates/chemilva-regulatory/data/mixture/` archives official e-Gov PRTR Act
 and enforcement-order JSON plus independently transformed product screening
 rules. Source: https://laws.e-gov.go.jp/ . Reuse follows the site's PDL1 terms
 at https://laws.e-gov.go.jp/terms . Each rule retains statutory references,
