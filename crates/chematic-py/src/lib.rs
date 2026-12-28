@@ -39,6 +39,7 @@ mod annotated_io;
 mod aromatic_geometry;
 mod binding_helpers;
 mod checked_3d;
+mod chemilva;
 mod cml_named;
 mod conformer_pruning;
 mod crystal;
@@ -338,7 +339,7 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
 fn register_lookup_modules(m: &Bound<'_, PyModule>) -> PyResult<()> {
     resolver::register(m)?;
-    chemilva_pybind::register(m)
+    chemilva::register(m)
 }
 
 fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {

@@ -1,6 +1,5 @@
-//! PyO3 bindings for the Chemilva functions, registered into both the `chemilva`
-//! and the `chematic` extension modules so there is one implementation.
-#![forbid(unsafe_code)]
+//! Bindings for the Chemilva functions behind `chematic.sds`, `.ghs` and
+//! `.regulatory`. The `chemilva` package has its own copy.
 
 use pyo3::prelude::*;
 

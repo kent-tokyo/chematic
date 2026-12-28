@@ -96,18 +96,6 @@ def main() -> int:
         manifests[name] = m
 
     errors = []
-    # Chemilva crates have their own versions and are published by hand (see
-    # docs/chemilva/release.md): a dependency on one must name its version, and
-    # they never enter the chematic publish order below.
-    chemilva = {
-        name: m["package"]["version"]
-        for name, m in manifests.items()
-        if name.startswith("chemilva") and is_publishable(m)
-    }
-    for name, manifest in manifests.items():
-        for dep_name, declared in chematic_deps(manifest, "dependencies", "build-dependencies", prefix="chemilva").items():
-            if is_publishable(manifest) and dep_name in chemilva and declared != chemilva[dep_name]:
-                errors.append(f'{name}: declares {dep_name} = "{declared}", that crate is {chemilva[dep_name]}')
     # Normal-dependency-only graph, for cycle detection. dev-dependencies are
     # excluded here because Cargo strips them from the manifest seen by
     # DOWNSTREAM consumers -- but see versioned_dev_deps() below: a crate's
@@ -132,9 +120,7 @@ def main() -> int:
                 f"only `path` -- Cargo drops path-only dev-deps from the "
                 f"published manifest entirely, so there's nothing to resolve."
             )
-        # Chemilva pins the chematic-resolver it was released against.
-        pinned = {} if name in chemilva else normal_graph[name]
-        for dep_name, declared_ver in pinned.items():
+        for dep_name, declared_ver in normal_graph[name].items():
             dep_manifest = manifests.get(dep_name)
             if dep_manifest is None:
                 errors.append(f"{name}: depends on unknown crate {dep_name}")
@@ -155,12 +141,6 @@ def main() -> int:
     color = {name: WHITE for name in manifests}
     order = []
 
-    # Order through Chemilva too, so the resolver still precedes the facades.
-    order_graph = {
-        name: {**deps, **chematic_deps(manifests[name], "dependencies", "build-dependencies", prefix="chemilva")}
-        for name, deps in normal_graph.items()
-    }
-
     def visit(name, stack):
         if color[name] == GRAY:
             cycle = " -> ".join(stack[stack.index(name):] + [name])
@@ -170,7 +150,7 @@ def main() -> int:
             return
         color[name] = GRAY
         stack.append(name)
-        for dep in sorted(order_graph.get(name, ())):
+        for dep in sorted(normal_graph.get(name, ())):
             if dep in manifests:
                 visit(dep, stack)
         stack.pop()
@@ -186,7 +166,7 @@ def main() -> int:
             print(f"  - {e}")
         return 1
 
-    publishable_order = [n for n in order if is_publishable(manifests[n]) and n not in chemilva]
+    publishable_order = [n for n in order if is_publishable(manifests[n])]
     print(f"Publish graph OK ({len(publishable_order)} publishable crates).")
     print("Safe publish order:")
     for n in publishable_order:

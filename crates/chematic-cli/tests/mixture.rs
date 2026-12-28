@@ -1,10 +1,7 @@
 use std::process::Command;
 #[test]
 fn mixture_binding_preserves_exact_boundary_and_sources() {
-    let path = format!(
-        "{}/../chemilva-regulatory/tests/fixtures",
-        env!("CARGO_MANIFEST_DIR")
-    );
+    let path = format!("{}/../../tests/chemilva/inputs", env!("CARGO_MANIFEST_DIR"));
     let out = Command::new(env!("CARGO_BIN_EXE_chematic"))
         .args([
             "mixture",

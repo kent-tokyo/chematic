@@ -1,7 +1,7 @@
 use std::process::Command;
 fn fixture() -> String {
     format!(
-        "{}/../chemilva-sds/tests/fixtures/synthetic-sds.json",
+        "{}/../../tests/chemilva/inputs/synthetic-sds.json",
         env!("CARGO_MANIFEST_DIR")
     )
 }

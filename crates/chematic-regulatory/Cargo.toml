@@ -14,7 +14,7 @@ categories = ["science"]
 include = ["src/**", "README.md"]
 
 [dependencies]
-chemilva-regulatory = { path = "../chemilva-regulatory", version = "0.1.0" }
+chemilva-regulatory = "0.1.0"
 
 [dev-dependencies]
 serde_json = "1"

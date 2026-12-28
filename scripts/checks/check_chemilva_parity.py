@@ -23,7 +23,6 @@ ROOT = Path(__file__).resolve().parents[2]
 INPUTS = ROOT / "tests/chemilva/inputs"
 BASELINE = ROOT / "tests/chemilva/baseline.json"
 INTENDED = ROOT / "tests/chemilva/intended.json"
-DATA = sorted(ROOT.glob("crates/che*-regulatory/data/**/*"))
 INLINE_LIMIT = 16_000
 DAY = "2026-12-27"
 
@@ -181,10 +180,9 @@ def snapshot(binary):
 def main():
     mode, binary = sys.argv[1], str(Path(sys.argv[2]).resolve())
     results = snapshot(binary)
-    data = {p.name: sha(p.read_bytes()) for p in DATA if p.is_file()}
     if mode == "record":
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        doc = {"recorded_at_commit": commit, "data_sha256": data, "cases": results}
+        doc = {"recorded_at_commit": commit, "cases": results}
         BASELINE.write_text(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
         print(f"recorded {len(results)} cases")
         return 0
@@ -192,21 +190,18 @@ def main():
     if mode == "accept":
         doc = {
             "cases": {n: e for n, e in results.items() if old["cases"].get(n) != e},
-            "data_sha256": {n: data[n] for n, h in old["data_sha256"].items() if data.get(n) != h},
         }
         INTENDED.write_text(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
-        print(f"accepted {len(doc['cases'])} cases, {len(doc['data_sha256'])} data files")
+        print(f"accepted {len(doc['cases'])} cases")
         return 0
     if INTENDED.exists():
         for key, value in json.loads(INTENDED.read_text()).items():
             old[key].update(value)
     bad = sorted(n for n in set(old["cases"]) | set(results) if old["cases"].get(n) != results.get(n))
-    moved = sorted(n for n, h in old["data_sha256"].items() if data.get(n) != h)
-    print(f"cases {len(old['cases'])}: match {len(old['cases']) - len(bad)}, differ {len(bad)}; "
-          f"data files {len(old['data_sha256'])}: differ {len(moved)}")
-    for n in bad + moved:
+    print(f"cases {len(old['cases'])}: match {len(old['cases']) - len(bad)}, differ {len(bad)}")
+    for n in bad:
         print("  DIFF", n)
-    return 1 if bad or moved else 0
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

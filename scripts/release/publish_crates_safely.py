@@ -166,7 +166,7 @@ def required_chemilva(crates: list[str], root: Path = ROOT) -> dict[str, str]:
         manifest = tomllib.loads((root / "crates" / name / "Cargo.toml").read_text())
         for dep, spec in manifest.get("dependencies", {}).items():
             if dep.startswith("chemilva"):
-                needed[dep] = spec["version"]
+                needed[dep] = spec if isinstance(spec, str) else spec["version"]
     return needed
 
 
@@ -174,7 +174,7 @@ def require_chemilva_published(crates: list[str], *, observe=registry_observatio
     for name, version in sorted(required_chemilva(crates).items()):
         if observe(name, version)[0] != "present":
             raise PublicationError(
-                f"{name} {version} is not on crates.io; publish Chemilva first (docs/chemilva/release.md)"
+                f"{name} {version} is not on crates.io; publish it from kent-tokyo/chemilva first"
             )
 
 
