@@ -1,5 +1,6 @@
 /// Invalid atom permutation or an invalid reference in caller-set metadata.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RenumberError {
     Length { expected: usize, actual: usize },
     InvalidAtom(AtomIdx),

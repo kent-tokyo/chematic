@@ -12,6 +12,7 @@ use super::planarity_field::{PlanarityField, PlanarityFieldError};
 
 /// Errors are returned before exposing a partial result or modifying coordinates.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum CombinedFieldError {
     InvalidDimension,
     InvalidOptions,

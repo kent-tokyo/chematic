@@ -27,6 +27,7 @@ pub struct StereoAssignment3D {
 
 /// Invalid input to checked 3D stereochemistry assignment.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StereoAssignment3DError {
     CoordinateCount { expected: usize, actual: usize },
     NonFiniteCoordinate { atom: AtomIdx },

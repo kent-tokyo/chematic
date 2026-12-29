@@ -60,6 +60,7 @@ impl Default for CjsonParseLimits {
 // ─── Error ───────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CjsonError {
     InvalidJson(String),
     UnknownAtomicNumber(u64),

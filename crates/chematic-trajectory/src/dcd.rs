@@ -5,6 +5,7 @@ use std::io::{self, Read};
 mod unambiguous;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum DcdError {
     Io(io::Error),
     Truncated,

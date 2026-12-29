@@ -3,6 +3,7 @@ use crate::{AtomPrimitive as A, AtomQuery as Q, BondPrimitive as B, BondQuery, Q
 
 /// A query cannot be folded without exceeding the supported representation.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum QueryHydrogenError {
     InvalidGraph,
     ResourceLimit,

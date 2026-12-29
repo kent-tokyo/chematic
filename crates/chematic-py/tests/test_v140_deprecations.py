@@ -5,9 +5,16 @@ import pytest
 import chematic
 
 
-def test_approximate_sa_score_matches_sa_score():
+def test_sa_score_is_rdkits_and_approximate_keeps_the_old_value():
     mol = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")
-    assert mol.approximate_sa_score == mol.sa_score
+    assert mol.sa_score == mol.rdkit_sa_score()
+    assert abs(mol.sa_score - 1.58) < 0.01
+    assert abs(mol.approximate_sa_score - 4.6676) < 0.001
+
+
+def test_sa_score_column_and_descriptors_use_rdkits_value():
+    mol = chematic.from_smiles("CC(=O)Oc1ccccc1C(=O)O")
+    assert mol.descriptors()["sa_score"] == mol.rdkit_sa_score()
 
 
 @pytest.mark.parametrize(

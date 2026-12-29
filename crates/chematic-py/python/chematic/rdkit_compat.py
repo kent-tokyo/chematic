@@ -22,8 +22,9 @@ raise explicitly rather than silently changing the fingerprint algorithm.
 
 Known differences vs RDKit:
 
-- ``GetMorganFingerprintAsBitVect`` uses chematic's ECFP algorithm; Morgan
-  bit patterns differ from RDKit's due to different hash implementations.
+- ``GetMorganFingerprintAsBitVect`` and ``GetMorganGenerator`` return RDKit's
+  Morgan bits (from 1.4.0; before, chematic's own ECFP bits) for radius 0-3 and
+  ``nBits`` 128-2048 in powers of two; other values raise ``ValueError``.
 - ``SanitizeMol`` / ``Kekulize`` are no-ops — chematic sanitizes on parse.
 - ``SDMolSupplier.__len__`` performs an O(n) scan; avoid in hot loops.
 - ``Mol``'s atom/bond objects (``GetAtomWithIdx``, ``GetBonds``) are
@@ -1492,73 +1493,39 @@ class rdMolDescriptors:
         bitInfo=None,
         **kwargs,
     ) -> "ExplicitBitVect":
-        """Return ECFP (or FCFP, with ``useFeatures=True``) fingerprint as ExplicitBitVect.
+        """Return RDKit's Morgan (or feature Morgan, with ``useFeatures=True``)
+        fingerprint as ExplicitBitVect, with RDKit's bit positions.
 
-        .. warning::
-           From 1.4.0 this (and ``GetMorganGenerator``) returns RDKit's Morgan
-           bit positions. Fingerprints stored from 1.3 must be recomputed then,
-           or generated with ``Mol.ecfp4()`` / ``ecfp6()`` / ``fcfp4()``,
-           which keep chematic's own bits.
+        From 1.4.0 the bits equal RDKit 2026.09.3's
+        ``GetMorganGenerator(radius, fpSize, includeChirality)`` (and its
+        feature-invariant variant). Before 1.4.0 this returned chematic's own
+        ECFP bits: fingerprints stored from 1.3 must be recomputed, or generated
+        with ``Mol.ecfp4()`` / ``ecfp6()`` / ``fcfp4()``, which keep those bits.
 
-        .. note::
-           Bit patterns differ from RDKit's Morgan fingerprints due to
-           different hash implementations. Use for similarity ranking, not
-           for cross-library bit-level comparison. ``nBits`` other than 2048
-           is produced by modulo folding the internal 2048-bit fingerprint
-           and is likewise not RDKit bit-exact. When ``bitInfo`` is a dict it
-           is filled with ``{bit: ((atom_idx, radius), ...)}`` — shape- and
-           origin-consistent with chematic's own bits, but not RDKit-identical.
-           ``useFeatures=True`` uses chematic's pharmacophore feature-class
-           (FCFP) invariants instead of plain atomic properties; it does not
-           support ``useChirality=True`` (chirality is not tracked in the
-           feature-class atom invariant).
+        ``radius`` must be 0, 1, 2 or 3 and ``nBits`` 128, 256, 512, 1024 or
+        2048, the combinations checked against RDKit; anything else raises
+        ``ValueError``. When ``bitInfo`` is a dict it is filled with RDKit's
+        ``{bit: ((atom_idx, radius), ...)}`` (not supported with
+        ``useFeatures=True``).
         """
-        if useFeatures and useChirality:
-            raise NotImplementedError(
-                "useFeatures=True with useChirality=True is not supported"
-            )
         if not useBondTypes:
             raise NotImplementedError("useBondTypes=False is not supported")
         if kwargs:
             raise TypeError(f"Unsupported keyword arguments: {sorted(kwargs)}")
         if nBits <= 0:
             raise ValueError(f"nBits must be positive, got {nBits}")
-        if bitInfo is not None:
-            if useChirality:
-                raise NotImplementedError(
-                    "bitInfo with useChirality is not supported"
-                )
-            if useFeatures:
-                raw, info = mol._mol.fcfp_bitinfo(radius)  # 2048-bit fp + dict
-            else:
-                raw, info = mol._mol.ecfp_bitinfo(radius)  # 2048-bit fp + dict
-            bitInfo.clear()
-            if nBits == 2048:
-                for bit, pairs in info.items():
-                    bitInfo[bit] = tuple(tuple(p) for p in pairs)
-                return ExplicitBitVect._from_bytes(bytes(raw), 2048)
-            # Fold both fp and bitInfo keys with the same modulo.
-            for bit, pairs in info.items():
-                fb = bit % nBits
-                bitInfo[fb] = bitInfo.get(fb, ()) + tuple(tuple(p) for p in pairs)
-            return _fold_bits(bytes(raw), nBits)
-        if useChirality:
-            if radius > 2:
-                raise NotImplementedError(
-                    "useChirality=True is only supported for radius≤2 (ECFP4)"
-                )
-            raw = mol._mol.ecfp4_chiral()
-        elif useFeatures:
-            raw = mol._mol.fcfp4() if radius <= 2 else mol._mol.fcfp6()
-        elif radius <= 2:
-            raw = mol._mol.ecfp4()
+        if bitInfo is not None and useFeatures:
+            raise NotImplementedError("bitInfo with useFeatures is not supported")
+        inner = mol._mol
+        if useFeatures:
+            raw = inner.rdkit_fcfp(radius, nBits, useChirality)
         else:
-            raw = mol._mol.ecfp6()
-        raw = bytes(raw)
-        if nBits == 2048:
-            return ExplicitBitVect._from_bytes(raw, 2048)
-        # ponytail: modulo fold of the internal 2048-bit fp; not RDKit bit-exact
-        return _fold_bits(raw, nBits)
+            raw = inner.rdkit_ecfp_config(radius, nBits, useChirality, False)
+        if bitInfo is not None:
+            bitInfo.clear()
+            for bit, pairs in inner.rdkit_morgan_bit_info(radius, nBits, useChirality).items():
+                bitInfo[bit] = tuple(tuple(p) for p in pairs)
+        return ExplicitBitVect._from_bytes(bytes(raw), nBits)
 
 
 class AllChem:

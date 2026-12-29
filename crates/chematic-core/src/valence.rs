@@ -205,15 +205,6 @@ fn valence_electrons(atomic_number: u8) -> Option<i32> {
     }
 }
 
-#[deprecated(
-    since = "0.1.95",
-    note = "use `implicit_hcount` directly — the two functions are identical"
-)]
-/// Alias for [`implicit_hcount`]; kept for API compatibility.
-pub fn total_hcount(mol: &Molecule, idx: AtomIdx) -> u8 {
-    implicit_hcount(mol, idx)
-}
-
 /// Sum of integer bond orders for heavy-atom bonds on `idx`.
 /// Aromatic bonds count as 1 (pre-Kekulization representation).
 pub fn bond_order_sum(mol: &Molecule, idx: AtomIdx) -> u8 {

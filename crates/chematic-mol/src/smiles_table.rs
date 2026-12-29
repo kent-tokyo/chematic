@@ -194,6 +194,7 @@ impl Default for SmilesReaderOptions {
 
 /// Errors from [`SmilesRecordReader`]/[`SmilesRecordWriter`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum SmilesTableError {
     /// The SMILES column's value could not be parsed as SMILES.
     InvalidSmiles {

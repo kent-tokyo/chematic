@@ -526,12 +526,15 @@ def test_morgan_unknown_kwarg_raises():
         rdMolDescriptors.GetMorganFingerprintAsBitVect(mol, 2, unknownParam=True)
 
 
-def test_morgan_use_features_and_chirality_raises():
-    mol = Chem.MolFromSmiles("c1ccccc1")
-    with pytest.raises(NotImplementedError):
-        rdMolDescriptors.GetMorganFingerprintAsBitVect(
-            mol, 2, useFeatures=True, useChirality=True
-        )
+def test_morgan_use_features_and_chirality_follow_rdkit_fcfp():
+    mol = Chem.MolFromSmiles("C[C@H](N)C(=O)O")
+    fp = rdMolDescriptors.GetMorganFingerprintAsBitVect(
+        mol, 2, useFeatures=True, useChirality=True
+    )
+    assert fp.ToBitString() == "".join(
+        "1" if bit in set(mol._mol.rdkit_fcfp_numpy(2, 2048, True).nonzero()[0]) else "0"
+        for bit in range(2048)
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -561,16 +564,12 @@ def test_morgan_use_features_bioisostere_closer():
     assert fcfp_sim >= ecfp_sim
 
 
-def test_morgan_use_features_bitinfo_populated():
+def test_morgan_use_features_bitinfo_raises():
     mol = Chem.MolFromSmiles("CC(=O)Oc1ccccc1C(=O)O")
-    info = {}
-    fp = rdMolDescriptors.GetMorganFingerprintAsBitVect(
-        mol, 2, useFeatures=True, bitInfo=info
-    )
-    assert info
-    for bit in fp.GetOnBits():
-        assert bit in info
-        assert all(len(pair) == 2 for pair in info[bit])
+    with pytest.raises(NotImplementedError):
+        rdMolDescriptors.GetMorganFingerprintAsBitVect(
+            mol, 2, useFeatures=True, bitInfo={}
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -819,10 +818,12 @@ def test_morgan_nbits_1024():
     assert len(fp.ToBitString()) == 1024
 
 
-def test_morgan_nbits_4096():
+def test_morgan_unverified_nbits_and_radius_raise():
     mol = Chem.MolFromSmiles("c1ccccc1")
-    fp = rdMolDescriptors.GetMorganFingerprintAsBitVect(mol, 2, nBits=4096)
-    assert fp.GetNumBits() == 4096
+    with pytest.raises(ValueError):
+        rdMolDescriptors.GetMorganFingerprintAsBitVect(mol, 2, nBits=4096)
+    with pytest.raises(ValueError):
+        rdMolDescriptors.GetMorganFingerprintAsBitVect(mol, 4)
 
 
 def test_morgan_nbits_tanimoto():
@@ -1015,12 +1016,32 @@ def test_morgan_bitinfo_folded():
         assert fp.GetBit(bit) is True
 
 
-def test_morgan_bitinfo_chirality_raises():
+def test_morgan_bitinfo_with_chirality():
     mol = Chem.MolFromSmiles("C[C@H](N)C(=O)O")
-    with pytest.raises(NotImplementedError):
-        rdMolDescriptors.GetMorganFingerprintAsBitVect(
-            mol, 2, useChirality=True, bitInfo={}
-        )
+    info = {}
+    fp = rdMolDescriptors.GetMorganFingerprintAsBitVect(
+        mol, 2, useChirality=True, bitInfo=info
+    )
+    assert info and set(info) == set(fp.GetOnBits())
+
+
+@pytest.mark.parametrize(
+    "smiles", ["CC(=O)Oc1ccccc1C(=O)O", "C[C@H](N)C(=O)O", "c1ccc2[nH]ccc2c1"]
+)
+@pytest.mark.parametrize("radius,nbits", [(2, 2048), (3, 1024), (1, 512)])
+def test_morgan_bits_equal_rdkit(smiles, radius, nbits):
+    rdkit = pytest.importorskip("rdkit.Chem.rdFingerprintGenerator")
+    from rdkit import Chem as RdChem
+
+    expected = set(
+        rdkit.GetMorganGenerator(radius=radius, fpSize=nbits)
+        .GetFingerprint(RdChem.MolFromSmiles(smiles))
+        .GetOnBits()
+    )
+    fp = rdMolDescriptors.GetMorganFingerprintAsBitVect(
+        Chem.MolFromSmiles(smiles), radius, nBits=nbits
+    )
+    assert set(fp.GetOnBits()) == expected
 
 
 # ---------------------------------------------------------------------------

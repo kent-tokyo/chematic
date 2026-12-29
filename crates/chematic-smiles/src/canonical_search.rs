@@ -188,6 +188,7 @@ impl CanonicalizationLimits {
 /// for a correct answer: budget exhaustion is always `Err`, never a
 /// partial-search result returned as if it were the true minimum.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CanonicalizationError {
     /// The configured `CanonicalizationLimits` were exceeded before the
     /// search could complete and prove its result correct.

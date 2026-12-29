@@ -167,6 +167,7 @@ impl Default for TdtWriterOptions {
 
 /// Errors from [`TdtRecordReader`]/[`TdtRecordWriter`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum TdtError {
     /// The record did not start with `$SMI<...>`.
     MissingSmilesTag { line: usize, record_index: usize },

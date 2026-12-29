@@ -253,6 +253,14 @@ fn main() {
                 n_oop_miss = 0;
                 strict_label = format!("UNSOUND({:?})", d.reason);
             }
+            Err(_) => {
+                n_strict_missing += 1;
+                n_bond_miss = 0;
+                n_angle_miss = 0;
+                n_tors_miss = 0;
+                n_oop_miss = 0;
+                strict_label = "OTHER".to_string();
+            }
         }
 
         // Same gate widened to torsion+oop too -- feeds the Mmff94BondAngleStrict

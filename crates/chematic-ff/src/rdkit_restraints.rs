@@ -29,6 +29,7 @@ const RAD2DEG: f64 = 180.0 / PI;
 
 /// Why a restraint could not be added.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum RestraintError {
     /// An atom index is not below the force field's atom count.
     AtomIndexOutOfRange { index: usize, atom_count: usize },

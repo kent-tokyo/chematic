@@ -173,6 +173,7 @@ impl Default for CifParseLimits {
 
 /// Errors that can occur when parsing or writing CIF files.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum CifError {
     /// No `_atom_site_*` loop with coordinates was found.
     NoAtomSiteLoop,

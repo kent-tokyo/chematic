@@ -8,6 +8,7 @@ use super::{AvalonAtom, AvalonBond, AvalonMolecule};
 
 /// Why [`super::rdkit_avalon_fp`] produced no fingerprint.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitAvalonError {
     /// The molecule is outside what the RDKit model handles, or RDKit
     /// would reject it (`Chem.MolFromSmiles` returns `None`).

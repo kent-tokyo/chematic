@@ -385,10 +385,7 @@ impl<'a, 'p> SelectedDescriptorContext<'a, 'p> {
             0.0
         };
         row.sa = if self.plan.need_sa {
-            chematic_chem::approximate_sa_score_with_bundle(
-                self.molecule,
-                self.rings.as_ref().expect("SA requires ring bundle"),
-            )
+            crate::rdkit_sa_or_nan(self.molecule)
         } else {
             0.0
         };
@@ -577,7 +574,7 @@ pub(super) fn compute_descriptor_record(molecule: &chematic_core::Molecule) -> D
             nbh: rings.num_bridgehead_atoms as f64,
             fsp3: chematic_chem::fsp3(molecule),
             qed: chematic_chem::qed(molecule),
-            sa: chematic_chem::approximate_sa_score(molecule),
+            sa: crate::rdkit_sa_or_nan(molecule),
             fc: formal_charge as f64,
             asa: chematic_chem::labute_asa(molecule),
             bertz: chematic_chem::bertz_ct(molecule),

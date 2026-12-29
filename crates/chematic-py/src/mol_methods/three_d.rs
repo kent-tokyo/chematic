@@ -385,37 +385,24 @@ impl Mol {
     ///   ``"kekule_dependent": True``. Saturated ring lone-pair centres use
     ///   the recorded ligand order. Use :meth:`rdkit_parsed` before calling
     ///   this method to apply RDKit's SMILES reader conventions.
-    /// - ``"legacy"`` (deprecated) — the original fast engine (the default
-    ///   through 1.2.12). It disagrees with ``rdCIPLabeler`` on about 15% of
-    ///   fully specified stereoisomers in that differential and emits a
-    ///   ``DeprecationWarning``; kept only for reproducing old output.
+    /// - ``"legacy"`` — removed in 1.4.0 (raises ``ValueError``). The old
+    ///   fast engine disagreed with ``rdCIPLabeler`` on about 15% of fully
+    ///   specified stereoisomers in that differential.
     #[pyo3(signature = (mode = "accurate"))]
     fn cip_stereo<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Vec<Bound<'py, PyDict>>> {
         use chematic_core::CipCode;
         let (assignments, mut ez_bonds, relative_bonds) = match mode {
             "legacy" => {
-                PyErr::warn(
-                    py,
-                    py.get_type::<pyo3::exceptions::PyDeprecationWarning>().as_any(),
-                    c"cip_stereo(mode=\"legacy\") is deprecated: it disagrees with RDKit's rdCIPLabeler on ring centres; use the default mode=\"accurate\"",
-                    1,
-                )?;
-                let assignments = chematic_chem::assign_cip(&self.inner).assignments;
-                let ez_bonds = if assignments
-                    .iter()
-                    .any(|(_, code)| matches!(code, CipCode::E | CipCode::Z))
-                {
-                    chematic_chem::assign_ez_bonds(&self.inner)
-                } else {
-                    Vec::new()
-                };
-                (assignments, ez_bonds, Vec::new())
+                return Err(PyValueError::new_err(
+                    "cip_stereo(mode=\"legacy\") was removed in 1.4.0: it disagreed with RDKit's \
+                     rdCIPLabeler on ring centres. Use the default mode=\"accurate\"",
+                ));
             }
             "accurate" => {
                 let (labels, bonds) =
                     chematic_chem::assign_accurate_cip_with_double_bond_labels(&self.inner)
                         .map_err(|e| PyValueError::new_err(e.to_string()))?;
-                let absolute = bonds
+                let absolute: Vec<_> = bonds
                     .iter()
                     .filter_map(|&(bond, code)| code.absolute().map(|code| (bond, code)))
                     .collect();
@@ -427,7 +414,7 @@ impl Mol {
             }
             other => {
                 return Err(PyValueError::new_err(format!(
-                    "unknown CIP mode '{other}' -- expected 'legacy' or 'accurate'"
+                    "unknown CIP mode '{other}' -- expected 'accurate'"
                 )));
             }
         };
@@ -491,7 +478,6 @@ impl Mol {
     /// stereo-tagged three-ligand centre on an aromatic ring, or one with a
     /// hydrogen ligand; saturated ring centres such as bridgehead amines are
     /// labelled, see :meth:`cip_stereo`).
-    /// Always empty for ``mode="legacy"`` (that engine never reports "I don't know").
     fn cip_stereo_unresolved<'py>(&self, py: Python<'py>) -> PyResult<Vec<Bound<'py, PyDict>>> {
         let result =
             chematic_chem::assign_cip_with_mode(&self.inner, chematic_chem::CipMode::Accurate)

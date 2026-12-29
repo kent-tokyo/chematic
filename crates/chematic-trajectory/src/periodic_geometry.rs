@@ -4,6 +4,7 @@ use chematic_core::{AtomIdx, BondOrder, Molecule};
 use std::collections::VecDeque;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum PeriodicGeometryError {
     Periodic(PeriodicError),
     Degenerate,
@@ -147,6 +148,7 @@ pub fn reconstruct_molecules(
 
 /// Failure of strict bonded reconstruction.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum CheckedReconstructionError {
     Geometry(PeriodicGeometryError),
     /// A bond has multiple nearest images within floating-point precision.

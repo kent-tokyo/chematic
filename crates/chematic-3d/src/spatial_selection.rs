@@ -2,6 +2,7 @@
 use crate::radius_graph::{RadiusEdge, RadiusGraphError, RadiusGraphLimits, radius_graph};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum SpatialError {
     InvalidSelection,
     InvalidCoordinate,

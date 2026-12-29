@@ -72,6 +72,7 @@ fn selection_error(error: chematic_mol::SdfSelectionError) -> PyErr {
             limit,
         }),
         SdfSelectionError::Read(error) => sdf_dataset_error(error),
+        other => pyo3::exceptions::PyValueError::new_err(other.to_string()),
     }
 }
 pub(super) fn read_batch(

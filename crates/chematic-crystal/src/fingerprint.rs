@@ -23,6 +23,7 @@ impl Default for FingerprintLimits {
 
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FingerprintError {
     MissingStructure,
     ResourceLimit,

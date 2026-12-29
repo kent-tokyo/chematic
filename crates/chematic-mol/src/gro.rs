@@ -18,6 +18,7 @@ impl Default for GroParseLimits {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GroError {
     InputTooLarge { limit: usize },
     LineTooLong { line: usize, limit: usize },

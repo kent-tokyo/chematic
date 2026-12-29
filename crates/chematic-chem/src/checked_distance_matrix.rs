@@ -31,6 +31,7 @@ impl Default for NativeDistanceMatrixLimits {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum NativeDistanceMatrixError {
     ResourceLimit {
         resource: &'static str,

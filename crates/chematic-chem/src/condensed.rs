@@ -8,6 +8,7 @@ use chematic_smiles::parse as parse_smiles;
 
 /// Error type for condensed formula parsing.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum CondensedError {
     /// Unknown element symbol encountered
     UnknownElement(String),

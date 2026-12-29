@@ -156,6 +156,7 @@ pub enum NucleicAcidCommand {
 
 /// Stable typed validation categories.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum NucleicAcidError {
     InvalidJson {
         message: String,

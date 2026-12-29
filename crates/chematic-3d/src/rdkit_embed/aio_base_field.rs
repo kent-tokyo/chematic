@@ -22,6 +22,7 @@ use chematic_core::Molecule;
 
 /// Base-field validation or numerical failure.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum AioBaseFieldError {
     AtomCountMismatch { molecule: usize, bounds: usize },
     InvalidDimension { dimension: usize },

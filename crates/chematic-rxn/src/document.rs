@@ -123,6 +123,7 @@ pub struct ReactionLoss {
 
 /// Error returned when a rich document cannot be represented losslessly.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ReactionDocumentError {
     Parse(RxnErrorMessage),
     InvalidDocument(String),

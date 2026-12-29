@@ -292,6 +292,7 @@ pub struct TorsionKnowledgeReport {
 /// silent `None`/default -- every failure mode spec §7/§13 calls out by name
 /// has a variant here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TorsionKnowledgeError {
     /// An atom index in a requested torsion/pair does not exist in `mol`,
     /// or the central bond does not actually exist.

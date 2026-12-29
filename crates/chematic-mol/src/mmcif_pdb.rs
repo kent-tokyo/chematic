@@ -10,6 +10,7 @@ pub enum PdbNamespace {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MmcifPdbError {
     EmptyInput,
     InvalidDocument,

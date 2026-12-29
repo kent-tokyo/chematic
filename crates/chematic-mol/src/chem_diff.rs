@@ -428,7 +428,7 @@ fn stereo_labels(mol: &Molecule) -> StereoLabels {
         tetrahedral: Default::default(),
         double_bonds: Default::default(),
     };
-    for (idx, code) in chematic_chem::assign_cip(mol).assignments {
+    for (idx, code) in chematic_chem::assign_cip_legacy(mol).assignments {
         let i = idx.0 as usize;
         match code {
             CipCode::E | CipCode::Z => {

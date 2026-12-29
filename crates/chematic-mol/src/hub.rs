@@ -401,6 +401,7 @@ impl Default for HubOptions {
 
 /// Why a conversion was refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HubError {
     /// The format ID is not registered.
     UnknownFormat(String),

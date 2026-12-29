@@ -40,6 +40,7 @@ const SNON_OPTION: &CStr = c"-SNon";
 
 /// Error returned by [`standard_inchi`] and [`standard_inchi_key`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum InchiError {
     /// The C library returned a null InChI pointer.
     NullOutput,

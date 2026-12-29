@@ -4,6 +4,7 @@ use crate::fmath::DetMath;
 use chematic_core::Molecule;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SasaInputError {
     AtomLimit,
     Count {

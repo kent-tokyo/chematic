@@ -21,6 +21,7 @@ pub struct GaussianPeak {
 
 /// A malformed or numerically unevaluable Gaussian profile.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GaussianTorsionError {
     EmptyProfile,
     InvalidPeak,

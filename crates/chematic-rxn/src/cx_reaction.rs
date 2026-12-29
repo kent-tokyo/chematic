@@ -12,6 +12,7 @@ mod write;
 
 /// An invalid or unsupported enhanced-stereo reaction representation.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum ReactionCxError {
     Reaction(RxnError),
     Invalid(String),

@@ -58,6 +58,7 @@ impl AtomSelection {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SelectionStreamError<E> {
     Input(E),
     Projection(Error),

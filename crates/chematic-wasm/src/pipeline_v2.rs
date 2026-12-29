@@ -759,6 +759,17 @@ pub(crate) fn force_field_bridge_error_json(
                 .map(|reason| snake_case_debug(&reason)),
             max_residual_force: Some(detail.max_residual_force.into()),
         },
+        other => ForceFieldBridgeErrorJson {
+            kind: "unknown".to_string(),
+            message: Some(other.to_string()),
+            coverage: None,
+            policy: None,
+            reason: None,
+            converged: None,
+            iterations: None,
+            mmff94_termination: None,
+            max_residual_force: None,
+        },
     }
 }
 

@@ -10,6 +10,7 @@ use rayon::prelude::*;
 
 /// Errors constructing the batch executor. Per-molecule outcomes are returned separately.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BatchError {
     ZeroThreads,
     ThreadsUnavailable,
@@ -133,6 +134,7 @@ mod tests {
 
 /// Per-input failure before or during ensemble configuration.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum SmilesBatchError {
     Parse(String),
     AtomLimit,

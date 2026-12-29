@@ -21,6 +21,7 @@ pub struct GaussianTorsionTerm {
 
 /// Invalid molecular torsion terms or coordinates.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum GaussianTorsionFieldError {
     AtomOutOfRange {
         term: usize,

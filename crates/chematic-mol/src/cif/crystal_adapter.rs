@@ -156,6 +156,7 @@ impl CifPeriodicResult {
 /// [`parse_cif_periodic_structure_with_options`] /
 /// [`CifPeriodicResult::to_cif_checked`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum CifPeriodicError {
     /// A CIF-level parsing problem (same errors [`parse_cif`](super::parse_cif)
     /// can produce: no atom_site loop, unknown element, bad

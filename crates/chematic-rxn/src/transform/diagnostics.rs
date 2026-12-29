@@ -4,6 +4,7 @@ use crate::reaction::RxnError;
 
 /// Error type for SMIRKS transformation.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum TransformError {
     /// A configured match-enumeration limit was exceeded.
     ResourceLimit {

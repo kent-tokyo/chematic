@@ -7,6 +7,7 @@ use chematic_core::{
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StereoGroupInversionError {
     GroupIndex { index: usize, groups: usize },
     AbsoluteGroup,

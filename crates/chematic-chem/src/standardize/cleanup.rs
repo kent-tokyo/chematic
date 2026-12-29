@@ -124,6 +124,7 @@ pub fn cleanup_unchecked(mol: &Molecule) -> Molecule {
 
 /// A Cleanup input whose metal transformation cannot be performed safely.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CleanupError {
     /// A metal--ligand bond was cut and its hydrogen count changed while
     /// hydrogen counts elsewhere also changed.

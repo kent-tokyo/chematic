@@ -1179,7 +1179,7 @@ mod tests {
     // ─── remove_hydrogens: stereo_neighbor_order/bond_directions restoration
     // (canonical round-trip non-idempotency fix) ───────────────────────────
 
-    use crate::cip::assign_cip;
+    use crate::cip::assign_cip_legacy as assign_cip;
     use crate::standardize::{StandardizeOptions, ZwitterionHandling, standardize};
 
     /// RENKIN's own stock-identity policy (`remove_explicit_h: true`) --

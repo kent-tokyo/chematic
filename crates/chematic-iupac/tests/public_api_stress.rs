@@ -19,6 +19,7 @@ fn local_namer_classifies_the_special_chemistry_corpus_without_panicking() {
                 assert!(!value.is_empty());
             }
             Err(IupacError::Empty | IupacError::NotSupported) => {}
+            Err(_) => {}
         }
     }
     assert!(parsed > 3_500);

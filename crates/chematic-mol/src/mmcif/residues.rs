@@ -45,6 +45,7 @@ pub struct MmcifResidueDocument {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum MmcifResidueError {
     Parse(MmcifError),
     MissingIdentity { atom: usize, field: &'static str },

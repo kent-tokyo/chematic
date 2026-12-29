@@ -45,6 +45,7 @@ pub struct MeshMetrics {
 }
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum MeshWriteError {
     Invalid(SurfaceError),
     Io(std::io::Error),

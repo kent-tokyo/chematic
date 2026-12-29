@@ -89,7 +89,9 @@ fn without_bond_marks(mol: &Molecule, wedges: &HashMap<BondIdx, Wedge>) -> Molec
 
 /// E/Z labels of `mol`'s stereo double bonds, keyed by bond.
 fn ez_labels(mol: &Molecule) -> HashMap<BondIdx, chematic_core::atom::CipCode> {
-    chematic_chem::assign_ez_bonds(mol).into_iter().collect()
+    chematic_chem::assign_ez_bonds_with_mode(mol, chematic_chem::CipMode::LegacyFast)
+        .into_iter()
+        .collect()
 }
 
 /// Whether `coords` draw the stereo double bond `bond` with the geometry

@@ -150,6 +150,7 @@ impl Default for CubeParseLimits {
 /// Errors from [`parse_cube`]/[`parse_cube_with_limits`]/[`CubeFileReader`]/
 /// [`write_cube`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum CubeError {
     /// Input exceeded [`CubeParseLimits::max_input_bytes`].
     InputTooLarge { limit: usize },

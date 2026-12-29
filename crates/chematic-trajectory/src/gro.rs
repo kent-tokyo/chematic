@@ -5,6 +5,7 @@ use std::io::{self, BufRead, Read};
 
 type Identity = (u32, String, String, u32);
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum GroTrajectoryError {
     Io(io::Error),
     Utf8,

@@ -77,6 +77,7 @@ pub(crate) fn parity_error_status(error: &RdkitParityError) -> (&'static str, &'
             ("typed_refusal", "ring_model_budget_exceeded")
         }
         RdkitParityError::Aromaticity(_) => ("typed_refusal", "aromaticity_failure"),
+        _ => ("typed_refusal", "unsupported"),
     }
 }
 

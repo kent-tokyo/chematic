@@ -27,6 +27,7 @@ impl Default for CdjsonParseLimits {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CdjsonError {
     Invalid(String),
     Unsupported(String),

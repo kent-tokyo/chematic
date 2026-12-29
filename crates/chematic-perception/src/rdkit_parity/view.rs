@@ -11,6 +11,7 @@
 /// points return `Result` rather than silently falling back to another
 /// algorithm or panicking.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AromaticityError {
     /// The input could not be reduced to a Kekulé form (no `BondOrder::Aromatic`
     /// bonds), which this engine requires as a precondition -- mirrors RDKit's

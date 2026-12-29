@@ -15,6 +15,7 @@ use super::{
 };
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum DynamicIndexError {
     IdExhausted,
     Fingerprint(PreparedFingerprintError),

@@ -138,24 +138,6 @@ pub fn approximate_sa_score_with_bundle(mol: &Molecule, rb: &RingBundle) -> f64 
     )
 }
 
-/// Old name of [`approximate_sa_score`].
-#[deprecated(
-    since = "1.3.18",
-    note = "not RDKit's SA score; use rdkit_sa_score, or approximate_sa_score to keep the same values"
-)]
-pub fn sa_score(mol: &Molecule) -> f64 {
-    approximate_sa_score(mol)
-}
-
-/// Old name of [`approximate_sa_score_with_bundle`].
-#[deprecated(
-    since = "1.3.18",
-    note = "not RDKit's SA score; use approximate_sa_score_with_bundle to keep the same values"
-)]
-pub fn sa_score_with_bundle(mol: &Molecule, rb: &RingBundle) -> f64 {
-    approximate_sa_score_with_bundle(mol, rb)
-}
-
 fn sa_score_with_ring_values(
     mol: &Molecule,
     ring_count: usize,

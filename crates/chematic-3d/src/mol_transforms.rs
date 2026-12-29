@@ -10,6 +10,7 @@ use std::fmt;
 /// setters while keeping invalid indices and degenerate coordinates out of
 /// panic paths in Rust, Python, and WebAssembly callers.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MolTransformError {
     CoordinateCountMismatch { expected: usize, actual: usize },
     AtomIndexOutOfRange { atom: u32, atom_count: usize },

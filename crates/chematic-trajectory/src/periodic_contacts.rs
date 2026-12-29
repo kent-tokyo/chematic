@@ -4,6 +4,7 @@ use chematic_crystal::Lattice;
 use std::collections::HashSet;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum PeriodicContactsError {
     InvalidSelection,
     InvalidCutoff,

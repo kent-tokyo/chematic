@@ -408,6 +408,7 @@ impl LammpsData {
 
 /// Errors from [`parse_lammps_data`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum LammpsDataError {
     /// The requested [`LammpsAtomStyle`] is [`LammpsAtomStyle::Other`] --
     /// outside this module's 4 supported styles. See module docs.

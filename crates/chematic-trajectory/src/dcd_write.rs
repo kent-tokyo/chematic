@@ -3,6 +3,7 @@ use crate::dcd::{CellAngles, DcdFrame};
 use std::io::{self, Write};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum DcdWriteError {
     Invalid(&'static str),
     Limit,

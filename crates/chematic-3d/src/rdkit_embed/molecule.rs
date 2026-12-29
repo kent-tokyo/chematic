@@ -123,6 +123,7 @@ impl Default for RdkitEmbedOptions {
 
 /// Why no coordinates were produced.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitEmbedError {
     /// The molecule is outside what the port models.
     Unsupported(String),
@@ -146,6 +147,7 @@ impl std::error::Error for RdkitEmbedError {}
 
 /// Failure from the combined RDKit-compatible ETKDG + MMFF94 ensemble.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitEmbedMmffError {
     Embed(RdkitEmbedError),
     ForceField(String),

@@ -50,6 +50,7 @@ pub use parse::{NameError, NameErrorKind, parse_name, parse_name_systematic};
 
 /// Error returned by [`name`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum IupacError {
     /// The molecule contains no atoms.
     Empty,
