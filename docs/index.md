@@ -1,15 +1,16 @@
 <div class="chm-hero" markdown>
 
-# Cheminformatics that runs locally
+<h1>Cheminformatics with machine-checked proofs</h1>
 
-<p class="chm-subhead">A typed Rust chemistry core for browser, Python,
-Node, and native applications. Supported browser workflows run entirely in
-WebAssembly, without a chematic backend.</p>
+<p class="chm-subhead">Core algorithms are proved in Lean 4 as mathematical
+models, and the Rust code is tested against those models. One Rust core serves
+Python, Rust, Node and the browser, where molecules stay on the user's device.</p>
 
 <div class="chm-cta-row">
-  <a class="chm-btn chm-btn-primary" href="https://kent-tokyo.github.io/chematic/explorer/">Open Local Compound Explorer</a>
+  <a class="chm-btn chm-btn-primary" href="getting_started/installation/">Install chematic</a>
+  <a class="chm-btn chm-btn-secondary" href="reference/formal-verification/">See what is proved</a>
   <a class="chm-btn chm-btn-secondary" href="https://kent-tokyo.github.io/chematic/playground/">Try the Playground</a>
-  <a class="chm-btn chm-btn-secondary" href="getting_started/installation/">Install chematic</a>
+  <a class="chm-btn chm-btn-secondary" href="https://kent-tokyo.github.io/chematic/explorer/">Open Local Compound Explorer</a>
 </div>
 
 <p class="chm-links-row">Current release: <strong>v1.3.17</strong> · <a href="reference/changelog/">release notes</a></p>
@@ -20,6 +21,23 @@ WebAssembly, without a chematic backend.</p>
 [![PyPI](https://img.shields.io/pypi/v/chematic)](https://pypi.org/project/chematic/)
 [![crates.io](https://img.shields.io/crates/v/chematic)](https://crates.io/crates/chematic)
 [![npm](https://img.shields.io/npm/v/@kent-tokyo/chematic)](https://www.npmjs.com/package/@kent-tokyo/chematic)
+
+## How chematic establishes correctness
+
+| Evidence | What it covers |
+|---|---|
+| **Proved in Lean 4** (about a reference model) | Kekulé assignment, graph edits, SMARTS screening, maximum common substructure pruning, rings, canonical SMILES, similarity search, SDF record splitting and parts of 3D geometry |
+| **Rust checked against the proofs** | Generated inputs and real molecules, for example 2.2 million graphs for Kekulé assignment and 3.84 million query/fingerprint pairs for similarity search, with 0 failures |
+| **Compared with other toolkits** | Most other results, mainly against RDKit on fixed datasets |
+
+The Rust code itself is not proved. CIP ranking, descriptors, 2D layout,
+conformer generation as a whole and pKa/ADMET are tested, not proved.
+
+The checks have found real bugs: an exhaustive common-substructure search could
+return a result that was too small, which the Lean checker caught and v1.2.9
+fixed.
+
+[Every theorem, check and gap](reference/formal-verification.md)
 
 ## One million molecules with chematic 1.3.14
 
@@ -38,7 +56,7 @@ Morgan fingerprints and TPSA values within 1e-9.
 
 [See the protocol and other comparisons](reference/speed-comparison.md)
 
-## Choose chematic when local execution and explicit boundaries matter
+## Choose chematic when correctness, local execution and explicit limits matter
 
 - **Local-first:** parsing, descriptors, fingerprints, similarity search, and
   2D depiction can run in the browser. The Explorer and Playground are static
@@ -49,7 +67,9 @@ Morgan fingerprints and TPSA values within 1e-9.
   and resource limits are explicit outcomes.
 - **Reproducible claims:** compatibility and performance results identify the
   version, corpus, operation, options, and failure policy.
-
+- **RDKit-compatible defaults:** default results follow a named RDKit release,
+  which makes migration easier and gives an independent implementation to test
+  against.
 - **Checked data:** `chematic validate` checks SDF
   files record by record, `chematic convert --checked` reads every written
   record back, `chematic diff` compares two files aspect by aspect, and a

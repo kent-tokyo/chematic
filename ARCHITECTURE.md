@@ -60,9 +60,11 @@ Rust.
   [`docs/reference/security-surface.md`](docs/reference/security-surface.md).
 - **One behaviour across bindings.** Bindings are thin wrappers; contract tests
   check that Rust, Python, Node and WASM agree.
-- **Evidence for correctness.** Selected kernels are proved in Lean 4
-  (`formal/`), and chemistry results are differentially tested against RDKit
-  and other toolkits (`validation/`, `benchmarks/`).
+- **Evidence for correctness.** Core algorithms have Lean 4 proofs about
+  reference models, and the Rust code is tested against those models
+  (`formal/`). Chemistry results are differentially tested against RDKit and
+  other toolkits (`validation/`, `benchmarks/`). See
+  [formal verification](docs/reference/formal-verification.md).
 
 ## Where things live
 
@@ -71,7 +73,7 @@ Rust.
 | `crates/` | Workspace crates listed above. |
 | `tests/`, `crates/*/tests/` | Integration and contract tests. |
 | `fuzz/` | `cargo-fuzz` targets and minimized corpora. |
-| `formal/` | Lean 4 proofs of selected kernels, TLA+ models of multi-step procedures and experimental AnTT proofs. |
+| `formal/` | Lean 4 proofs about models of core algorithms, TLA+ models of multi-step procedures and experimental AnTT proofs. |
 | `validation/`, `benchmarks/` | Differential validation records and performance comparisons. |
 | `scripts/` | CI checks, release tooling, benchmark harnesses. |
 | `docs/` | User guide and reference documentation (published with MkDocs). |

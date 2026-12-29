@@ -1,15 +1,19 @@
 # chematic
 
-Pure-Rust cheminformatics library for Python — SMILES parsing, descriptors,
-fingerprints, substructure search, formats, reactions, and bounded 3D tools.
+**A cheminformatics engine with machine-checked proofs for its core algorithms.**
 
-> **chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
+SMILES parsing, descriptors, fingerprints, substructure search, formats,
+reactions and bounded 3D tools for Python, on a pure-Rust core.
+
+The proofs are written in Lean 4 and are about mathematical models of the algorithms, not about the Rust code itself. The Rust code is tested against those models on generated and real molecules. [What is proved and what is not](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
 
 See [PyPI](https://pypi.org/project/chematic/) for available versions and
 the [validation report](https://kent-tokyo.github.io/chematic/reference/validation/)
 for package results.
 
 ## Speed
+
+**chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
 
 Each value is the median of three runs of the published Python wheels on one GitHub-hosted Linux machine (AMD EPYC), using a single thread. Both processed every row. Morgan fingerprints matched on every row, and TPSA values agreed within 1e-9.
 

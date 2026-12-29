@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "chematic"
 dynamic = ["version"]
-description = "Pure-Rust cheminformatics — SMILES, fingerprints, 190+ descriptors, pKa, ADMET"
+description = "Cheminformatics engine whose core algorithms are tested against Lean 4 proofs: SMILES, SMARTS, fingerprints, 190+ descriptors, 3D"
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["licenses/*"]

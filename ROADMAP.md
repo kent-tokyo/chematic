@@ -2,7 +2,7 @@
 
 > Release line: **v1.3.17**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next release.
 
-chematic shares one Rust chemistry core across Rust, Python, Node and WASM. The priorities are correctness, explicit limits and reproducible evidence.
+chematic shares one Rust chemistry core across Rust, Python, Node and WASM. Its aim is an engine whose correctness rests on proofs and independent checks: core algorithms have [machine-checked proofs](docs/reference/formal-verification.md) about reference models, and the Rust code is tested against them. The other priorities are explicit limits and reproducible evidence.
 
 ## Current position
 
@@ -25,7 +25,9 @@ See [validation](docs/reference/validation.md), the [benchmark index](benchmarks
 
 ## Direction
 
-chematic stays **RDKit-compatible by default**: default results follow a named RDKit release (currently 2026.09), and differences are recorded as defects or adjudicated divergences. Original methods are welcome but **additive and opt-in** (for example the basin first pick in 3D, and the RDKit 2027.03 preview profile selected with `RdkitRelease`). Each new capability is scoped before it is built: the need it serves, its maintenance cost and how it fits a cheminformatics library. Breadth for its own sake is not a goal.
+chematic is not meant to be a Rust copy of RDKit. Where a mathematical answer exists, a formal specification decides, and the Rust code is tested against it. New proofs go to algorithms where a wrong result would be silent, such as search pruning, canonicalization and graph edits.
+
+chematic stays **RDKit-compatible by default**, for easy migration and as an independent check: default results follow a named RDKit release (currently 2026.09), and differences are recorded as defects or adjudicated divergences. Original methods are welcome but **additive and opt-in** (for example the basin first pick in 3D, and the RDKit 2027.03 preview profile selected with `RdkitRelease`). Each new capability is scoped before it is built: the need it serves, its maintenance cost and how it fits a cheminformatics library. Breadth for its own sake is not a goal.
 
 ## Priority order
 

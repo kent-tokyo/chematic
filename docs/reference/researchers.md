@@ -1,8 +1,10 @@
 # chematic for researchers
 
-chematic is a pure-Rust cheminformatics runtime with Python, Rust, JavaScript/
-WebAssembly, and MCP entry points. The useful research claim is operational:
-the same core implementation can be used in a local analysis, a Python
+chematic is a pure-Rust cheminformatics engine with Python, Rust, JavaScript/
+WebAssembly, and MCP entry points. Its core algorithms have
+[machine-checked proofs](formal-verification.md) about reference models, and
+the Rust code is tested against those models; the Rust code itself is not
+proved. In practice, the same core implementation can be used in a local analysis, a Python
 pipeline, and a browser or agent-facing tool while preserving explicit limits
 and typed failures.
 
@@ -36,6 +38,7 @@ and failure policy.
 
 | Research question | Start here | Boundary |
 | --- | --- | --- |
+| Which results rest on a proof? | [formal verification](formal-verification.md) | Proofs are about models. Cite Rust results as tested against a proof, not as proved |
 | Can I parse and screen a batch safely? | [error and resource limits](error-and-limits.md), [format matrix](format-capabilities.md) | Limits and rejected records are part of the result |
 | Can I compare descriptors or fingerprints? | [validation](validation.md), [benchmark index](benchmark.md) | Compare only the pinned metric and corpus |
 | Can I reproduce a release? | [release gate](v1.0-local-release-gate.md), [CHANGELOG](changelog.md) | Local evidence is not hosted or independent-review evidence |

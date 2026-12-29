@@ -1,10 +1,16 @@
 #![forbid(unsafe_code)]
-//! # chematic — Pure-Rust Cheminformatics
+//! # chematic
 //!
-//! **chematic** is a comprehensive cheminformatics toolkit written entirely in
-//! Rust with zero C/C++ dependencies.  It runs in browsers via WebAssembly,
-//! in serverless functions, and in native Rust applications — all from the
-//! same codebase.
+//! **chematic** is a cheminformatics engine with machine-checked proofs for its
+//! core algorithms. The proofs are written in Lean 4 and are about mathematical
+//! models, not about the Rust code itself, which is tested against those models
+//! ([what is proved and what is not][formal]).
+//!
+//! [formal]: https://kent-tokyo.github.io/chematic/reference/formal-verification/
+//!
+//! The default build is written entirely in Rust with no C/C++ dependencies.
+//! It runs in browsers via WebAssembly, in serverless functions, and in native
+//! Rust applications, all from the same codebase.
 //!
 //! ## Feature highlights
 //!
