@@ -24,6 +24,11 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(out["crates"], "true")
         self.assertEqual(json.loads(out["codeql"]), ["c-cpp", "python", "rust"])
 
+    def test_every_change_gets_a_codeql_analysis(self):
+        out = classify(["docs/a.md", "README.md"], False)
+        self.assertEqual(out["code"], "false")
+        self.assertEqual(json.loads(out["codeql"]), ["actions"])
+
     def test_unknown_change_set_runs_everything(self):
         for out in (classify([], False), classify(["docs/a.md"], True)):
             self.assertEqual(out["code"], "true")
