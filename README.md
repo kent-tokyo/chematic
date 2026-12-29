@@ -51,9 +51,9 @@ This work has found real bugs. An exhaustive MCS search could return a result th
 
 ### RDKit compatibility
 
-By default, results follow RDKit (currently 2026.09). That makes migration easier and gives an independent implementation to test against. The published 1.3.14 wheel agreed with RDKit 2026.9.3 on every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison over 6,000 ChEMBL and NCI rows ([record](benchmarks/2026-12-26-wheel-1314/README.md)). On molecule sets chosen before testing, stereochemistry had 0 differing molecules in 1,201, and MCS had 0 mismatches in 2,412 comparisons ([latest results](benchmarks/README.md#latest-results-against-rdkit)).
+Where a specification gives one right answer, that answer is meant to be the default, even if RDKit differs. Chiral SMARTS with an omitted ligand is one such case from 1.4.0. Where the value is a matter of definition, such as aromaticity, descriptors or standardization, the default follows RDKit (currently 2026.09). That makes migration easier and gives an independent implementation to test against. The published 1.3.14 wheel agreed with RDKit 2026.9.3 on every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison over 6,000 ChEMBL and NCI rows ([record](benchmarks/2026-12-26-wheel-1314/README.md)). On molecule sets chosen before testing, stereochemistry had 0 differing molecules in 1,201, and MCS had 0 mismatches in 2,412 comparisons ([latest results](benchmarks/README.md#latest-results-against-rdkit)).
 
-Agreement with RDKit shows compatibility, not correctness. Where a mathematical answer exists, the specification decides.
+Agreement with RDKit shows compatibility, not correctness.
 
 ### What is not guaranteed
 
@@ -209,8 +209,9 @@ Trajectories, volumetric surfaces, pKa/ADMET, IUPAC name generation,
 Markush/polymer, rich CDXML editing and the RDKit-style API are experimental or
 cover a documented subset.
 
-Defaults follow RDKit (currently 2026.09). Methods of chematic's own are
-additive and opt-in, and each is scoped before it is built; see the
+Defaults follow the specification where one gives a definite answer, and RDKit
+(currently 2026.09) elsewhere. Methods of chematic's own are additive and
+opt-in, and each is scoped before it is built; see the
 [roadmap](ROADMAP.md#direction).
 
 `canonical_smiles()` is not a universal identity key. Use the fail-closed

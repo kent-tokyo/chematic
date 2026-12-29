@@ -25,9 +25,15 @@ See [validation](docs/reference/validation.md), the [benchmark index](benchmarks
 
 ## Direction
 
-chematic is not meant to be a Rust copy of RDKit. Where a mathematical answer exists, a formal specification decides, and the Rust code is tested against it. New proofs go to algorithms where a wrong result would be silent, such as search pruning, canonicalization and graph edits.
+chematic is not meant to be a Rust copy of RDKit. Defaults are chosen in this order:
 
-chematic stays **RDKit-compatible by default**, for easy migration and as an independent check: default results follow a named RDKit release (currently 2026.09), and differences are recorded as defects or adjudicated divergences. Original methods are welcome but **additive and opt-in** (for example the basin first pick in 3D, and the RDKit 2027.03 preview profile selected with `RdkitRelease`). Each new capability is scoped before it is built: the need it serves, its maintenance cost and how it fits a cheminformatics library. Breadth for its own sake is not a goal.
+1. **Where a specification gives one right answer, that answer is the default**, even if RDKit differs (R/S and E/Z labels, SMARTS semantics, ring sets, MCS optimality). RDKit's reading stays available under its own name, such as `find_matches_rdkit_parity`.
+2. **Where the value is a matter of definition, the default follows a named RDKit release**, currently 2026.09 (aromaticity, descriptors, standardization, 3D settings).
+3. **Established native results keep their values**, such as `ecfp4()`, because changing them would break stored data.
+
+Existing defaults that do not yet follow rule 1 are changed one at a time, each announced as a breaking change. New proofs go to algorithms where a wrong result would be silent, such as search pruning, canonicalization and graph edits.
+
+Other differences from RDKit are recorded as defects or adjudicated divergences. Original methods are welcome but **additive and opt-in** (for example the basin first pick in 3D, and the RDKit 2027.03 preview profile selected with `RdkitRelease`). Each new capability is scoped before it is built: the need it serves, its maintenance cost and how it fits a cheminformatics library. Breadth for its own sake is not a goal.
 
 ## Priority order
 

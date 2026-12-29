@@ -53,9 +53,9 @@ chematicは根拠を3段階に分け、主張ごとにどの段階かを示し�
 
 ### RDKitとの互換性
 
-既定の結果はRDKit（現在は2026.09）に合わせています。移行がしやすくなり、独立した実装との照合もできるためです。公開版1.3.14のwheelは、ChEMBLとNCIの6,000行で、SMARTS、分子クエリ、`useChirality`、`SubstructLibrary`、`TautomerQuery` のすべての比較がRDKit 2026.9.3と一致しました（[記録](benchmarks/2026-12-26-wheel-1314/README.md)）。試験前に選んでおいた分子では、立体化学の差異は1,201件中0件、MCSの不一致は2,412件中0件です（[最新の結果](benchmarks/README.md#latest-results-against-rdkit)）。
+仕様から正解が一つに決まるものは、RDKitと違っても、正しい結果を既定にする方針です。1.4.0 からは、配位子を省略したキラルなSMARTSがその例です。芳香族性、記述子、標準化のように定義しだいのものは、RDKit（現在は2026.09）に合わせます。移行がしやすくなり、独立した実装との照合もできるためです。公開版1.3.14のwheelは、ChEMBLとNCIの6,000行で、SMARTS、分子クエリ、`useChirality`、`SubstructLibrary`、`TautomerQuery` のすべての比較がRDKit 2026.9.3と一致しました（[記録](benchmarks/2026-12-26-wheel-1314/README.md)）。試験前に選んでおいた分子では、立体化学の差異は1,201件中0件、MCSの不一致は2,412件中0件です（[最新の結果](benchmarks/README.md#latest-results-against-rdkit)）。
 
-RDKitとの一致が示すのは互換性であり、正しさではありません。数学的な正解がある箇所では、仕様を優先します。
+RDKitとの一致が示すのは互換性であり、正しさではありません。
 
 ### 保証していないこと
 
@@ -190,7 +190,7 @@ LinuxとWindowsではRDKit 2026.09.3と同じ座標になりました（[記録]
 トラジェクトリ、体積表面、pKa/ADMET、IUPAC名の生成、Markush/polymer、CDXML編集、RDKit型APIは、
 実験的または文書化された一部の範囲に対応します。
 
-既定の動作はRDKit（現在は2026.09）に合わせます。chematic独自の手法は追加のオプトインとして提供し、
+既定の動作は、仕様から正解が決まるものは仕様に、それ以外はRDKit（現在は2026.09）に合わせます。chematic独自の手法は追加のオプトインとして提供し、
 実装前に必要性と保守コストを検討します。[ロードマップ](ROADMAP.md#direction)を参照してください。
 
 `canonical_smiles()`は汎用の同一性キーではありません。必要な場合は、文書化された範囲で

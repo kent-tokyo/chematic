@@ -41,8 +41,9 @@ fixed.
 
 ## RDKit-compatible by default
 
-Default results follow RDKit 2026.09, so existing workflows can be compared
-and moved step by step. Documented exceptions keep chematic's own method, such
+Default results follow RDKit 2026.09 unless a specification gives a definite
+answer that differs, so existing workflows can be compared and moved step by
+step. Documented exceptions keep chematic's own method, such
 as `Mol.ecfp4()`; `Mol.rdkit_ecfp4()` returns RDKit's bits.
 
 | Area | Agreement with RDKit |

@@ -3,7 +3,9 @@
 chematic is a separate engine, not a Rust version of RDKit. Its core algorithms
 have [machine-checked proofs](formal-verification.md) about reference models,
 and its Rust code is tested against those models. Default results follow RDKit
-so that migration is easy and an independent implementation can check them.
+so that migration is easy and an independent implementation can check them,
+except where a specification gives a definite answer that differs. See the
+[order of defaults](https://github.com/kent-tokyo/chematic/blob/main/ROADMAP.md#direction).
 
 RDKit has a broader, more mature chemistry and Python ecosystem;
 it is the better choice when a workflow needs an unsupported API or production

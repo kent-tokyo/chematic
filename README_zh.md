@@ -53,9 +53,9 @@ chematic 将依据分为三个层级，并为每项结论标明层级。
 
 ### 与 RDKit 的兼容性
 
-默认结果与 RDKit（目前为 2026.09）一致。这既便于迁移，也提供了可对照的独立实现。已发布的 1.3.14 wheel 在 6,000 行 ChEMBL 和 NCI 数据上，所有 SMARTS、分子查询、`useChirality`、`SubstructLibrary` 和 `TautomerQuery` 比较均与 RDKit 2026.9.3 一致（[记录](benchmarks/2026-12-26-wheel-1314/README.md)）。在测试前选定的分子上，立体化学在 1,201 个分子中没有差异，MCS 在 2,412 次比较中没有不一致（[最新结果](benchmarks/README.md#latest-results-against-rdkit)）。
+如果规范能给出唯一的正确答案，我们的方针是以该答案为默认结果，即使与 RDKit 不同；从 1.4.0 起，省略配体的手性 SMARTS 就是一例。芳香性、描述符、标准化等取决于定义的结果则遵循 RDKit（目前为 2026.09）。这既便于迁移，也提供了可对照的独立实现。已发布的 1.3.14 wheel 在 6,000 行 ChEMBL 和 NCI 数据上，所有 SMARTS、分子查询、`useChirality`、`SubstructLibrary` 和 `TautomerQuery` 比较均与 RDKit 2026.9.3 一致（[记录](benchmarks/2026-12-26-wheel-1314/README.md)）。在测试前选定的分子上，立体化学在 1,201 个分子中没有差异，MCS 在 2,412 次比较中没有不一致（[最新结果](benchmarks/README.md#latest-results-against-rdkit)）。
 
-与 RDKit 一致说明兼容，不等于正确。存在数学上确定答案之处，以规范为准。
+与 RDKit 一致说明兼容，不等于正确。
 
 ### 不保证的内容
 
@@ -189,7 +189,7 @@ Linux 和 Windows 的坐标与 RDKit 2026.09.3 相同（[记录](benchmarks/2026
 轨迹、体积表面、pKa/ADMET、IUPAC 名称生成、Markush/polymer、复杂 CDXML 编辑和 RDKit 风格 API
 为实验性功能，或只支持文档说明的子集。
 
-默认行为与 RDKit（目前为 2026.09）一致。chematic 自有的方法以附加的可选模式提供，
+有明确规范答案的默认行为以规范为准，其余遵循 RDKit（目前为 2026.09）。chematic 自有的方法以附加的可选模式提供，
 实现前先评估需求和维护成本；见[路线图](ROADMAP.md#direction)。
 
 `canonical_smiles()` 不是通用的身份键；需要时只应在文档化范围内使用 fail-closed 的
