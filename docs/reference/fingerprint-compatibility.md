@@ -55,7 +55,9 @@ Write all structures one way (for example, aromatic) before comparing them.
 
 A test pins the bits of a few molecules for every version listed above, so a
 change of bits cannot ship under an old number. A weekly workflow runs
-`scripts/validation/fingerprint_order_invariance.py` on 10,000 molecules: one
+`scripts/validation/fingerprint_order_invariance.py` on three sets, about 20,000
+molecules (10,000 from rdkit-js, 5,000 from ChEMBL and 5,000 from NCI): one
 molecule written in two atom orders must give the same bits, and inverting one
-stereocentre must change `ecfp4_chiral`. One bridged tertiary amine is a known
+stereocentre must change `ecfp4_chiral`. The NCI set has no stereochemistry, so
+it tests only the first rule. One bridged tertiary amine is a known
 exception to the first rule for `ecfp4_chiral`; the script names it.
