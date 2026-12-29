@@ -185,7 +185,7 @@ cargo add chemilva
 pip install chemilva
 ```
 
-`chematic-regulatory`、`-ghs`、`-sds` と、対応する Python モジュール・CLI コマンドは、非推奨の互換用として残っています（[移行ガイド](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。法令適合を保証するものではありません。
+chematic に残していた互換用の入り口は、1.4.0 で削除しました（[移行ガイド](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。法令適合を保証するものではありません。
 
 ## ガイド
 

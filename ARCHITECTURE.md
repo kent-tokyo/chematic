@@ -43,7 +43,6 @@ Rust.
 | `chematic-elements`, `chematic-nuclear-data` | Element properties; nuclide half-lives and masses. |
 | `chematic-crystal`, `chematic-ewald` | Periodic structures and Ewald electrostatics. |
 | `chematic-trajectory`, `chematic-surface` | Trajectory I/O and analysis; volumetric grids and isosurfaces. |
-| `chematic-sds`, `chematic-ghs`, `chematic-regulatory` | Compatibility facades over [Chemilva](https://github.com/kent-tokyo/chemilva), where this code is now developed. |
 | `chematic` | Facade crate that re-exports the stable public API. |
 | `chematic-py`, `chematic-wasm`, `chematic-wasm-lite`, `chematic-cli`, `chematic-mcp` | Python (PyO3), WebAssembly/Node (full and small), command-line, and Model Context Protocol front ends. |
 

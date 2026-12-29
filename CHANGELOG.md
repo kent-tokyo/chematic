@@ -27,18 +27,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   outputs.
 - The Python wheels use mimalloc 3.7.3. Peak memory was 4–10% lower in a small
   Linux measurement, with the same speed.
-- `chematic-regulatory`, `chematic-ghs` and `chematic-sds` are now facades over
-  the Chemilva crates. Their APIs, the facade features, CLI commands, Python
-  modules and WASM exports are unchanged. Publishing the next release requires
-  the Chemilva crates on crates.io first.
 
-### Deprecated
+### Removed
 
-- The SDS, GHS, regulation and mixture entry points left in chematic: use
-  [Chemilva](docs/chemilva/README.md). They work as before and will be removed
-  in 1.4.0. Python functions and catalogs emit `DeprecationWarning`,
-  `chematic sds`, `ghs`, `regulatory` and `mixture` print a notice on stderr,
-  and the three facade crates are marked deprecated.
+- **Breaking:** the SDS, GHS, regulation and mixture entry points, which moved
+  to [Chemilva](docs/chemilva/README.md): the `chematic-sds`, `chematic-ghs` and
+  `chematic-regulatory` crates, the `sds`, `ghs` and `regulatory` features of
+  `chematic` and `chematic-wasm`, the Python modules `chematic.sds`, `.ghs` and
+  `.regulatory`, and the `sds`, `ghs`, `regulatory` and `mixture` commands.
 
 ### Fixed
 

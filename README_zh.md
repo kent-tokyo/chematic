@@ -180,7 +180,7 @@ cargo add chemilva
 pip install chemilva
 ```
 
-`chematic-regulatory`、`-ghs`、`-sds` 以及对应的 Python 模块和 CLI 命令仅作为已弃用的兼容入口保留（[迁移指南](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。Chemilva 不保证法规符合性。
+chematic 中保留的兼容入口已在 1.4.0 中移除（[迁移指南](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。Chemilva 不保证法规符合性。
 
 ## 指南
 

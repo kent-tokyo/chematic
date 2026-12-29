@@ -31,10 +31,6 @@ mod unixyz;
 mod viewmol;
 use batch_cli::*;
 
-use chemilva_cli::{
-    ghs as ghs_cli, mixture as mixture_cli, regulatory as regulatory_cli, sds as sds_cli,
-};
-
 #[derive(Parser, Debug)]
 #[command(
     name = "chematic",
@@ -76,14 +72,6 @@ impl Default for BatchLimits {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Deprecated, use the chemilva command: evaluate sourced mixture concentrations and reviewed rule conditions offline.
-    Mixture(mixture_cli::Options),
-    /// Deprecated, use the chemilva command: validate or roundtrip structured sixteen-section SDS JSON offline.
-    Sds(sds_cli::Options),
-    /// Deprecated, use the chemilva command: look up published GHS classification and label evidence offline.
-    Ghs(ghs_cli::Options),
-    /// Deprecated, use the chemilva command: screen Japan's chemical regulatory list offline (not a compliance decision).
-    Regulatory(regulatory_cli::Options),
     /// Append molecular normalization results to a CSV or TSV table.
     Normalize {
         /// Input table path, or - for stdin.
