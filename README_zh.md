@@ -56,7 +56,7 @@ conda install -c conda-forge chematic
 
 安装 Python wheel 无需 C/C++ 编译器。在浏览器中，WebAssembly 可直接在用户设备上处理分子数据。
 
-自 1.3.5 起，只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（gzip 后约 0.75 MB，完整包为 4.8 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
+只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（1.3.17 的 WebAssembly 经 gzip 压缩后为 0.8 MB，完整包为 6.9 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
 
 ### v1.3.17 范围
 
@@ -67,14 +67,16 @@ conda install -c conda-forge chematic
 - 从 SMILES 或 SDF 读取分子，计算分子量、LogP 和拓扑极性表面积（TPSA）。
 - 用 SMARTS 搜索指定的子结构，或用 Morgan 指纹和 Tanimoto 系数查找结构相似的分子。
 - 求出多个分子的最大公共子结构（MCS）。
-- 用与 RDKit 兼容的 ETKDGv3 生成 3D 构象，并用 MMFF94 或 UFF 优化。自 v1.3.5 起，也可使用 RDKit 的嵌入选项，如随机坐标起始（`useRandomCoords`）、失败原因统计（`trackFailures`）和超时。需要接近晶体结构的构象时，推荐使用 `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`)（[推荐方法](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。在 299 个未用于开发的 PDB 配体上，重现晶体构象的比例与采用相同方法的 RDKit 相同（[预注册测试](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
-- 为分子生成 IUPAC 风格的名称（实验性）。自 v1.3.5 起加入通用命名器，可命名更多类药结构（30 个常见分子中的 22 个，如阿司匹林和布洛芬）；以前会被误命名的结构（同位素、自由基等）现在会被拒绝。自 v1.3.15 起，5,000 个类药分子中能得到名称的比例从 4% 提高到 48%；给出的名称不一定是 IUPAC 首选名称。
-- 将英文系统命名解析为结构（自 1.3.14 起；不支持或有歧义的名称会报错，不作猜测），并离线估算 1H 和 13C NMR 化学位移，给出每个信号的不确定度（自 1.3.14 起）（[更新记录](CHANGELOG.md)）。
+- 用与 RDKit 兼容的 ETKDGv3 生成 3D 构象，并用 MMFF94 或 UFF 优化。也可使用 RDKit 的嵌入选项，如随机坐标起始（`useRandomCoords`）、失败原因统计（`trackFailures`）和超时。需要接近晶体结构的构象时，推荐使用 `pose_accuracy_conformers()` (= `compact_conformer_ensemble(10, dielectric="distance")`)（[推荐方法](docs/reference/checked-conformer-ensembles.md#recommended-for-pose-accuracy)）。在 299 个未用于开发的 PDB 配体上，重现晶体构象的比例与采用相同方法的 RDKit 相同（[预注册测试](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
+- 为分子生成 IUPAC 风格的名称（实验性）。在 1.3.15 中，5,000 个类药分子中有 48% 得到名称，其余会被拒绝。给出的名称不一定是 IUPAC 首选名称。
+- 离线将英文系统命名解析为结构；不支持或有歧义的名称会报错，不作猜测。Python 的 `chematic.resolve(name, provider="local")` 还能用内置词典查询 `aspirin` 等俗名。
+- 离线估算 1H 和 13C NMR 化学位移，并给出每个信号的不确定度（[精度](#nmr-化学位移估算)）。
 - 将分子和反应绘制为 SVG，用于网页和报告。
+- 用一个函数或 `chematic convert` 转换文件格式：1.3.17 可读取 116 种、写出 104 种（[格式转换](docs/reference/format-conversion.md)）。
 - 使用 IUPAC 库计算标准 InChI 和 InChIKey（Rust、Python 和 WASM）。数据库检索请使用标准 API；纯 Rust 的 `approximate_inchi` 和 `approximate_inchi_key`（原 `inchi`、`inchi_key`）生成的是非标准标识符。详见 [API 与迁移指南](docs/reference/inchi-migration.md)。
-- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。1.3.5 新增：用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
-- 从小分子晶体 CIF 构建完整且对称不重复的分子，也支持只给出空间群的 CIF（`cif_molecules` 及已与 gemmi、spglib 核对的空间群表，自 1.3.5 起；[晶体范围](docs/reference/crystal_scope.md)、[空间群](docs/reference/space-groups.md)）。BigSMILES 现在也能读写无规共聚物（[BigSMILES](docs/reference/bigsmiles.md)）。
-- 在使用数据之前先检查（自 1.3.5 起）：逐条检查 SDF 文件（`chematic validate`），对每种输出格式写出后读回核对（`chematic convert --checked`），按方面比较两个文件或分子（`chematic diff`），并解释 SMARTS 查询为何不匹配（[SMARTS 不匹配说明](docs/reference/smarts-explain.md)、[SDF 检查](docs/reference/sdf-validate.md)、[带检查的转换](docs/reference/checked-conversion.md)）。
+- 从 mmCIF 读取蛋白质、核酸和配体复合物：基于 CCD 的配体提取、序列、生物组装体、接触、叠合、二硫键、金属配位和二级结构。还可用统一的 API 选择原子、提取选区的局部环境（包括跨组装体副本），以及将选区写出为 mmCIF 或 PDB、将配体写出为 SDF 和 JSON（[结构生物学计划](ROADMAP.md#structural-biology-plan)）。
+- 从小分子晶体 CIF 构建完整且对称不重复的分子，也支持只给出空间群的 CIF（`cif_molecules` 及已与 gemmi、spglib 核对的空间群表；[晶体范围](docs/reference/crystal_scope.md)、[空间群](docs/reference/space-groups.md)）。BigSMILES 可以读写，包括无规共聚物（[BigSMILES](docs/reference/bigsmiles.md)）。
+- 在使用数据之前先检查：逐条检查 SDF 文件（`chematic validate`），对每种输出格式写出后读回核对（`chematic convert --checked`），按方面比较两个文件或分子（`chematic diff`），并解释 SMARTS 查询为何不匹配（[SMARTS 不匹配说明](docs/reference/smarts-explain.md)、[SDF 检查](docs/reference/sdf-validate.md)、[带检查的转换](docs/reference/checked-conversion.md)）。
 - 读写 MD 轨迹（XTC、TRR、DCD 等），计算 RMSD、RMSF 和径向分布函数；从体积网格（Cube、MRC、XSF、DelPhi PHI）提取等值面。
 
 ## 如何确认正确性
@@ -178,7 +180,7 @@ cargo add chemilva
 pip install chemilva
 ```
 
-`chematic-regulatory`、`-ghs`、`-sds` 作为其兼容 crate 继续保留（[迁移指南](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。Chemilva 不保证法规符合性。
+`chematic-regulatory`、`-ghs`、`-sds` 以及对应的 Python 模块和 CLI 命令仅作为已弃用的兼容入口保留（[迁移指南](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md)）。Chemilva 不保证法规符合性。
 
 ## 指南
 

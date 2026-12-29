@@ -162,9 +162,8 @@ All functions compile to `wasm32-unknown-unknown` without modification.
 wasm-pack build --target web --release
 ```
 
-The published v1.0.15 `chematic-wasm` asset is 4,005,280 bytes raw / 1,460,499
-bytes gzip. See the dated published-package scorecard rather than treating this
-as a permanent size guarantee.
+For the size of the published package, see the
+[`chematic-wasm` README](../chematic-wasm/README.md#bundle-size).
 
 ## Crate Dependencies
 

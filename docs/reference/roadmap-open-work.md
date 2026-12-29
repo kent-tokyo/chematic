@@ -14,7 +14,7 @@ each published release and links the dated evidence.
   crates.io CLI for each published release. For v1.3.5 all three generated
   identical strings on 19,998 inputs and shared one refusal
   ([published artifact report](https://github.com/kent-tokyo/chematic/blob/main/validation/results/published-135-standard-inchi-2026-12-12/README.md)).
-- RDKit 2027.03 preview profile (opt-in, in review): keep the default on
+- RDKit 2027.03 preview profile (opt-in, `RdkitRelease`): keep the default on
   RDKit 2026.09 and re-run the development-branch oracle when RDKit's branch
   moves. Switch the default only after RDKit 2027.03 is released and the
   published-wheel gates pass against it.
@@ -121,8 +121,8 @@ The phases and their closing rules are in the
   Not covered: Lee-Richards, relative SASA, radii for metals.
 - Candidates after Phase 3 are scoped one at a time (need, maintenance cost,
   fit) before any work starts: crystal symmetry, modified residues, glycans,
-  NMR multi-model statistics, φ/ψ, BinaryCIF, predicted-structure
-  confidence.
+  NMR multi-model statistics, φ/ψ, predicted-structure confidence, and
+  BinaryCIF in the structure API (the conversion hub reads it since 1.3.16).
 
 ## Performance and memory
 

@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python wheels for CPython 3.15 on Linux (x86-64, AArch64, RISC-V), macOS
+  (Intel and Apple silicon) and Windows.
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
   independent `chemilva-*` crates, a `chemilva` command and Python package, and
   per-area SDS diagnostics. It is now developed in
@@ -18,8 +20,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   vectors, Tanimoto / Dice, SMILES ring-label and graph-building models, with
   differential tests against `chematic-fp`, the parser's `OpenRings` and
   `MoleculeBuilder`. See [formal/rattle](formal/rattle/README.md).
-- Opt-in `chemilva-mhlw` crate and `chemilva mhlw` commands: MHLW-format SDS
-  generation, conversion, validation and rendering ported from sdsforge.
 
 ### Changed
 
@@ -40,8 +40,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   modules and WASM exports are unchanged. Publishing the next release requires
   the Chemilva crates on crates.io first.
 
+### Deprecated
+
+- The SDS, GHS, regulation and mixture entry points left in chematic: use
+  [Chemilva](docs/chemilva/README.md). They work as before and will be removed
+  in 1.4.0. Python functions and catalogs emit `DeprecationWarning`,
+  `chematic sds`, `ghs`, `regulatory` and `mixture` print a notice on stderr,
+  and the three facade crates are marked deprecated.
+
 ### Fixed
 
+- Canonical SMILES no longer starts a fragment at a stereocentre with a lone
+  pair, for example `[S@](=O)(c1ccccc1)C`. chematic and RDKit read such a string
+  one way, Open Babel, CDK and Indigo as the mirror image. Reading SMILES is
+  unchanged. **Stored strings:** the canonical SMILES of the affected sulfoxides,
+  sulfinamides, sulfonium salts, phosphines and similar molecules changes, so
+  recompute stored strings, and keys or hashes made from them, before comparing
+  them with new output. Old strings still read as the same molecule in chematic.
+  In 39,999 benchmark molecules, 2 strings changed.
 - Chiral SMARTS atoms with three written neighbours now read the omitted fourth
   ligand where the atom itself is written, whether or not the atom has an H
   term. `[C@](C)(O)N`, `[C@h](C)(O)N` and `[C@,Si@H](C)(O)N` match
@@ -76,12 +92,6 @@ and adds the missing license files to the packages.
 - `fingerprint_version` (Python and Rust) returns the version of the bits a
   fingerprint produces, to store next to saved fingerprints. See
   [the compatibility guide](docs/reference/fingerprint-compatibility.md).
-
-- Regulatory list screening no longer stops the day after the bundled data was
-  retrieved. A later date is answered from the newest edition and marked
-  `outside_snapshot_period`; mixture rules are calculated and marked
-  `outside_verified_rule_period`, without an `applicable` or `not_applicable`
-  conclusion.
 
 ## [1.3.16] - 2026-12-27
 

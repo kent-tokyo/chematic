@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Decide whether a stuck release may be finished from ``main``.
 
-A tag's Release run cannot finish when GitHub never gives its macOS x86_64
-wheel job a runner. The recovery (``recover_tag`` and ``recover_run_id`` inputs
-of the Release workflow) builds only those wheels, from the tag, on an Intel
-runner that can also run them, and reuses every other file of the original run,
-the macOS arm64 wheels included. This check allows it only when
+A tag's Release run cannot finish when GitHub never gives one of its macOS
+wheel jobs a runner. The recovery (``recover_tag`` and ``recover_run_id``
+inputs of the Release workflow) builds only the macOS wheels that run lacks,
+from the tag, on an Intel runner, and reuses every other file of the original
+run. This check allows it only when
 
 * the tag is on ``main`` and its workspace version matches,
 * the given run is that tag's Release run, is finished and did not succeed,
-* everything in that run except the macOS x86_64 wheel job passed, and
+* everything in that run except a macOS wheel job passed, and
 * the version is on no registry and has no GitHub Release.
 
 Any other answer, including a registry that does not respond, is an error.
-Prints ``version`` and ``commit``, also to ``GITHUB_OUTPUT``.
+Prints ``version``, ``commit`` and the ``targets`` to rebuild (a JSON list),
+also to ``GITHUB_OUTPUT``.
 """
 
 from __future__ import annotations
@@ -34,16 +35,16 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ".github/workflows/publish-pypi.yml"
 TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+\Z")
-PYTHONS = ("3.9", "3.10", "3.11", "3.12", "3.13", "3.14")
-REBUILT = "macos (x86_64)"
+PYTHONS = ("3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
+# The jobs a recovery may rebuild, by wheel target.
+MACOS_JOBS = {"x86_64": "macos (x86_64)", "aarch64": "macos (aarch64)"}
 REQUIRED = {
     "Verify release tag",
     "Release source qualified",
     "sdist",
-    "macos (aarch64)",
     "Build Linux riscv64 wheels",
     "Build chematic-names-cjk",
-    *(f"Test Linux riscv64 wheel (QEMU, {v})" for v in ("3.12", "3.13", "3.14")),
+    *(f"Test Linux riscv64 wheel (QEMU, {v})" for v in ("3.12", "3.13", "3.14", "3.15")),
     *(f"linux (ubuntu-24.04, x86_64, {v})" for v in PYTHONS),
     *(f"linux (ubuntu-24.04-arm, aarch64, {v})" for v in PYTHONS),
     *(f"windows ({v})" for v in PYTHONS),
@@ -54,8 +55,11 @@ class RecoveryRefused(RuntimeError):
     pass
 
 
-def check_run(run: dict, jobs: list[dict], tag: str, commit: str) -> None:
-    """Require the tag's own finished Release run, lacking only macOS x86_64 wheels."""
+def check_run(run: dict, jobs: list[dict], tag: str, commit: str) -> list[str]:
+    """Require the tag's own finished Release run, lacking only macOS wheels.
+
+    Returns the targets to rebuild.
+    """
     expected = {"head_sha": commit, "head_branch": tag, "event": "push", "path": WORKFLOW}
     for key, value in expected.items():
         if run.get(key) != value:
@@ -68,14 +72,16 @@ def check_run(run: dict, jobs: list[dict], tag: str, commit: str) -> None:
     missing = sorted(name for name in REQUIRED if results.get(name) != "success")
     if missing:
         raise RecoveryRefused(f"jobs without a success: {', '.join(missing)}")
-    if results.get(REBUILT) == "success":
-        raise RecoveryRefused(f"{REBUILT} passed; re-run the failed jobs of the Release run instead")
-    allowed = REQUIRED | {REBUILT}
+    targets = [target for target, job in MACOS_JOBS.items() if results.get(job) != "success"]
+    if not targets:
+        raise RecoveryRefused("both macOS wheel jobs passed; re-run the failed jobs of the Release run instead")
+    allowed = REQUIRED | set(MACOS_JOBS.values())
     other = sorted(
         name for name, result in results.items() if name not in allowed and result not in ("success", "skipped")
     )
     if other:
         raise RecoveryRefused(f"other jobs did not pass: {', '.join(other)}")
+    return targets
 
 
 def http_status(url: str) -> int:
@@ -150,9 +156,9 @@ def main() -> int:
     listing = gh_api(f"{run_path}/jobs?filter=latest&per_page=100")
     if listing["total_count"] != len(listing["jobs"]):
         raise RecoveryRefused("the job list of the Release run is incomplete")
-    check_run(gh_api(run_path), listing["jobs"], args.tag, commit)
+    targets = check_run(gh_api(run_path), listing["jobs"], args.tag, commit)
     check_unpublished(publication_urls(version, publishable_crates(commit), args.repo))
-    lines = f"version={version}\ncommit={commit}\n"
+    lines = f"version={version}\ncommit={commit}\ntargets={json.dumps(targets)}\n"
     sys.stdout.write(lines)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:

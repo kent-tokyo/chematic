@@ -51,7 +51,8 @@ run summary links the reused runs. A main run whose only non-passing jobs never
 got a runner is re-run (up to three times) instead. No registry is published to
 before every wheel and the sdist have been built. Verify
 crates.io checksums and source commit, npm version and integrity, and the
-33 PyPI wheels (30 before 1.3.16, without Linux riscv64) plus sdist against the build hashes. Check the published wheel
+39 PyPI wheels (33 for 1.3.16 and 1.3.17, without CPython 3.15; 30 before 1.3.16)
+plus sdist against the build hashes. Check the published wheel
 smoke and chemistry jobs, the GitHub Release and its metadata asset, and the
 version shown on docs.rs and the project site.
 
@@ -75,19 +76,29 @@ Its jobs do not gate the GitHub Release. PyPI must trust `publish-pypi.yml`
 tag that was released without it, run the Release workflow manually from
 `main` with `names_cjk_tag` set to that tag; nothing else is published.
 
-If GitHub never gives the macOS wheel jobs a runner, `release-rerun.yml` runs
-them again, up to three attempts in all; after that, re-run the failed jobs by
-hand. When only macOS x86_64 keeps failing, finish the release without moving
-the tag: run
-the Release workflow manually from `main` with `recover_tag` set to the tag and
-`recover_run_id` to its Release run. It builds and tests only the macOS x86_64
-wheels, from the tag on an Intel runner, reuses the other files of that run and
-then publishes, verifies and creates the GitHub Release as usual.
+macOS x86_64 wheels are built on `macos-15-intel`, where they are also run
+before anything is published; only the arm64 job waits for a `macos-latest`
+runner. (The v1.3.17 release waited six times for that runner for x86_64.)
+
+If GitHub never gives a macOS wheel job a runner, `release-rerun.yml` runs it
+again, up to three attempts in all; after that, re-run the failed jobs by hand.
+If it still cannot start, finish the release without moving the tag: run the
+Release workflow manually from `main` with `recover_tag` set to the tag and
+`recover_run_id` to its Release run. It builds only the macOS wheels that run
+lacks, from the tag, on an Intel runner, reuses the other files of that run and
+then publishes, verifies and creates the GitHub Release as usual. An arm64
+wheel built this way cannot run before publication; the published-wheel checks
+run it afterwards.
 [`check_release_recovery.py`](check_release_recovery.py) refuses unless that
-run has finished, everything but its macOS x86_64 wheels passed and the version is on
+run has finished, everything but its macOS wheels passed and the version is on
 no registry. The recovery shares the concurrency group of the tag's Release
 run, so the two never run at the same time. If a publishing job of the
 recovery fails, re-run its failed jobs; do not start a second recovery.
+
+[`release-channels.yml`](../../.github/workflows/release-channels.yml) checks
+every day that the newest release tag is complete on crates.io, npm, PyPI and
+GitHub Releases. It fails once the tag is more than 24 hours old and any channel
+is missing or wrong.
 
 If only some channels publish, check each registry before retrying. Retry
 against the same tag and, where possible, the original artifacts. The

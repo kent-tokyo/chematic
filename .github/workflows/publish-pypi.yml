@@ -26,8 +26,9 @@ on:
         default: false
       recover_tag:
         description: >-
-          Finish the release of this tag (e.g. v1.3.17) when its Release run
-          never got a macOS x86_64 runner. Needs recover_run_id; run from main.
+          Finish the release of this tag (e.g. v1.3.18) when its Release run
+          never got a runner for a macOS wheel job. Needs recover_run_id; run
+          from main.
         required: false
         default: ''
       recover_run_id:
@@ -82,6 +83,7 @@ jobs:
     outputs:
       version: ${{ steps.check.outputs.version }}
       commit: ${{ steps.check.outputs.commit }}
+      targets: ${{ steps.check.outputs.targets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -242,7 +244,7 @@ jobs:
             target: x86_64
           - runner: ubuntu-24.04-arm
             target: aarch64
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -289,7 +291,7 @@ jobs:
           target: riscv64gc-unknown-linux-gnu
           args: >-
             --release --out dist --manifest-path crates/chematic-py/Cargo.toml
-            -i python3.12 python3.13 python3.14
+            -i python3.12 python3.13 python3.14 python3.15
           manylinux: auto
       - name: Validate packaged Python stubs before upload
         run: python scripts/checks/check_python_stubs.py --wheel "dist/chematic-*.whl"
@@ -308,7 +310,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -329,22 +331,25 @@ jobs:
             bash scripts/release/test_riscv64_wheel.sh
 
   macos:
+    name: macos (${{ matrix.target }})
     if: >-
       ${{ !cancelled() && (
         (needs.qualified.result == 'success' && !contains(github.ref_name, '-'))
         || needs.recover-check.result == 'success'
         || (github.event_name == 'workflow_dispatch' && inputs.macos_wheel_dry_run)) }}
     needs: [preflight, recover-check, qualified]
-    # A recovery builds only x86_64, on a (slower) Intel runner: it exists
-    # because the default macOS runners ran out.
-    runs-on: ${{ inputs.recover_tag != '' && 'macos-15-intel' || 'macos-latest' }}
+    # x86_64 builds on an Intel runner, which can also run the wheel and is
+    # easier to get than a default (Apple silicon) one: waiting for x86_64 on
+    # `macos-latest` held up v1.3.17. A recovery builds whatever macOS wheels
+    # the Release run lacks on that Intel runner.
+    runs-on: ${{ (inputs.recover_tag != '' || matrix.target == 'x86_64') && 'macos-15-intel' || 'macos-latest' }}
     timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         # One job per target builds every interpreter: macOS runners are
         # scarce, and a job that never gets one blocks the whole release.
-        target: ${{ fromJSON(inputs.recover_tag != '' && '["x86_64"]' || '["x86_64", "aarch64"]') }}
+        target: ${{ fromJSON(inputs.recover_tag != '' && needs.recover-check.outputs.targets || '["x86_64", "aarch64"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -359,12 +364,13 @@ jobs:
             3.12
             3.13
             3.14
+            3.15
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           target: ${{ matrix.target }}
           args: >-
             --release --out dist --manifest-path crates/chematic-py/Cargo.toml
-            -i python3.9 python3.10 python3.11 python3.12 python3.13 python3.14
+            -i python3.9 python3.10 python3.11 python3.12 python3.13 python3.14 python3.15
       - name: Validate packaged Python stubs before upload
         run: python scripts/checks/check_python_stubs.py --wheel "dist/chematic-*.whl"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -372,14 +378,14 @@ jobs:
           name: wheels-macos-${{ matrix.target }}
           path: dist
           if-no-files-found: error
-      # The normal build cross-compiles x86_64 and tests it after publication;
-      # an Intel runner can test it before.
-      - name: Run the x86_64 wheel before a recovery publishes it
-        if: needs.recover-check.result == 'success'
-        env:
-          VERSION: ${{ needs.recover-check.outputs.version }}
+      # The x86_64 job runs natively, so its wheel is tested before anything is
+      # published. (A rebuilt arm64 wheel cannot run here; the published-wheel
+      # checks run it afterwards.)
+      - name: Run the x86_64 wheel before it is published
+        if: matrix.target == 'x86_64'
         run: |
           set -euo pipefail
+          VERSION="$(python3.13 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
           python3.13 -m venv "$RUNNER_TEMP/smoke"
           "$RUNNER_TEMP/smoke/bin/python" -m pip install -q --require-hashes -r .github/requirements/numpy.txt
           "$RUNNER_TEMP/smoke/bin/python" -m pip install -q --no-deps dist/chematic-*-cp313-cp313-*.whl
@@ -392,7 +398,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -475,15 +481,22 @@ jobs:
           pattern: wheels-*
           merge-multiple: true
           path: dist
-      # In a recovery the step above brought only this run's macOS x86_64 wheels.
+      # In a recovery the step above brought only this run's rebuilt macOS wheels.
       - name: Take the other distributions from the tag's Release run
         if: needs.recover-check.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.recover_run_id }}
+          TARGETS: ${{ needs.recover-check.outputs.targets }}
         run: |
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release-run" \
-            --pattern 'wheels-linux-*' --pattern 'wheels-windows-*' --pattern wheels-macos-aarch64 --pattern wheels-sdist
+          patterns=(--pattern 'wheels-linux-*' --pattern 'wheels-windows-*' --pattern wheels-sdist)
+          for target in x86_64 aarch64; do
+            case "$TARGETS" in
+              *"\"$target\""*) ;;
+              *) patterns+=(--pattern "wheels-macos-$target") ;;
+            esac
+          done
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release-run" "${patterns[@]}"
           find "$RUNNER_TEMP/release-run" -type f -exec mv -n -t dist {} +
           test -z "$(find "$RUNNER_TEMP/release-run" -type f)"
       - name: Validate complete distribution matrix and wheel stubs

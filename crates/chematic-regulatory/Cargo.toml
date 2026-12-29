@@ -7,11 +7,14 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-description = "Offline, source-attributed chemical regulatory list screening for chematic"
+description = "Deprecated, use chemilva-regulatory: offline, source-attributed chemical regulatory list screening for chematic"
 readme = "README.md"
 keywords = ["chemistry", "regulatory", "cas", "prtr", "sds"]
 categories = ["science"]
 include = ["src/**", "README.md"]
+
+[badges]
+maintenance = { status = "deprecated" }
 
 [dependencies]
 chemilva-regulatory = "0.1.0"

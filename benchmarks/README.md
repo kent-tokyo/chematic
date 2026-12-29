@@ -61,8 +61,8 @@ measure source builds; each record names its exact version, corpus and host.
 - **Replacing substructures got slower.** On ChEMBL, 1.3.14 takes 9% longer than
   1.3.12 and 20% longer than 1.2.13, and is still 5.8× faster than RDKit.
   [Record](2026-12-26-wheel-1314/README.md)
-- **Canonical SMILES in 1.3.14** is about 12% slower than in 1.3.13. It is fixed
-  on `main` for the next release.
+- **Canonical SMILES in 1.3.14** is about 12% slower than in 1.3.13. Version
+  1.3.15 fixes this; the tables above still show 1.3.14.
 - **Molecules from crystal CIFs.** The moiety formula agreed on 78.4 % of 264
   checkable COD files, below the 90 % target. Open Babel reached 53.2 % of the
   231 it could read. [Record](2026-12-12-cif-molecules-cod-holdout-v3/RESULT.md)

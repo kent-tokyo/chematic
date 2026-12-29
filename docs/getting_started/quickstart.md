@@ -1,7 +1,7 @@
 # Python quick start
 
 [Install chematic](installation.md#python) and run the blocks in order in one
-Python session. The outputs below use chematic 1.3.5.
+Python session. The outputs below use chematic 1.3.17.
 
 ## Inspect aspirin
 

@@ -62,6 +62,8 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(len(expected_targets("1.3.3")), 25)
         self.assertEqual(len(expected_targets("1.3.15")), 30)
         self.assertEqual(len(expected_targets("1.3.16")), 33)
+        self.assertEqual(len(expected_targets("1.3.17")), 33)
+        self.assertEqual(len(expected_targets("1.3.18")), 39)
         with self.assertRaisesRegex(ValueError, "unsupported release version"):
             expected_targets("1.4")
 

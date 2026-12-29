@@ -1,0 +1,48 @@
+name: Release channels
+
+# A release can stop with some registries at the new version and others not
+# (v1.3.17 was on PyPI and crates.io before npm, with no GitHub Release for a
+# day). Compare the newest release tag with every channel once a day.
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  channels:
+    name: Newest release is complete everywhere
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Verify crates.io, npm, PyPI and the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -v -- - | head -n 1)
+          commit=$(git rev-parse "refs/tags/$tag^{commit}")
+          age=$(( $(date +%s) - $(git for-each-ref --format='%(creatordate:unix)' "refs/tags/$tag") ))
+          echo "Newest release tag: $tag ($commit), $((age / 3600)) hours old" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$age" -lt 86400 ]; then
+            echo "Still within 24 hours of the tag; not checked." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 scripts/release/verify_published_channels.py "${tag#v}" "$commit" channels.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: release-channels
+          path: channels.json
+          if-no-files-found: ignore

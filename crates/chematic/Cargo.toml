@@ -30,6 +30,7 @@ rxn         = ["smiles", "dep:chematic-rxn"]
 threed      = ["perception", "dep:chematic-3d"]
 inchi       = ["chem", "dep:chematic-inchi"]
 iupac       = ["dep:chematic-iupac"]
+# Deprecated: these three moved to the `chemilva` crate.
 regulatory  = ["dep:chematic-regulatory"]
 ghs         = ["dep:chematic-ghs"]
 sds         = ["dep:chematic-sds"]
