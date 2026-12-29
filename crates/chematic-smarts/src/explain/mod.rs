@@ -37,7 +37,9 @@ use chematic_core::Molecule;
 
 use crate::match_vf2::{MatchConfig, for_each_embedding_until};
 use crate::parser::parse_smarts;
-use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMolecule};
+use crate::query::{
+    AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryAtom, QueryBond, QueryMolecule,
+};
 use crate::smarts_writer::{
     atom_query_to_smarts, bond_query_to_smarts, flatten_and, flatten_bond_and, query_to_smarts,
 };
@@ -590,7 +592,10 @@ impl<'a> Engine<'a> {
         let mut dead = Vec::new();
         for (qa, atom_terms) in run.terms.atom_terms.iter().enumerate() {
             let anchor = run.anchor.filter(|_| qa == 0);
-            if self.local_atoms(&fold_and(atom_terms), anchor).is_empty() {
+            if self
+                .local_atoms(&fold_and(atom_terms.clone()), anchor)
+                .is_empty()
+            {
                 dead.push(qa);
                 report
                     .atom_diagnostics
@@ -608,9 +613,11 @@ impl<'a> Engine<'a> {
         combo: &[usize],
         report: &mut SubstructureExplanation,
         hits: &mut Hits,
+        scratch: &mut QueryMolecule,
     ) -> bool {
-        let relaxed = build_query(run.query, run.terms, combo, &[]);
-        match self.search(&relaxed, run.anchor) {
+        set_sites(scratch, run.terms, combo, combo);
+        let relaxed: &QueryMolecule = scratch;
+        match self.search(relaxed, run.anchor) {
             None => {
                 hits.attempts = true;
                 return false;
@@ -618,10 +625,11 @@ impl<'a> Engine<'a> {
             Some(Search::Exhausted) => hits.budget = true,
             Some(Search::NotFound) => {}
             Some(Search::Found(mapping)) => {
-                let cause = self.make_cause(run, combo, &relaxed, mapping);
+                let cause = self.make_cause(run, combo, relaxed, mapping);
                 report.causes.push(cause);
             }
         }
+        set_sites(scratch, run.terms, combo, &[]);
         true
     }
 
@@ -644,10 +652,12 @@ impl<'a> Engine<'a> {
             })
         };
         let max_k = self.config.max_relaxed_conditions.clamp(1, 3);
+        let mut scratch = build_query(run.query, terms, &[], &[]);
         for k in 1..=max_k.min(n) {
             let mut combo: Vec<usize> = (0..k).collect();
             loop {
-                if eligible(&combo) && !self.try_relaxation(run, &combo, report, hits) {
+                if eligible(&combo) && !self.try_relaxation(run, &combo, report, hits, &mut scratch)
+                {
                     return;
                 }
                 if report.causes.len() >= self.config.max_causes {
@@ -682,7 +692,8 @@ impl<'a> Engine<'a> {
             })
             .collect();
         if combo.len() > self.config.max_relaxed_conditions.clamp(1, 3) {
-            self.try_relaxation(run, &combo, report, hits);
+            let mut scratch = build_query(run.query, run.terms, &[], &[]);
+            self.try_relaxation(run, &combo, report, hits, &mut scratch);
         }
     }
 
@@ -789,7 +800,7 @@ impl<'a> Engine<'a> {
                 .filter(|&(j, _)| j != ti)
                 .map(|(_, t)| t.clone())
                 .collect();
-            let others_atoms = self.local_atoms(&fold_and(&others), anchor);
+            let others_atoms = self.local_atoms(&fold_and(others), anchor);
             let mut observed: Vec<(String, usize)> = Vec::new();
             for &t in &others_atoms {
                 let value = self.facts.atom_value(term, t);
@@ -960,20 +971,91 @@ fn next_combo(combo: &mut [usize], n: usize) -> bool {
     false
 }
 
-fn fold_and(terms: &[AtomQuery]) -> AtomQuery {
-    let mut iter = terms.iter().cloned();
+fn fold_and(terms: Vec<AtomQuery>) -> AtomQuery {
+    let mut iter = terms.into_iter();
     let Some(first) = iter.next() else {
         return AtomQuery::Primitive(AtomPrimitive::Wildcard);
     };
     iter.fold(first, |acc, t| AtomQuery::And(Box::new(acc), Box::new(t)))
 }
 
-fn fold_bond_and(terms: &[BondQuery]) -> BondQuery {
-    let mut iter = terms.iter().cloned();
+fn fold_bond_and(terms: Vec<BondQuery>) -> BondQuery {
+    let mut iter = terms.into_iter();
     let Some(first) = iter.next() else {
         return BondQuery::Primitive(BondPrimitive::Any);
     };
     iter.fold(first, |acc, t| BondQuery::And(Box::new(acc), Box::new(t)))
+}
+
+/// The replacement for slot `c`: `None` keeps the term, `Some(None)` removes
+/// it.
+fn edit_of<'a>(
+    drop: &[usize],
+    replacements: &'a [(usize, Option<TermExpr>)],
+    c: usize,
+) -> Option<Option<&'a TermExpr>> {
+    drop.contains(&c).then(|| {
+        replacements
+            .iter()
+            .find(|(rc, _)| *rc == c)
+            .and_then(|(_, r)| r.as_ref())
+    })
+}
+
+/// Fold the atom terms of query atom `site` with `drop` applied.
+fn atom_site(
+    terms: &Terms,
+    site: usize,
+    drop: &[usize],
+    replacements: &[(usize, Option<TermExpr>)],
+) -> AtomQuery {
+    let mut kept = terms.atom_terms[site].clone();
+    let mut removed = Vec::new();
+    for (c, &(is_atom, slot_site, ti)) in terms.slots.iter().enumerate() {
+        if is_atom && slot_site == site {
+            match edit_of(drop, replacements, c) {
+                Some(Some(TermExpr::Atom(q))) => kept[ti] = q.clone(),
+                Some(_) => removed.push(ti),
+                None => {}
+            }
+        }
+    }
+    if !removed.is_empty() {
+        let mut ti = 0;
+        kept.retain(|_| {
+            ti += 1;
+            !removed.contains(&(ti - 1))
+        });
+    }
+    fold_and(kept)
+}
+
+/// Fold the bond terms of query bond `site` with `drop` applied.
+fn bond_site(
+    terms: &Terms,
+    site: usize,
+    drop: &[usize],
+    replacements: &[(usize, Option<TermExpr>)],
+) -> BondQuery {
+    let mut kept = terms.bond_terms[site].clone();
+    let mut removed = Vec::new();
+    for (c, &(is_atom, slot_site, ti)) in terms.slots.iter().enumerate() {
+        if !is_atom && slot_site == site {
+            match edit_of(drop, replacements, c) {
+                Some(Some(TermExpr::Bond(q))) => kept[ti] = q.clone(),
+                Some(_) => removed.push(ti),
+                None => {}
+            }
+        }
+    }
+    if !removed.is_empty() {
+        let mut ti = 0;
+        kept.retain(|_| {
+            ti += 1;
+            !removed.contains(&(ti - 1))
+        });
+    }
+    fold_bond_and(kept)
 }
 
 /// `query` with the terms in `drop` removed, or replaced where
@@ -984,44 +1066,41 @@ fn build_query(
     drop: &[usize],
     replacements: &[(usize, Option<TermExpr>)],
 ) -> QueryMolecule {
-    let mut atom_terms: Vec<Vec<Option<AtomQuery>>> = terms
-        .atom_terms
-        .iter()
-        .map(|ts| ts.iter().cloned().map(Some).collect())
-        .collect();
-    let mut bond_terms: Vec<Vec<Option<BondQuery>>> = terms
-        .bond_terms
-        .iter()
-        .map(|ts| ts.iter().cloned().map(Some).collect())
-        .collect();
-    for &c in drop {
-        let (is_atom, site, ti) = terms.slots[c];
-        let replacement = replacements
+    QueryMolecule {
+        atoms: query
+            .atoms
             .iter()
-            .find(|(rc, _)| *rc == c)
-            .and_then(|(_, r)| r.clone());
+            .enumerate()
+            .map(|(qa, atom)| QueryAtom {
+                query: atom_site(terms, qa, drop, replacements),
+                atom_map: atom.atom_map,
+            })
+            .collect(),
+        bonds: query
+            .bonds
+            .iter()
+            .enumerate()
+            .map(|(qb, bond)| QueryBond {
+                atom1: bond.atom1,
+                atom2: bond.atom2,
+                query: bond_site(terms, qb, drop, replacements),
+            })
+            .collect(),
+        adj: query.adj.clone(),
+    }
+}
+
+/// Apply `drop` to the sites it touches in `scratch`, which otherwise holds
+/// the query with nothing dropped. Passing `&[]` as `apply` restores them.
+fn set_sites(scratch: &mut QueryMolecule, terms: &Terms, touched: &[usize], apply: &[usize]) {
+    for &c in touched {
+        let (is_atom, site, _) = terms.slots[c];
         if is_atom {
-            atom_terms[site][ti] = match replacement {
-                Some(TermExpr::Atom(q)) => Some(q),
-                _ => None,
-            };
+            scratch.atoms[site].query = atom_site(terms, site, apply, &[]);
         } else {
-            bond_terms[site][ti] = match replacement {
-                Some(TermExpr::Bond(q)) => Some(q),
-                _ => None,
-            };
+            scratch.bonds[site].query = bond_site(terms, site, apply, &[]);
         }
     }
-    let mut out = query.clone();
-    for (qa, ts) in atom_terms.into_iter().enumerate() {
-        let kept: Vec<AtomQuery> = ts.into_iter().flatten().collect();
-        out.atoms[qa].query = fold_and(&kept);
-    }
-    for (qb, ts) in bond_terms.into_iter().enumerate() {
-        let kept: Vec<BondQuery> = ts.into_iter().flatten().collect();
-        out.bonds[qb].query = fold_bond_and(&kept);
-    }
-    out
 }
 
 fn primitive_kind(p: &AtomPrimitive) -> Option<ConditionKind> {

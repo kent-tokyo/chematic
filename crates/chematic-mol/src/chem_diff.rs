@@ -106,6 +106,8 @@ struct Side {
     to_input: Vec<usize>,
     explicit_h: bool,
     aromatic_bonds: bool,
+    /// Canonical isomeric SMILES of `mol`, when it could be written.
+    smiles: Option<String>,
 }
 
 fn side(mol: &Molecule) -> Side {
@@ -121,13 +123,15 @@ fn side(mol: &Molecule) -> Side {
     // RDKit-compatible writer refuses; their own SMILES spelling, read
     // back, carries the same stereo as parities.
     let mut order: Option<Vec<AtomIdx>> = None;
-    if chematic_smiles::rdkit_canonical_smiles(&heavy).is_err() {
+    let mut smiles = chematic_smiles::rdkit_canonical_smiles(&heavy).ok();
+    if smiles.is_none() {
         let (text, written) = chematic_smiles::write_with_atom_order(&heavy);
         if let Ok(reread) = chematic_smiles::parse(&text)
             && reread.atom_count() == heavy.atom_count()
             && written.len() == heavy.atom_count()
-            && chematic_smiles::rdkit_canonical_smiles(&reread).is_ok()
+            && let Ok(reread_smiles) = chematic_smiles::rdkit_canonical_smiles(&reread)
         {
+            smiles = Some(reread_smiles);
             heavy = reread;
             order = Some(written);
         }
@@ -155,6 +159,7 @@ fn side(mol: &Molecule) -> Side {
         to_input,
         explicit_h,
         aromatic_bonds,
+        smiles,
     }
 }
 
@@ -241,11 +246,11 @@ fn constitution(mol: &Molecule) -> String {
 
 /// Constitution plus stereo; isotopes removed only when they differ, so
 /// an isotope change is not also reported as a stereo change.
-fn stereo_form(mol: &Molecule, keep_isotopes: bool) -> Option<String> {
+fn stereo_form(side: &Side, keep_isotopes: bool) -> Option<String> {
     if keep_isotopes {
-        return rdkit(mol, true);
+        return side.smiles.clone();
     }
-    let mut m = mol.clone();
+    let mut m = side.mol.clone();
     for i in 0..m.atom_count() {
         m.set_isotope(AtomIdx(i as u32), None);
     }
@@ -490,8 +495,8 @@ fn compare_stereo(
     same_isotopes: bool,
     out: &mut Vec<DiffAspect>,
 ) {
-    let form = stereo_form(&src.mol, same_isotopes);
-    let rdkit_same = form.is_some() && form == stereo_form(&tgt.mol, same_isotopes);
+    let form = stereo_form(src, same_isotopes);
+    let rdkit_same = form.is_some() && form == stereo_form(tgt, same_isotopes);
     let has_dative = [&src.mol, &tgt.mol]
         .iter()
         .any(|m| m.bonds().any(|(_, bond)| bond.order == BondOrder::Dative));
@@ -564,10 +569,10 @@ fn compare_stereo(
         // The canonical forms differ but every CIP label agrees: stereo
         // at a centre CIP does not label (S=O, P, N+). Count the marks.
         // `@@` is one mark: count the runs of `@`, not the characters.
-        let marks = |m: &Molecule| {
+        let marks = |m: &Side| {
             stereo_form(m, same_isotopes).map_or(0, |s| s.replace("@@", "@").matches('@').count())
         };
-        let (a, b) = (marks(&src.mol), marks(&tgt.mol));
+        let (a, b) = (marks(src), marks(tgt));
         let status = match a.cmp(&b) {
             std::cmp::Ordering::Greater => DiffStatus::Lost,
             std::cmp::Ordering::Less => DiffStatus::Inferred,
@@ -812,8 +817,8 @@ pub fn diff_molecules(source: &Molecule, target: &Molecule) -> MolDiff {
     let same = aspects.iter().all(|a| a.status <= DiffStatus::Normalized);
     MolDiff {
         same,
-        source_smiles: rdkit(&src.mol, true),
-        target_smiles: rdkit(&tgt.mol, true),
+        source_smiles: src.smiles,
+        target_smiles: tgt.smiles,
         aspects,
     }
 }

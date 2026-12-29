@@ -806,3 +806,55 @@ fn cluster_ascending_order() {
         assert!(w[0] < w[1], "kept indices not ascending");
     }
 }
+
+#[test]
+fn symmetric_clustering_matches_minimum_rmsd_leader_linkage() {
+    // Early stopping must not change which conformers lead a cluster.
+    let mol = parse("CC(C)(C)c1ccccc1").unwrap();
+    let n = mol.atom_count();
+    let mut state = 7_u64;
+    let mut next = move || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1);
+        (state >> 11) as f64 / (1_u64 << 53) as f64
+    };
+    let base: Vec<[f64; 3]> = (0..n)
+        .map(|_| [next() * 4., next() * 3., next() * 2.])
+        .collect();
+    let mut ens = ConformerEnsemble::new(mol.clone());
+    for k in 0..12 {
+        let noise = 0.15 * (k % 4) as f64;
+        let points = base
+            .iter()
+            .map(|p| {
+                Point3::new(
+                    p[0] + next() * noise,
+                    p[1] + next() * noise,
+                    p[2] + next() * noise,
+                )
+            })
+            .collect();
+        ens.add_conformer(Coords3D { points }).unwrap();
+    }
+    for threshold in [1e-9, 0.05, 0.1, 0.2, 0.4, 10.0] {
+        let mut leaders: Vec<usize> = Vec::new();
+        for i in 0..ens.conformer_count() {
+            let joins = leaders.iter().any(|&leader| {
+                rmsd_symmetric(
+                    &mol,
+                    ens.get_conformer(i).unwrap(),
+                    ens.get_conformer(leader).unwrap(),
+                ) < threshold
+            });
+            if !joins {
+                leaders.push(i);
+            }
+        }
+        assert_eq!(
+            ens.cluster_conformers_by_rms_symmetric(threshold),
+            leaders,
+            "{threshold}"
+        );
+    }
+}

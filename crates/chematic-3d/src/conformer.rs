@@ -306,11 +306,12 @@ impl ConformerEnsemble {
                 {
                     continue;
                 }
-                let rmsd = rmsd_with_mappings(
+                let rmsd = min_rmsd_over_mappings(
                     &self.conformers[i],
                     &self.conformers[leader],
                     &mappings,
                     atom_count,
+                    rms_threshold,
                 );
                 if rmsd < rms_threshold {
                     continue 'outer;
@@ -533,26 +534,52 @@ fn rmsd_with_mappings(
     mappings: &[Vec<AtomIdx>],
     n: usize,
 ) -> f64 {
+    min_rmsd_over_mappings(coords_a, coords_b, mappings, n, f64::NEG_INFINITY)
+}
+
+/// [`rmsd_with_mappings`] that may stop at the first RMSD below `enough`: the
+/// result is then below `enough` but not necessarily the minimum.
+fn min_rmsd_over_mappings(
+    coords_a: &Coords3D,
+    coords_b: &Coords3D,
+    mappings: &[Vec<AtomIdx>],
+    n: usize,
+    enough: f64,
+) -> f64 {
     if n == 0 {
         return 0.0;
     }
+    let reference = xyz(coords_a, n);
+    let mobile = xyz(coords_b, n);
+    // Reused for every mapping.
+    let mut relabelled = vec![[0.0; 3]; n];
     let mut best = f64::MAX;
     for mapping in mappings {
-        let mut relabelled = Coords3D::new_zeroed(n);
-        for qi in 0..n {
+        for (slot, target) in relabelled.iter_mut().zip(&mapping[..n]) {
             // `mapping` maps this molecule's own atom indices (as the query) onto
             // itself (as the target) under one automorphism; relabelling
             // `coords_b` by that map produces one automorphism-consistent
             // atom correspondence between `coords_a` and `coords_b`.
-            let target = mapping[qi];
-            relabelled.set(AtomIdx(qi as u32), coords_b.get(target));
+            *slot = mobile[target.0 as usize];
         }
-        let rmsd = kabsch_rmsd(coords_a, &relabelled, n);
+        let rmsd = align_coords(&reference, &relabelled).rmsd;
         if rmsd < best {
             best = rmsd;
+            if best < enough {
+                break;
+            }
         }
     }
     best
+}
+
+fn xyz(coords: &Coords3D, n: usize) -> Vec<[f64; 3]> {
+    (0..n)
+        .map(|i| {
+            let point = coords.get(AtomIdx(i as u32));
+            [point.x, point.y, point.z]
+        })
+        .collect()
 }
 
 /// Build a `QueryMolecule` that matches only `mol` itself: one query atom per
@@ -641,19 +668,7 @@ fn kabsch_rmsd(coords_a: &Coords3D, coords_b: &Coords3D, n: usize) -> f64 {
     if n == 0 {
         return 0.0;
     }
-    let a = (0..n)
-        .map(|i| {
-            let point = coords_a.get(AtomIdx(i as u32));
-            [point.x, point.y, point.z]
-        })
-        .collect::<Vec<_>>();
-    let b = (0..n)
-        .map(|i| {
-            let point = coords_b.get(AtomIdx(i as u32));
-            [point.x, point.y, point.z]
-        })
-        .collect::<Vec<_>>();
-    align_coords(&a, &b).rmsd
+    align_coords(&xyz(coords_a, n), &xyz(coords_b, n)).rmsd
 }
 
 // ---------------------------------------------------------------------------

@@ -381,6 +381,7 @@ fn aromatic_bonds_are_not_equated_with_dative_or_triple_bonds() {
         mol: m,
         explicit_h: false,
         aromatic_bonds: true,
+        smiles: None,
     };
     let source = make_side(mol.clone());
     let map: Vec<usize> = (0..mol.atom_count()).collect();
@@ -625,6 +626,7 @@ fn failed_aromatic_perception_is_not_reported_as_preserved() {
         mol: m,
         explicit_h: false,
         aromatic_bonds: true,
+        smiles: None,
     };
     let map: Vec<_> = (0..mol.atom_count()).collect();
     let (src, tgt) = (side(mol), side(modified));

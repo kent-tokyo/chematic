@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   property): the new name of chematic's own SA score approximation, with the
   same values. See [Which Python 3D method to use](docs/reference/python-3d-methods.md)
   for the 3D methods.
+- [103 RDKit and chematic examples side by side](docs/reference/rdkit-examples.md),
+  run against RDKit 2026.9.3 in CI, and a generated list of what
+  `chematic.rdkit_compat` covers of the
+  [RDKit API](docs/reference/rdkit-compat-api.md).
 - Python wheels for CPython 3.15 on Linux (x86-64, AArch64, RISC-V), macOS
   (Intel and Apple silicon) and Windows.
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
@@ -27,6 +31,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Faster operations over sets of coordinates or molecules, with unchanged
+  outputs. Measured on one Linux x86-64 host: radial distribution functions
+  and periodic contacts or nearest neighbours (1.2–24x, depending on the cell
+  and cutoff), crystal neighbour search (3–13x), radius graphs, spatial
+  contacts and nearest atoms (1.5–18x), MaxMin and Butina selection from
+  Python (about 1.8–4x for 3,000 molecules), symmetry-aware conformer
+  clustering when duplicates exist (about 1.8x), `diff_molecules` (1.6x) and
+  SMARTS mismatch explanations (1.4–1.9x for larger queries).
 - Reading SDF files with 2D coordinates runs about 15% faster, with unchanged
   outputs.
 - The Python wheels use mimalloc 3.7.3. Peak memory was 4–10% lower in a small
@@ -55,6 +67,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Canonical SMILES no longer starts a fragment at a stereocentre with a lone
+  pair, for example `[S@](=O)(c1ccccc1)C`. chematic and RDKit read such a string
+  one way, Open Babel, CDK and Indigo as the mirror image. Reading SMILES is
+  unchanged. **Stored strings:** the canonical SMILES of the affected sulfoxides,
+  sulfinamides, sulfonium salts, phosphines and similar molecules changes, so
+  recompute stored strings, and keys or hashes made from them, before comparing
+  them with new output. Old strings still read as the same molecule in chematic.
+  In 39,999 benchmark molecules, 2 strings changed.
 - Chiral SMARTS atoms with three written neighbours now read the omitted fourth
   ligand where the atom itself is written, whether or not the atom has an H
   term. `[C@](C)(O)N`, `[C@h](C)(O)N` and `[C@,Si@H](C)(O)N` match
