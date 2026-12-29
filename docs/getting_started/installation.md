@@ -14,7 +14,7 @@ python -m pip install --only-binary=:all: chematic
 ```
 
 Releases after 1.3.15 also include Linux riscv64 wheels for Python 3.12 to
-3.14, and releases after 1.3.17 for 3.15 too (glibc 2.31 or later). They are tested under emulation, not on RISC-V
+3.14, and releases from 1.4.0 for 3.15 too (glibc 2.31 or later). They are tested under emulation, not on RISC-V
 hardware. PyPI has no riscv64 wheel for NumPy, so add the
 [RISE package index](https://pypi.riseproject.dev/) to avoid compiling NumPy:
 
