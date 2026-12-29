@@ -9,9 +9,6 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# Glob re-exports of another crate. cargo-semver-checks cannot see the items and
-# reports all of them removed; each crate's tests/api_surface.rs names them.
-FACADES = {'chematic-ghs', 'chematic-regulatory', 'chematic-sds'}
 
 
 def baseline_packages(revision: str) -> set[str]:
@@ -36,11 +33,8 @@ def main() -> None:
     parser.add_argument('packages', nargs='+')
     args = parser.parse_args()
     known = baseline_packages(args.baseline)
-    for package in FACADES.intersection(args.packages):
-        print(f'{package}: facade; checked by its tests/api_surface.rs', file=sys.stderr)
-    known -= FACADES
     for package in args.packages:
-        if package not in known and package not in FACADES:
+        if package not in known:
             print(f'{package}: no package in baseline {args.baseline}; no previous API to compare', file=sys.stderr)
     print(' '.join(p for p in args.packages if p in known))
 

@@ -2,6 +2,8 @@
 
 Core types for chematic: `Atom`, `Bond`, `Molecule`, and `Element`. Low-level graph representation for all chematic crates. Pure Rust, WASM-compatible.
 
+Kekulé assignment and the graph edits (removal, renumbering) have machine-checked Lean 4 proofs about reference models, and this crate's output is tested against them; the Rust code itself is not proved ([kekule](https://github.com/kent-tokyo/chematic/blob/main/formal/kekule/README.md), [graph](https://github.com/kent-tokyo/chematic/blob/main/formal/graph/README.md)).
+
 ## Features
 
 - **Molecule graph**: adjacency-list representation with atoms and bonds

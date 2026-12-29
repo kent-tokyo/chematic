@@ -2,6 +2,8 @@
 
 Pure-Rust implementation of the DREIDING and MMFF94 (full 7-term stack) force fields for molecular dynamics, geometry optimization, and energy calculations. Zero external FFI dependencies, full WASM support.
 
+The MMFF94 energy derivatives have machine-checked Lean 4 proofs about exact models, and this crate's MMFF94 energies and gradients are tested against them; the Rust code itself is not proved ([scope and results](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/README.md)).
+
 ## Features
 
 ### DREIDING Atom Type Assignment

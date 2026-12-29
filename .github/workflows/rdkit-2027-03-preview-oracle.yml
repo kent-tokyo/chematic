@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install rdkit==2026.9.3
+          python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
           out="$RUNNER_TEMP/preview"
           mkdir -p "$out/dev" "$out/unseen"
           python -I scripts/validation/rdkit_2027_03_preview_inputs.py \

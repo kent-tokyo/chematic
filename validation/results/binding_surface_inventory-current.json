@@ -6,10 +6,10 @@
   "execution": "python3 scripts/checks/check_binding_surface.py",
   "scope": "Rust source declarations only; this is not semantic parity evidence",
   "results": {
-    "wasm_export_count": 507,
-    "python_pyfunction_count": 448,
-    "python_registered_count": 449,
+    "wasm_export_count": 500,
+    "python_pyfunction_count": 444,
+    "python_registered_count": 445,
     "python_declared_without_registration": [],
-    "surface_sha256": "d75590452b7fcc66890884fcf12a670a3f9046be6990b524d52b705188d25110"
+    "surface_sha256": "9a105f715fec8bb9bddabd2d488e18ab3a11f4ee26c29906bc07eeda2973cc28"
   }
 }

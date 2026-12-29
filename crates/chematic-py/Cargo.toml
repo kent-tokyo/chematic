@@ -6,7 +6,7 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Python bindings for chematic — pure-Rust cheminformatics"
+description = "Python bindings for chematic, a cheminformatics engine whose core algorithms are tested against Lean 4 proofs"
 keywords = ["cheminformatics", "smiles", "rdkit", "python", "chemistry"]
 categories = ["science", "science::computational-chemistry::cheminformatics", "api-bindings"]
 publish = false
@@ -27,9 +27,6 @@ name = "chematic"
 crate-type = ["cdylib"]
 
 [dependencies]
-chemilva-ghs = "0.1.0"
-chemilva-regulatory = "0.1.0"
-chemilva-sds = "0.1.0"
 mimalloc = "3.7"
 pyo3 = { version = "0.29", features = ["multiple-pymethods"] }
 numpy = "0.29"

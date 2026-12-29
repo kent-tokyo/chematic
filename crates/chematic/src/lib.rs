@@ -1,10 +1,16 @@
 #![forbid(unsafe_code)]
-//! # chematic — Pure-Rust Cheminformatics
+//! # chematic
 //!
-//! **chematic** is a comprehensive cheminformatics toolkit written entirely in
-//! Rust with zero C/C++ dependencies.  It runs in browsers via WebAssembly,
-//! in serverless functions, and in native Rust applications — all from the
-//! same codebase.
+//! **chematic** is a cheminformatics engine with machine-checked proofs for its
+//! core algorithms. The proofs are written in Lean 4 and are about mathematical
+//! models, not about the Rust code itself, which is tested against those models
+//! ([what is proved and what is not][formal]).
+//!
+//! [formal]: https://kent-tokyo.github.io/chematic/reference/formal-verification/
+//!
+//! The default build is written entirely in Rust with no C/C++ dependencies.
+//! It runs in browsers via WebAssembly, in serverless functions, and in native
+//! Rust applications, all from the same codebase.
 //!
 //! ## Feature highlights
 //!
@@ -157,9 +163,6 @@ pub use chematic_crystal as crystal;
 pub use chematic_depict as depict;
 #[cfg(feature = "fp")]
 pub use chematic_fp as fp;
-#[cfg(feature = "ghs")]
-/// Deprecated: use the `chemilva` crate.
-pub use chematic_ghs as ghs;
 #[cfg(feature = "inchi")]
 pub use chematic_inchi as inchi;
 #[cfg(feature = "iupac")]
@@ -168,14 +171,8 @@ pub use chematic_iupac as iupac;
 pub use chematic_mol as mol;
 #[cfg(feature = "perception")]
 pub use chematic_perception as perception;
-#[cfg(feature = "regulatory")]
-/// Deprecated: use the `chemilva` crate.
-pub use chematic_regulatory as regulatory;
 #[cfg(feature = "rxn")]
 pub use chematic_rxn as rxn;
-#[cfg(feature = "sds")]
-/// Deprecated: use the `chemilva` crate.
-pub use chematic_sds as sds;
 #[cfg(feature = "smarts")]
 pub use chematic_smarts as smarts;
 #[cfg(feature = "smiles")]

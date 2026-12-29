@@ -1,6 +1,6 @@
 # Contributing to chematic
 
-Thank you for your interest in contributing! chematic is a pure-Rust cheminformatics library — contributions of all sizes are welcome.
+Thank you for your interest in contributing! chematic is a pure-Rust cheminformatics engine whose core algorithms have [machine-checked proofs](docs/reference/formal-verification.md) about reference models. Contributions of all sizes are welcome.
 
 ## Quick start
 

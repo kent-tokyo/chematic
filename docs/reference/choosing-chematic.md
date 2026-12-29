@@ -1,8 +1,8 @@
 # When to choose chematic
 
-Choose chematic when a chemistry feature must run locally in a browser, fit
-inside a Rust application, or expose the same core behavior through Python,
-Node, and WebAssembly. It is designed for bounded operations whose failures,
+Choose chematic when you need to know what a result's correctness rests on, or
+when a chemistry feature must run locally in a browser, fit inside a Rust
+application, or behave the same through Python, Node, and WebAssembly. It is designed for bounded operations whose failures,
 unsupported inputs, and information loss must remain visible.
 
 Do not choose it only because a microbenchmark is fast. Start from the
@@ -13,6 +13,7 @@ policy, then verify the exact package on your own data.
 
 | Need | Why chematic fits | Start here |
 |---|---|---|
+| Search, matching or graph edits whose silent errors would be costly | Core algorithms have machine-checked proofs about reference models, and the Rust code is tested against those models. The Rust code itself is not proved | [Formal verification](formal-verification.md) |
 | A browser tool that keeps structures on the user's device | Supported parsing, descriptors, fingerprints, search, and depiction run in WebAssembly without a chematic backend | [Browser integration](../use-cases/browser-app.md) · [Explorer](https://kent-tokyo.github.io/chematic/explorer/) |
 | A Rust service without a Python or C++ runtime | The Rust crates can be embedded directly and expose typed errors and resource limits | [Rust server guide](../use-cases/rust-server.md) |
 | A Python batch pipeline with explicit rejected rows | Wheels share the Rust core; batch and streaming APIs can retain source indices and failures | [Batch analysis](../use-cases/batch-analysis.md) |

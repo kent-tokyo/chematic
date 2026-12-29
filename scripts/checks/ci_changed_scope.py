@@ -12,7 +12,9 @@ outputs (``key=value`` lines) to ``$GITHUB_OUTPUT`` or stdout:
   changed (cargo audit / cargo deny inputs).
 * ``crates``   -- ``true`` when anything under ``crates/`` changed (parser
   security corpus input).
-* ``codeql``   -- JSON list of CodeQL languages whose sources changed.
+* ``codeql``   -- JSON list of CodeQL languages whose sources changed; the
+  small ``actions`` analysis when there are none, so that every commit has a
+  CodeQL result (OpenSSF Scorecard SAST).
 
 ``--all`` (or an empty or truncated listing) marks everything as changed, so
 an unknown change set never skips a lane.
@@ -74,7 +76,7 @@ def codeql_languages(paths: Iterable[str]) -> list[str]:
             langs.add("python")
         if ext in {"js", "mjs", "cjs", "ts", "tsx", "jsx"}:
             langs.add("javascript-typescript")
-    return [lang for lang in ALL_CODEQL if lang in langs]
+    return [lang for lang in ALL_CODEQL if lang in langs] or ["actions"]
 
 
 def classify(paths: list[str], everything: bool) -> dict[str, str]:

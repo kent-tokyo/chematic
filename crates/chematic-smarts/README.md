@@ -3,6 +3,8 @@
 SMARTS parser, VF2 subgraph isomorphism, and maximum common subgraph (MCS) for
 Rust. Pure Rust and WASM-compatible, with selected RDKit-oriented behavior.
 
+The screens that skip molecules, the MCS pruning and the `[R]` ring test have machine-checked Lean 4 proofs about reference models, and this crate's output is tested against them; the Rust code itself is not proved ([scope and results](https://github.com/kent-tokyo/chematic/blob/main/formal/graph/README.md)).
+
 ## Features
 
 - **SMARTS parsing**: documented OpenSMARTS subset including atom/bond logical

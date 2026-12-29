@@ -2,6 +2,8 @@
 
 Pure Rust molecular structure perception — **ring detection, aromaticity, stereochemistry, charges**.
 
+Ring sets from `find_sssr` are tested with a cycle-basis checker that has a machine-checked Lean 4 proof; the Rust code itself is not proved, and smallest total size is only tested ([scope and results](https://github.com/kent-tokyo/chematic/blob/main/formal/graph/README.md)).
+
 ## Features
 
 ### Ring Detection (SSSR)

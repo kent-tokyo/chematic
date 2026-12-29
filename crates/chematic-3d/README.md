@@ -2,6 +2,8 @@
 
 Pure Rust 3D coordinate generation, geometry optimization, shape analysis — **zero C/C++ dependencies, WASM-compatible**.
 
+Rigid superposition, distance-bound smoothing and R/S and E/Z from coordinates have machine-checked Lean 4 proofs about exact models, and this crate's output is tested against them. Conformer generation as a whole and the Rust code are not proved ([scope and results](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/README.md)).
+
 ## Features
 
 ### 3D Coordinate Generation

@@ -125,3 +125,41 @@ fn fused_ring_carbons_are_close_to_measured_values() {
         assert!((value - wanted).abs() < 5.0, "{found:?}");
     }
 }
+
+/// The large evaluation set hides the simplest molecules, so a new model could
+/// lose accuracy on them unseen. Measured values in CDCl3 from Fulmer et al.,
+/// Organometallics 2010, 29, 2176 (Table 2).
+#[test]
+fn common_solvents_stay_as_close_as_they_are() {
+    let measured: [(&str, &[f64]); 13] = [
+        ("CC(C)=O", &[30.92, 207.07]),
+        ("CC#N", &[1.89, 116.43]),
+        ("CC(=O)O", &[20.81, 175.99]),
+        ("c1ccccc1", &[128.37]),
+        ("C1CCCCC1", &[26.94]),
+        ("ClCCl", &[53.52]),
+        ("CCOCC", &[15.20, 65.91]),
+        ("C1COCCO1", &[67.14]),
+        ("CCO", &[18.41, 58.28]),
+        ("CCOC(C)=O", &[14.19, 60.49, 171.36, 21.04]),
+        ("CO", &[50.41]),
+        ("C1CCOC1", &[25.62, 67.97]),
+        ("CCN(CC)CC", &[11.61, 46.25]),
+    ];
+    let mut errors = Vec::new();
+    for (smiles, expected) in measured {
+        let mut found = shifts(smiles, NmrNucleus::Carbon13);
+        let mut expected = expected.to_vec();
+        assert_eq!(found.len(), expected.len(), "{smiles}: {found:?}");
+        found.sort_by(f64::total_cmp);
+        expected.sort_by(f64::total_cmp);
+        errors.extend(found.iter().zip(&expected).map(|(a, b)| (a - b).abs()));
+    }
+    let mean = errors.iter().sum::<f64>() / errors.len() as f64;
+    // 1.50 ppm with chematic-additive-nmrexp-4 (1.93 with -3).
+    assert!(
+        mean < 1.6,
+        "mean error {mean:.3} ppm over {} signals",
+        errors.len()
+    );
+}
