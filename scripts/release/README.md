@@ -37,6 +37,9 @@ tagged source, builds and publishes packages, and creates the GitHub Release.
    runs the Python tests on them under QEMU, without publishing. The same jobs
    run on the tag and every registry waits for them; pull requests do not run
    them.
+   For the Linux x86-64 and AArch64 wheels, which are profile-guided builds
+   (`maturin build --pgo`), set `linux_wheel_dry_run` when the build or
+   `crates/chematic-py/pgo/train.py` changed.
 7. Tag and push the version-matching commit on `main`. An RC tag qualifies
    source without publishing registry packages.
 

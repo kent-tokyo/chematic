@@ -52,3 +52,5 @@ manifest-path = "Cargo.toml"
 # the box. The Rust crates and the WASM build stay pure Rust by default.
 features = ["native-inchi", "surface", "trajectory"]
 python-source = "python"
+# Training run of the profile-guided (`--pgo`) Linux wheel builds.
+pgo-command = "python pgo/train.py"
