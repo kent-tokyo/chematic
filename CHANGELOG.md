@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
+  SMILES as an `(N, 2048)` NumPy array, computed in parallel.
+
 ## [1.4.0] - 2026-12-30
 
 chematic is a cheminformatics engine with machine-checked proofs for its core
