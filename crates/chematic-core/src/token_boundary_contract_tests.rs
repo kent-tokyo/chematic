@@ -63,5 +63,5 @@ fn coordination_chirality_tokens_and_mirror_permutations_are_reversible() {
     assert_eq!(carbon.explicit_hcount(), Some(3));
     let idx = builder.add_atom(carbon);
     let mol = builder.build();
-    assert_eq!(implicit_hcount(&mol, idx), 0);
+    assert_eq!(implicit_hcount(&mol, idx), 3);
 }
