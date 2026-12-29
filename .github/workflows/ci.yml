@@ -602,8 +602,8 @@ jobs:
       - name: RDKit side-by-side examples and compatibility list
         run: |
           .venv/bin/pip install --quiet --require-hashes -r .github/requirements/migration-rdkit.txt
-          .venv/bin/python scripts/migration/run_rdkit_examples.py --check
-          .venv/bin/python scripts/migration/compat_api.py --check
+          .venv/bin/python scripts/generators/run_rdkit_examples.py --check
+          .venv/bin/python scripts/generators/compat_api.py --check
       - name: Retain HBA source-wheel parity result
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
