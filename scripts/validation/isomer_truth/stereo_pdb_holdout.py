@@ -71,6 +71,8 @@ def judge(args):
           f"({len(new_wrong)} not in baseline)")
     for key in (wrong + worse)[:40]:
         print(" ", *key, base[key]["outcome"], "->", cand[key]["outcome"])
+    for key in [k for k, r in cand.items() if r["outcome"] != "correct"][:40]:
+        print(" not correct:", *key, cand[key]["outcome"])
     if wrong or worse:
         sys.exit(1)
 

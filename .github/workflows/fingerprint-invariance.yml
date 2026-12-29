@@ -26,3 +26,5 @@ jobs:
           python -m pip install --require-hashes -r .github/requirements/rdkit-2026.9.3.txt
           python -m pip install --no-deps wheel/*.whl
       - run: python scripts/validation/fingerprint_order_invariance.py validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi
+      - run: python scripts/validation/fingerprint_order_invariance.py scripts/fixtures/chembl_accuracy_corpus_4999.smi
+      - run: python scripts/validation/fingerprint_order_invariance.py scripts/fixtures/nci_first_5k_smiles_only.smi

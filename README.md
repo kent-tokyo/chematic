@@ -159,8 +159,10 @@ unsupported options fail explicitly rather than silently approximating RDKit.
 
 ## NMR shift estimates
 
-Versions from 1.3.16 include the `chematic-additive-nmrexp-3` model. The model
-in 1.3.15 is less accurate (mean error 4.0 ppm for 13C, 0.30 ppm for 1H).
+Releases after 1.3.17 include the `chematic-additive-nmrexp-4` model; the
+figures below are for it. 1.3.16 and 1.3.17 include `nmrexp-3`, which is
+slightly less accurate, and 1.3.15 has mean errors of 4.0 ppm (13C) and 0.30 ppm
+(1H).
 
 `predict_nmr_shifts` (Rust, Python, WASM) estimates 1H and 13C shifts offline
 and gives each signal an 80% uncertainty.
@@ -175,17 +177,17 @@ each 1H signal, from fixed rules
 | Median error | 1.6 ppm | 0.14 ppm |
 
 Measured on nmrshiftdb2 spectra the model was not fitted to
-([record](validation/results/nmr_shift_model-nmrexp-3.json)). Stereochemistry
+([record](validation/results/nmr_shift_model-nmrexp-4.json)). Stereochemistry
 and solvent are not modelled, and hydrogens on N, O or S get no value. The
 model was fitted to [NMRexp](https://zenodo.org/records/17296666) (CC BY 4.0).
 
 How far these numbers carry to new molecules
-([record](validation/results/nmr_shift_overlap-nmrexp-3.json)):
+([record](validation/results/nmr_shift_overlap-nmrexp-4.json)):
 
 | Subset | 13C mean error | 1H mean error |
 |---|---:|---:|
 | Ring scaffold not among the training molecules | 3.2 ppm | 0.32 ppm |
-| Carbon (or its H) in a heteroaromatic ring | 3.6 ppm | 0.46 ppm |
+| Carbon (or its H) in a heteroaromatic ring | 3.5 ppm | 0.45 ppm |
 
 The stated 80% uncertainty holds on average (81% of shifts fall inside it).
 Heteroaromatic rings get a wider one, which holds 79% (13C) and 81% (1H) of

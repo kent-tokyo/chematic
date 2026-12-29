@@ -159,7 +159,7 @@ try {
 
 ## NMR化学シフトの推定
 
-1.3.16 以降には `chematic-additive-nmrexp-3` モデルが含まれます。1.3.15 のモデルはこれより精度が低いです（平均誤差は13Cで4.0 ppm、1Hで0.30 ppm）。
+1.3.17 より後のリリースには `chematic-additive-nmrexp-4` モデルが含まれ、以下の数値はこのモデルのものです。1.3.16 と 1.3.17 の `nmrexp-3` はわずかに精度が低く、1.3.15 のモデルの平均誤差は13Cで4.0 ppm、1Hで0.30 ppmです。
 
 `predict_nmr_shifts`（Rust、Python、WASM）は1Hと13Cのシフトをオフラインで推定し、信号ごとに80%の不確かさを付けます。`predict_h1_splitting` は固定ルールにより、1Hの各信号に一次の多重度と典型的なJの範囲を加えます（[出力内容と一致率](docs/reference/nmr-splitting.md)）。
 
@@ -168,12 +168,12 @@ try {
 | 平均誤差 | 2.8 ppm | 0.26 ppm |
 | 誤差の中央値 | 1.6 ppm | 0.14 ppm |
 
-モデルの当てはめに使っていない nmrshiftdb2 のスペクトルで測定しました（[記録](validation/results/nmr_shift_model-nmrexp-3.json)）。立体化学と溶媒は考慮せず、N・O・S上の水素には値を出しません。モデルは [NMRexp](https://zenodo.org/records/17296666)（CC BY 4.0）に当てはめています。
+モデルの当てはめに使っていない nmrshiftdb2 のスペクトルで測定しました（[記録](validation/results/nmr_shift_model-nmrexp-4.json)）。立体化学と溶媒は考慮せず、N・O・S上の水素には値を出しません。モデルは [NMRexp](https://zenodo.org/records/17296666)（CC BY 4.0）に当てはめています。
 
 | 条件 | 13Cの平均誤差 | 1Hの平均誤差 |
 |---|---:|---:|
 | 学習分子にない環骨格 | 3.2 ppm | 0.32 ppm |
-| 芳香族ヘテロ環内の炭素（またはその水素） | 3.6 ppm | 0.46 ppm |
+| 芳香族ヘテロ環内の炭素（またはその水素） | 3.5 ppm | 0.45 ppm |
 
 80%の不確かさは全体では成り立ちます（81%のシフトが範囲内）。芳香族ヘテロ環には広い不確かさを付け、13Cで79%、1Hで81%が範囲内です。
 
