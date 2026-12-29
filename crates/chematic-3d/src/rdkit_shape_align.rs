@@ -30,6 +30,7 @@ use rotations::*;
 
 /// Why a shape could not be built or aligned.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum RdkitShapeAlignError {
     /// The molecule has no atoms.
     ZeroAtoms,

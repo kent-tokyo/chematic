@@ -4,6 +4,7 @@ use core::fmt;
 
 /// Errors produced during SMILES parsing.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SmilesError {
     /// The input or parsed graph exceeded a configured resource limit.
     ResourceLimit {

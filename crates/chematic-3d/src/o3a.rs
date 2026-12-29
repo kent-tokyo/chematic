@@ -31,6 +31,7 @@ use crate::shape_descriptors::jacobi3;
 
 /// Error returned by O3A correspondence search.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum O3AError {
     /// `coords.len()` did not match `mol.atom_count()`.
     CoordinateMismatch,

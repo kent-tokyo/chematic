@@ -24,10 +24,10 @@ rustdoc-args = ["--cfg", "docsrs"]
 perf-instrumentation = []
 
 [dependencies]
-chematic-core   = { path = "../chematic-core",   version = "1.3.17" }
-chematic-perception = { path = "../chematic-perception", version = "1.3.17" }
-chematic-smiles = { path = "../chematic-smiles", version = "1.3.17" }
-chematic-smarts = { path = "../chematic-smarts", version = "1.3.17" }
+chematic-core   = { path = "../chematic-core",   version = "1.4.0" }
+chematic-perception = { path = "../chematic-perception", version = "1.4.0" }
+chematic-smiles = { path = "../chematic-smiles", version = "1.4.0" }
+chematic-smarts = { path = "../chematic-smarts", version = "1.4.0" }
 rustc-hash = "2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -50,3 +50,9 @@ path = "tests/all.rs"
 [[test]]
 name = "prepared_cache"
 path = "tests/prepared_cache.rs"
+
+# Breaking changes intended for 1.4.0. The CI job compares against v1.3.16 as a
+# patch release, so each lint this crate breaks is allowed here, and only these.
+# Remove this table once the baseline is v1.4.0.
+[package.metadata.cargo-semver-checks.lints]
+enum_marked_non_exhaustive = "allow"

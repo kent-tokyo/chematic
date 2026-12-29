@@ -92,6 +92,7 @@ pub enum Mmff94TerminationReason {
 
 /// Error from MMFF94 minimizer setup.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum MinimizerError {
     TypeAssignment(NumericTypeError),
     ChargeCalculation(NumericTypeError),

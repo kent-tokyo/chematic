@@ -5,6 +5,7 @@ use chematic_mol::{MmcifSelection, MmcifStructure, PdbSelectionReport};
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum TopologySelectionError {
     EmptySelection,
     InvalidSourceRow(usize),

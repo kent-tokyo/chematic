@@ -17,6 +17,7 @@ pub struct PlanarityTerm {
 
 /// A checked construction or evaluation error; no partial result is returned.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum PlanarityFieldError {
     AtomOutOfRange {
         term: usize,

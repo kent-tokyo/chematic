@@ -32,6 +32,7 @@ pub const MAX_ATOMS: usize = 300;
 
 /// Errors returned by [`determine_bonds`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum DetermineError {
     /// Input contained more than [`MAX_ATOMS`] atoms.
     TooManyAtoms(usize),

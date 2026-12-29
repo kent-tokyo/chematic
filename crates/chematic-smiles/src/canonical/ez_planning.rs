@@ -857,6 +857,8 @@ impl<'a> CanonicalWriter<'a> {
         self.mol
             .bonds()
             .filter(|(idx, bond)| bond.order == BondOrder::Double && !specified.contains(idx))
+            // A small ring holds its double bond cis: it cannot gain E/Z.
+            .filter(|(idx, _)| !crate::writer::in_ring_smaller_than_eight(self.mol, *idx))
             .map(|(_, bond)| [end_slots(bond.atom1), end_slots(bond.atom2)])
             .filter(|ends| ends.iter().all(|end| !end.is_empty()))
             .collect()

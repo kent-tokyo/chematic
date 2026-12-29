@@ -75,6 +75,7 @@ impl Default for CmlParseLimits {
 
 /// Error returned when parsing a CML document fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CmlError {
     /// A strict parse did not contain a `<molecule>` element.
     MissingMolecule,

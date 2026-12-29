@@ -70,6 +70,7 @@ fn exercise(smiles: &str) {
     match name(&mol) {
         Ok(value) => assert!(!value.is_empty(), "{smiles}"),
         Err(IupacError::Empty | IupacError::NotSupported) => {}
+        Err(_) => {}
     }
     let _ = name_with_numbering(&mol);
 }

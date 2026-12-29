@@ -21,10 +21,10 @@ readme = "README.md"
 native-inchi = ["dep:cc", "dep:libm"]
 
 [dependencies]
-chematic-core = { version = "1.3.17", path = "../chematic-core" }
-chematic-smiles = { version = "1.3.17", path = "../chematic-smiles" }
-chematic-chem = { version = "1.3.17", path = "../chematic-chem" }
-chematic-rxn = { version = "1.3.17", path = "../chematic-rxn" }
+chematic-core = { version = "1.4.0", path = "../chematic-core" }
+chematic-smiles = { version = "1.4.0", path = "../chematic-smiles" }
+chematic-chem = { version = "1.4.0", path = "../chematic-chem" }
+chematic-rxn = { version = "1.4.0", path = "../chematic-rxn" }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 libm = { version = "0.2", optional = true }
@@ -65,3 +65,9 @@ required-features = ["native-inchi"]
 [[test]]
 name = "all"
 path = "tests/all.rs"
+
+# Breaking changes intended for 1.4.0. The CI job compares against v1.3.16 as a
+# patch release, so each lint this crate breaks is allowed here, and only these.
+# Remove this table once the baseline is v1.4.0.
+[package.metadata.cargo-semver-checks.lints]
+enum_marked_non_exhaustive = "allow"

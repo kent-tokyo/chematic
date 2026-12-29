@@ -50,6 +50,7 @@ fn all_residual_corpus_cases_build_without_panicking() {
         match digraph.expand_all(digraph.root()) {
             Ok(()) => {}
             Err(CipError::BudgetExceeded { .. }) => budget_exceeded += 1,
+            Err(_) => budget_exceeded += 1,
         }
     }
 

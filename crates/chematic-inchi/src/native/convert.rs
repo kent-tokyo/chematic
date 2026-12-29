@@ -10,6 +10,7 @@ use super::ffi::{InchiAtom, InchiStereo0D, MAXVAL};
 
 /// Error from molecule-to-InChI-input conversion.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum ConvertError {
     /// Aromatic bonds could not be Kekulized.
     KekulizationFailed(String),

@@ -44,7 +44,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! chematic = { version = "1.3", features = ["full"] }
+//! chematic = { version = "1.4", features = ["full"] }
 //! ```
 //!
 //! Parse a molecule and compute properties:
@@ -134,7 +134,7 @@
 //! same molecule. `native-inchi` needs a C compiler; `wasm32` targets need clang.
 //!
 //! ```toml
-//! chematic = { version = "1.3", features = ["native-inchi"] }
+//! chematic = { version = "1.4", features = ["native-inchi"] }
 //! ```
 //!
 //! ```rust

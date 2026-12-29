@@ -114,6 +114,7 @@ fn result_json(
                     ("hydrogens", "atom limit after hydrogen addition".to_owned())
                 }
                 SmilesBatchError::Configuration(e) => ("configuration", e.to_string()),
+                _ => ("unknown", "unknown batch error".to_owned()),
             };
             json!({"smiles":smiles,"status":"error","stage":stage,"error":message})
         }

@@ -69,8 +69,7 @@ and failure boundaries visible.
   three unused `chematic-ewald` dependencies, and `wasm-bindgen-test` in a
   crate with no Rust wasm-bindgen-test suite.
 - The unreferenced generated compressed SMARTS table. The public
-  `compress-patterns` feature name remains as a no-op so downstream manifests
-  do not stop resolving.
+  `compress-patterns` feature name stayed as a no-op until 1.4.0, when it was removed.
 - An uncalled private Ewald cutoff implementation hidden behind
   `#[allow(dead_code)]`.
 - Duplicate Ewald cell-list traversal. Direct and damped cutoff energy now

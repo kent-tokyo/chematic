@@ -98,6 +98,7 @@ pub(super) fn run(o: Options) -> Result<(), String> {
                         ("hydrogens", "atom limit after hydrogen addition".into())
                     }
                     SmilesBatchError::Configuration(error) => ("configuration", error.to_string()),
+                    _ => ("unknown", "unknown batch error".into()),
                 };
                 json!({"smiles":smiles,"status":"error","stage":stage,"error":message})
             }

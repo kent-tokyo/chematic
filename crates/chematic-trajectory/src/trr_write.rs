@@ -16,6 +16,7 @@ impl Precision {
     }
 }
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum TrrWriteError {
     Invalid(&'static str),
     Limit,

@@ -90,6 +90,7 @@ nav:
     - "RDKit Migration: Side-by-Side Examples": reference/rdkit-examples.md
     - "RDKit Migration: rdkit_compat Coverage": reference/rdkit-compat-api.md
     - Upgrading from older releases: reference/upgrading.md
+    - Which Python 3D method to use: reference/python-3d-methods.md
   - Chemilva (SDS, GHS, regulation): chemilva/README.md
   - Formats & Bindings:
     - Format Capability Matrix: reference/format-capabilities.md

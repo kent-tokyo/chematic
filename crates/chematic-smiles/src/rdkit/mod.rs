@@ -95,6 +95,7 @@ pub use tautomer_pick::{
 
 /// Why [`rdkit_canonical_smiles`] produced no string.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitSmilesError {
     /// The molecule uses a feature or size outside the RDKit port's supported scope.
     Unsupported(String),

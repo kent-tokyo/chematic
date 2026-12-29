@@ -96,6 +96,7 @@ pub fn align_coords(reference: &[[f64; 3]], mobile: &[[f64; 3]]) -> AlignResult 
 
 /// Error from weighted rigid alignment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WeightedAlignError {
     Empty,
     LengthMismatch,

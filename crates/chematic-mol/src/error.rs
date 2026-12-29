@@ -2,6 +2,7 @@
 
 /// Errors that can occur while parsing a MOL V2000 or SDF file.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MolParseError {
     /// A configured input, record, or record-count limit was exceeded.
     ResourceLimit {

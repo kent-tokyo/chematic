@@ -204,7 +204,7 @@ let groupColorMap = {};
 // Keep the shipped WASM assets cache-busted when the binary changes. Without
 // this, a browser can retain an older wasm-bindgen JS/wasm pair after a Pages
 // deployment and display stale chemistry results until its cache expires.
-const WASM_ASSET_VERSION = '1.3.17';
+const WASM_ASSET_VERSION = '1.4.0';
 
 // Formats a byte count as a human-readable "X.X MB" / "XXX KB" string.
 function formatBytes(n) {
@@ -256,7 +256,7 @@ async function initWasm() {
     tanimotoTopoPath         = mod.tanimoto_topo_path;
     identifyFunctionalGroups = mod.identify_functional_groups;
     gasteigerChargesJson     = mod.gasteiger_charges_json;
-    saScore                  = mod.sa_score;
+    saScore                  = mod.approximate_sa_score || mod.sa_score;
     slogpVsaJson             = mod.slogp_vsa_json;
     smrVsaJson               = mod.smr_vsa_json;
     peoeVsaJson              = mod.peoe_vsa_json;

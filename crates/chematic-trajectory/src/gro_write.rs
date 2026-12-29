@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use std::io::{self, Write};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum GroWriteError {
     Invalid(&'static str),
     IdentityChanged,

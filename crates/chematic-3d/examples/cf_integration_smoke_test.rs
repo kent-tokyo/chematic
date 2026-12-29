@@ -241,6 +241,7 @@ fn run_minimize(mol: &Molecule, coords: Coords3D, policy: ForceFieldPolicy) -> M
                 ForceFieldBridgeError::MinimizationFailed(d) => {
                     format!("MinimizationFailed({:?})", d.reason)
                 }
+                _ => "Other".to_string(),
             };
             let (worst, conv) = match &e {
                 ForceFieldBridgeError::MinimizationFailed(d) => {

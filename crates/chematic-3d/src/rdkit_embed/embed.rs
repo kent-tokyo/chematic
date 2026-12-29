@@ -118,6 +118,7 @@ pub struct EmbedArgs<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EmbedError {
     /// RDKit throws an invariant violation ("bad direction in linearSearch").
     BadDirection,

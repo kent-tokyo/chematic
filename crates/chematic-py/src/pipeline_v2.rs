@@ -806,6 +806,10 @@ pub(crate) fn force_field_bridge_error_dict<'py>(
             )?;
             d.set_item("max_residual_force", detail.max_residual_force)?;
         }
+        other => {
+            d.set_item("kind", "unknown")?;
+            d.set_item("message", other.to_string())?;
+        }
     }
     Ok(d)
 }

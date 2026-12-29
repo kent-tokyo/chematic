@@ -8,6 +8,7 @@ pub struct XsfGridLimits {
     pub max_total_points: usize,
 }
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum XsfGridError {
     Invalid(&'static str),
     Limit,

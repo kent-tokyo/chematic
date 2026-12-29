@@ -66,6 +66,7 @@ use chematic_perception::{
 /// Never silently falls back to a partial or non-parity result — see each
 /// variant's doc comment for what it guards.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitParityError {
     /// A bounded RDKit-parity ring-count or ring-size candidate search hit
     /// its cap before finishing. Rather than silently returning a truncated

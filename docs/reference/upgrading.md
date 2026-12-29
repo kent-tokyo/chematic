@@ -4,7 +4,7 @@ For most code, upgrading from 0.1.x, 0.4.x or 1.0.x/1.1.x is a manifest change:
 
 ```toml
 [dependencies]
-chematic = { version = "1.3", features = ["smiles", "chem", "threed"] }
+chematic = { version = "1.4", features = ["smiles", "chem", "threed"] }
 ```
 
 chematic needs Rust 1.88 or newer.
@@ -29,6 +29,24 @@ Also since 0.4.29:
 - Do not rely on the numeric value of an enum variant (`as u8`); several changed.
 - `spectrophores` was removed from `chematic-3d`.
 
+## 1.3 to 1.4
+
+1.4.0 contains breaking changes. Update code that does any of the following.
+
+| Before | After |
+|---|---|
+| `Mol.sa_score` as a rough score | `Mol.sa_score` is RDKit's value; the old numbers are `Mol.approximate_sa_score` |
+| Rust / WASM `sa_score` | `approximate_sa_score` (Rust: `rdkit_sa_score` for RDKit's value) |
+| `rdkit_compat` Morgan with chematic bits | RDKit's bits; recompute stored fingerprints. `Mol.ecfp4()` is unchanged |
+| Rust `assign_cip` returning `CipAssignment` | returns `CipModeAssignment` (accurate); `assign_cip_legacy` keeps the old engine |
+| WASM `cip_assignments_json` (old engine) | accurate engine; `cip_assignments_legacy_json` for the old one |
+| `cip_stereo(mode="legacy")` | removed; use the default |
+| `match` on a public error enum | add a `_ =>` arm (all error enums are `#[non_exhaustive]`) |
+| `total_hcount`, `Chirality::is_allene`, `generate_and_minimize_uff`, feature `compress-patterns` | removed (`implicit_hcount`, `Chirality` variants, `minimize_uff`) |
+
+The SDS, GHS, regulatory and mixture entry points moved to
+[Chemilva](../chemilva/README.md) (see the changelog).
+
 ## Values that changed
 
 Descriptor values follow RDKit more closely than old releases did. Compare
@@ -43,7 +61,7 @@ stored values again after upgrading.
 
 The 1.3 values equal RDKit 2026.09.3.
 
-Canonical SMILES after 1.3.17 does not start at a stereocentre with a lone pair
+Canonical SMILES from 1.4.0 does not start at a stereocentre with a lone pair
 (`[S@](=O)(c1ccccc1)C`), because other toolkits read that as the mirror image.
 Recompute stored canonical strings of molecules with chiral S, Se, P or As
 centres, and any keys derived from them, before comparing them with new output.

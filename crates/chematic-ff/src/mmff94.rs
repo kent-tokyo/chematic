@@ -122,6 +122,7 @@ impl fmt::Display for MMFF94Type {
 
 /// Error type for MMFF94 atom type assignment and charge calculation.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum AssignError {
     UnsupportedElement(String),
     ComplexAromaticity,

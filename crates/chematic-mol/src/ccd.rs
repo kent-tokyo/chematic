@@ -31,6 +31,7 @@ impl Default for CcdParseLimits {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CcdError {
     ResourceLimit {
         resource: &'static str,

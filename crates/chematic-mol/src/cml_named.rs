@@ -7,6 +7,7 @@ use chematic_core::{AtomIdx, BondOrder, Chirality, Element, Molecule, implicit_h
 
 /// Invalid input or graph semantics outside the named writer's profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CmlNamedError {
     SizeLimit,
     IdCount,

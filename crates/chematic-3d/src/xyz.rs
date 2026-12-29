@@ -17,6 +17,7 @@ pub use checked::{
 
 /// Why a real-valued XYZ/ExtXYZ token cannot be represented as a finite scalar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum XyzRealError {
     Invalid,
     NonFinite,
@@ -60,6 +61,7 @@ pub fn parse_xyz_real(raw: &str) -> Result<f64, XyzRealError> {
 
 /// Errors that can occur when parsing XYZ format.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum XyzError {
     /// The complete input exceeded the configured byte limit.
     InputTooLarge { limit: usize },

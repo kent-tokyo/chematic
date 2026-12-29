@@ -150,6 +150,7 @@ impl Default for QcSchemaParseLimits {
 /// Errors that can occur while parsing a QCSchema document. Never panics --
 /// every malformed/incomplete input maps to one of these variants.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum QcSchemaError {
     /// The input was not valid JSON at all.
     InvalidJson(String),

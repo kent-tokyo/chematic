@@ -17,6 +17,7 @@ impl Default for SdfSelectionLimits {
 }
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum SdfSelectionError {
     Index {
         index: usize,

@@ -19,6 +19,7 @@ impl OrcaCoordinateUnits {
 
 /// Refusal from the bounded parser or the explicit Cartesian/unit profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum OrcaCartesianError {
     Input(OrcaInputError),
     ConflictingUnits,

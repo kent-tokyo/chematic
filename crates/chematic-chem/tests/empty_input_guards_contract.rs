@@ -1,7 +1,7 @@
 use chematic_chem::substruct_library::SubstructLibrary;
 use chematic_chem::{
-    butina_cluster, esol_solubility, identify_functional_groups, logd_profile, logd_simple,
-    maxmin_picks, sa_score,
+    approximate_sa_score, butina_cluster, esol_solubility, identify_functional_groups,
+    logd_profile, logd_simple, maxmin_picks,
 };
 use chematic_core::{Molecule, MoleculeBuilder};
 
@@ -15,7 +15,7 @@ fn empty_collections_and_molecules_short_circuit() {
     assert!(maxmin_picks(&[], 3, sim).is_empty());
     assert!(butina_cluster(&[], 0.65, sim).is_empty());
     assert!(identify_functional_groups(&empty()).is_empty());
-    assert_eq!(sa_score(&empty()), 10.0);
+    assert_eq!(approximate_sa_score(&empty()), 10.0);
     assert!(esol_solubility(&empty()).is_finite());
 }
 

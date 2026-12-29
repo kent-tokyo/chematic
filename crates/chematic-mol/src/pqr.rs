@@ -88,6 +88,7 @@ impl Default for PqrParseLimits {
 
 /// Errors that can occur when parsing PQR files.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum PqrError {
     /// Input exceeded [`PqrParseLimits::max_input_bytes`].
     InputTooLarge { limit: usize },

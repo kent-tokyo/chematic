@@ -2,6 +2,7 @@
 use std::io::{self, Read, Seek, SeekFrom};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum XdrError {
     Io(io::Error),
     Truncated,

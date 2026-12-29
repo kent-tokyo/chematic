@@ -1418,7 +1418,7 @@ fn to_mol_block_reports_or_refuses_lost_stereo() {
 #[test]
 fn sa_score_range() {
     let h = parse("CC(=O)Oc1ccccc1C(=O)O"); // aspirin
-    let score = sa_score(&h);
+    let score = approximate_sa_score(&h);
     assert!(
         (1.0..=10.0).contains(&score),
         "SA score out of [1,10]: {score:.2}"

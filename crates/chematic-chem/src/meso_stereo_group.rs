@@ -10,6 +10,7 @@ pub const MAX_MESO_GROUP_BONDS: usize = 128;
 pub const MAX_MESO_GROUP_VISITS: u64 = 10_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MesoStereoGroupError {
     GroupIndex { index: usize, groups: usize },
     AbsoluteGroup,

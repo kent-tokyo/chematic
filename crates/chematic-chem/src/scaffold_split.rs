@@ -24,6 +24,7 @@ pub struct ScaffoldSplit {
 
 /// An invalid configuration or a scaffold outside the stable-key domain.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ScaffoldSplitError {
     /// Fractions must be finite, nonnegative, and sum to one.
     InvalidFractions,

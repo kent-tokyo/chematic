@@ -115,6 +115,7 @@ impl Default for OpenDxParseLimits {
 
 /// Errors from [`parse_opendx`]/[`parse_opendx_with_limits`]/[`write_opendx`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum OpenDxError {
     /// Input exceeded [`OpenDxParseLimits::max_input_bytes`].
     InputTooLarge { limit: usize },

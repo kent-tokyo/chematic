@@ -64,6 +64,10 @@ fn main() {
                 eprintln!("InternalInvariantViolation: {smi}: {reason}");
                 continue;
             }
+            Err(other) => {
+                eprintln!("Other: {smi}: {other}");
+                continue;
+            }
         };
 
         // Cross-check apply() against assign() on the same input: apply()

@@ -4,6 +4,7 @@ use chematic_crystal::Lattice;
 use std::collections::HashSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdfError {
     InvalidConfiguration,
     InvalidSelection,

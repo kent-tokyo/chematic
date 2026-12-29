@@ -97,9 +97,23 @@ impl Mol {
     }
 
     /// Synthetic Accessibility Score [1–10]; lower = easier to synthesize.
+    ///
+    /// RDKit's SA score, equal to :meth:`rdkit_sa_score`. Before 1.4.0 this
+    /// was chematic's approximation, which did not match RDKit (aspirin 4.67
+    /// against RDKit's 1.58). Recompute stored values, or read
+    /// :attr:`approximate_sa_score` for the old values. Raises ``ValueError``
+    /// for an empty molecule or one outside chematic's RDKit Morgan port.
     #[getter]
-    fn sa_score(&self) -> f64 {
-        chematic_chem::sa_score(&self.inner)
+    fn sa_score(&self) -> PyResult<f64> {
+        chematic_chem::rdkit_sa_score(&self.inner)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+    }
+
+    /// chematic's approximate Synthetic Accessibility Score [1–10].
+    /// Not RDKit's SA score; the values are not comparable.
+    #[getter]
+    fn approximate_sa_score(&self) -> f64 {
+        chematic_chem::approximate_sa_score(&self.inner)
     }
 
     /// Wildman–Crippen molar refractivity.
@@ -836,7 +850,7 @@ fn set_primary_descriptors(
     d.set_item("num_bridgehead_atoms", rings.num_bridgehead_atoms)?;
     d.set_item("fsp3", chematic_chem::fsp3(m))?;
     d.set_item("qed", chematic_chem::qed_with_bundle(m, rings))?;
-    d.set_item("sa_score", chematic_chem::sa_score_with_bundle(m, rings))?;
+    d.set_item("sa_score", crate::rdkit_sa_or_nan(m))?;
     d.set_item("formal_charge", chematic_chem::formal_charge_sum(m))?;
     d.set_item("labute_asa", chematic_chem::labute_asa(m))?;
     d.set_item("bertz_ct", chematic_chem::bertz_ct(m))?;

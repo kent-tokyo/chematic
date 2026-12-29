@@ -4,6 +4,7 @@ use std::io::{self, Cursor, Read, Seek, SeekFrom};
 use crate::dcd::{DcdError, DcdFrame, DcdHeader, DcdReader};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum DcdIndexError {
     Io(io::Error),
     Frame(DcdError),

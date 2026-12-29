@@ -109,14 +109,17 @@ fn ring_bond_count(mol: &Molecule) -> usize {
 // Public API
 // ---------------------------------------------------------------------------
 
-/// Compute the Synthetic Accessibility Score for `mol`.
+/// Compute chematic's approximate Synthetic Accessibility Score for `mol`.
 ///
 /// Returns a value in \[1, 10\]: 1 = trivially easy, 10 = very hard to synthesize.
+/// This is chematic's own approximation. It is not RDKit's SA score and the
+/// values are not comparable; for RDKit's value use
+/// [`rdkit_sa_score`](crate::rdkit_sa_score) (feature `rdkit-sa-score-table`).
 ///
 /// Fragment environments use the same FNV-1a hash scheme as ECFP fingerprints
 /// (`chematic_fp::morgan_fp_counts`), so the fragment table is directly
 /// compatible with ECFP4 lookups.
-pub fn sa_score(mol: &Molecule) -> f64 {
+pub fn approximate_sa_score(mol: &Molecule) -> f64 {
     // Only three ring values enter the score; building the full
     // `ring_bundle` (rotatable bonds, HBA, aromatic rings, ring families)
     // here made the score about twice as slow.
@@ -124,8 +127,9 @@ pub fn sa_score(mol: &Molecule) -> f64 {
     sa_score_with_ring_values(mol, ring_count, spiro, bridgehead)
 }
 
-/// SA Score with pre-computed ring values from [`ring_bundle`] — avoids 4 redundant `find_sssr` calls.
-pub fn sa_score_with_bundle(mol: &Molecule, rb: &RingBundle) -> f64 {
+/// [`approximate_sa_score`] with pre-computed ring values from [`ring_bundle`],
+/// avoiding 4 redundant `find_sssr` calls.
+pub fn approximate_sa_score_with_bundle(mol: &Molecule, rb: &RingBundle) -> f64 {
     sa_score_with_ring_values(
         mol,
         rb.ring_count,

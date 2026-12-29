@@ -52,6 +52,7 @@ impl Default for RdkitShapeGridOptions {
 
 /// Why a shape score could not be computed.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitShapeError {
     /// A molecule has no atoms.
     ZeroAtoms,

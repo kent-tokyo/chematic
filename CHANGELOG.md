@@ -10,12 +10,54 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
+  SMILES as an `(N, 2048)` NumPy array, computed in parallel.
+
+## [1.4.0] - 2026-12-30
+
+chematic is a cheminformatics engine with machine-checked proofs for its core
+algorithms, and RDKit-compatible results by default. The proofs are about
+reference models; the Rust code is tested against them, not proved itself.
+
+- **Chemistry only.** The SDS, GHS, regulation and mixture code now lives in
+  [Chemilva](docs/chemilva/README.md).
+- **Same name, same value.** `Mol.sa_score` and the `rdkit_compat` Morgan
+  functions had RDKit's names but other values; they now return RDKit's. The
+  accurate CIP engine is the default in Rust and WASM too, as it already was in
+  Python.
+- **Stated proofs and limits.** Core algorithms have machine-checked proofs
+  about reference models. [Formal verification](docs/reference/formal-verification.md)
+  lists what is covered and what is not.
+
+**Breaking changes: check these before upgrading from 1.3**
+
+- **Stored SA scores and Morgan fingerprints.** `Mol.sa_score` (also in
+  descriptor tables, reports and the MCP tool) and the `rdkit_compat` Morgan
+  functions give new values. Recompute stored ones; do not mix them with values
+  from 1.3. `Mol.ecfp4()` is unchanged, and the old score is
+  `approximate_sa_score`.
+- **Stored canonical SMILES.** The strings of some molecules with a chiral S,
+  Se, P or As centre change. Recompute stored strings, and keys made from them,
+  before comparing. Old strings still read as the same molecule.
+- **R/S and E/Z labels** from the default Rust and WASM functions can change.
+- **Predicted NMR shifts** come from a new model.
+- **Rust `match` on a chematic error enum** needs a `_ =>` arm.
+- **Removed.** The SDS, GHS, regulation and mixture entry points, and several
+  deprecated APIs.
+
+The sections below list every change; [Upgrading](docs/reference/upgrading.md)
+shows the replacements.
+
+### Added
+
+- `approximate_sa_score` (Rust, WASM and the Python `Mol.approximate_sa_score`
+  property): the new name of chematic's own SA score approximation, with the
+  same values. See [Which Python 3D method to use](docs/reference/python-3d-methods.md)
+  for the 3D methods.
 - [103 RDKit and chematic examples side by side](docs/reference/rdkit-examples.md),
   run against RDKit 2026.9.3 in CI, and a generated list of what
   `chematic.rdkit_compat` covers of the
   [RDKit API](docs/reference/rdkit-compat-api.md).
-- `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
-  SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - Python wheels for CPython 3.15 on Linux (x86-64, AArch64, RISC-V), macOS
   (Intel and Apple silicon) and Windows.
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
@@ -47,6 +89,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   outputs.
 - The Python wheels use mimalloc 3.7.3. Peak memory was 4–10% lower in a small
   Linux measurement, with the same speed.
+- **Breaking:** Python `Mol.sa_score`, `descriptors()["sa_score"]`, bulk descriptor columns,
+  reports and the MCP `sa_score` tool now return RDKit's SA score (the
+  approximation is `approximate_sa_score`). An unscoreable molecule raises
+  `ValueError` for the property and gives NaN in dictionaries and columns.
+- **Breaking:** `rdkit_compat.GetMorganFingerprintAsBitVect` / `GetMorganGenerator` return
+  RDKit's bit positions (radius 0-3, nBits 128-2048 as powers of two). Feature
+  Morgan (`useFeatures`) and `useChirality` are supported; `bitInfo` with
+  `useFeatures` is not.
+- **Breaking:** Rust `assign_cip` returns the accurate engine's `CipModeAssignment`;
+  `assign_ez_bonds` and WASM `assign_cip_json` / `cip_assignments_json` use the
+  accurate engine. The previous engine remains as `assign_cip_legacy` and
+  `cip_assignments_legacy_json`. Approximate InChI keeps the previous engine,
+  so its identifiers do not change.
+- **Breaking:** All public error enums are `#[non_exhaustive]`: a `match` on them from
+  another crate needs a `_ =>` arm. Option structs are unchanged.
+
+### Deprecated
+
+- Python `Mol.conformer_ensemble`,
+  `etkdg_embed_multiple_confs_mixed_checked_diagnostics` and
+  `..._with_fallback` emit `DeprecationWarning`. Results are unchanged.
 
 ### Removed
 
@@ -55,9 +118,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `chematic-regulatory` crates, the `sds`, `ghs` and `regulatory` features of
   `chematic` and `chematic-wasm`, the Python modules `chematic.sds`, `.ghs` and
   `.regulatory`, and the `sds`, `ghs`, `regulatory` and `mixture` commands.
+- **Breaking:** Rust `sa_score` / `sa_score_with_bundle` (use `approximate_sa_score`, or
+  `rdkit_sa_score` for RDKit's value), WASM `sa_score` (use
+  `approximate_sa_score`; the WASM descriptor JSON key `saScore` is now
+  `approximateSaScore`), `chematic_core::total_hcount`, `Chirality::is_allene`,
+  `chematic_3d::generate_and_minimize_uff`, and the no-op `compress-patterns`
+  feature of `chematic-chem`.
+- **Breaking:** Python `Mol.cip_stereo(mode="legacy")` raises `ValueError`.
 
 ### Fixed
 
+- Canonical SMILES had two spellings, since 1.3.14, for some molecules with
+  exocyclic E/Z double bonds on a small ring that also has a ring double bond,
+  such as `C/C=C/C(C)=C1C=C/C(=C/C)C/1`. The structure was never changed, only
+  its spelling. **Stored strings:** the canonical SMILES of some of these
+  molecules, including cyanine dyes, changes. In 55,000 benchmark molecules,
+  5 strings changed.
 - Canonical SMILES no longer starts a fragment at a stereocentre with a lone
   pair, for example `[S@](=O)(c1ccccc1)C`. chematic and RDKit read such a string
   one way, Open Babel, CDK and Indigo as the mirror image. Reading SMILES is

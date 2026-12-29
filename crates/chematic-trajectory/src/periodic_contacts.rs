@@ -3,6 +3,7 @@ use crate::periodic::{ImageSearch, PeriodicError};
 use std::collections::HashSet;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum PeriodicContactsError {
     InvalidSelection,
     InvalidCutoff,

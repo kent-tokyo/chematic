@@ -2,7 +2,7 @@
 
 > Pure-Rust cheminformatics engine (SMILES, SMARTS, descriptors, fingerprints, 2D and 3D) with Python and WASM bindings. Core algorithms have Lean 4 proofs about reference models, and the Rust code is tested against those models; the Rust code itself is not proved. Default results follow RDKit 2026.09; the RDKit-style API is a documented subset.
 
-Current series: chematic = "1.3" (Rust 1.88 or newer). Do not copy APIs from 0.x examples.
+Current series: chematic = "1.4" (Rust 1.88 or newer). Do not copy APIs from 0.x examples.
 
 ## Use
 

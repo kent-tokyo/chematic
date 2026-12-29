@@ -811,9 +811,10 @@ _run_partial(SlowMol(), {"num_confs": 1, "random_seed": 42, "max_iterations": 0,
     worker = subprocess.Popen([sys.executable, "-c", script, str(path)])
     try:
         deadline = time.monotonic() + 10
-        while not path.exists() and time.monotonic() < deadline and worker.poll() is None:
+        # The file exists before its first line is written: wait for the line.
+        while (not path.exists() or not path.read_bytes().endswith(b"\n")) and time.monotonic() < deadline and worker.poll() is None:
             time.sleep(0.01)
-        assert path.exists(), "worker did not publish a screened preview"
+        assert path.exists() and path.read_bytes().endswith(b"\n"), "worker did not publish a screened preview"
     finally:
         worker.kill()
         worker.wait()

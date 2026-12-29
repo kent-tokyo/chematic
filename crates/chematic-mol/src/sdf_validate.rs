@@ -548,11 +548,14 @@ fn record_issues(record: &SdfRecord, chemistry: bool, issues: &mut Vec<SdfIssue>
             atoms: Vec::new(),
             bonds: Vec::new(),
         }),
-        Err(chematic_smiles::RdkitSmilesError::Unsupported(message)) => issues.push(SdfIssue {
+        Err(error) => issues.push(SdfIssue {
             severity: SdfIssueSeverity::Error,
             code: "unsupported_feature",
             detail: None,
-            message,
+            message: match error {
+                chematic_smiles::RdkitSmilesError::Unsupported(message) => message,
+                other => other.to_string(),
+            },
             line: None,
             atoms: Vec::new(),
             bonds: Vec::new(),

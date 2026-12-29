@@ -214,6 +214,7 @@ fn rdkit_atomic_weight(atomic_number: u8) -> Option<f64> {
 /// function in this module ever falls back to a silently-substituted
 /// geometry or an unflagged placeholder value — every failure surfaces here.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub enum RdkitDescriptorError {
     /// `mol.atom_count() == 0`: nothing to compute a shape from.
     ZeroAtoms,

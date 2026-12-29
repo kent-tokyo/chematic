@@ -217,6 +217,7 @@ impl MapNumberInfo {
 
 /// Error type for reaction query operations.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum ReactionQueryError {
     /// A configured batch-query limit was exceeded.
     ResourceLimit {
