@@ -74,6 +74,22 @@ fn tanimoto_map4(a: Vec<u32>, b: Vec<u32>) -> f64 {
     chematic_fp::tanimoto_map4(&a, &b)
 }
 
+/// ECFP4 fingerprints with their bit counts, so that all-pairs comparisons
+/// count each fingerprint only once.
+fn counted_fingerprints(mols: &[chematic_core::Molecule]) -> Vec<(chematic_fp::BitVec2048, u32)> {
+    mols.iter()
+        .map(|mol| {
+            let fp = chematic_fp::ecfp4(mol);
+            let count = fp.popcount();
+            (fp, count)
+        })
+        .collect()
+}
+
+fn counted_tanimoto(a: &(chematic_fp::BitVec2048, u32), b: &(chematic_fp::BitVec2048, u32)) -> f64 {
+    a.0.tanimoto_with_counts_f64(&b.0, a.1, b.1)
+}
+
 /// Butina clustering — group molecules by ECFP4 Tanimoto similarity.
 ///
 /// Returns a list of clusters; each cluster is a list of SMILES indices (centroid first).
@@ -91,8 +107,8 @@ fn tanimoto_map4(a: Vec<u32>, b: Vec<u32>) -> f64 {
 #[pyo3(signature = (smiles, cutoff = 0.65))]
 fn butina_cluster(smiles: Vec<String>, cutoff: f64) -> Vec<Vec<usize>> {
     let (original_indices, mols) = parse_indexed_smiles(&smiles);
-    let fingerprints: Vec<_> = mols.iter().map(chematic_fp::ecfp4).collect();
-    chematic_chem::butina_cluster_by(&fingerprints, cutoff, |a, b| a.tanimoto(b))
+    let fingerprints = counted_fingerprints(&mols);
+    chematic_chem::butina_cluster_by(&fingerprints, cutoff, counted_tanimoto)
         .into_iter()
         .map(|cluster| {
             cluster
@@ -129,8 +145,8 @@ fn maxmin_picks(smiles: Vec<String>, n: usize) -> Vec<usize> {
     if n == 0 {
         return Vec::new();
     }
-    let fingerprints: Vec<_> = mols.iter().map(chematic_fp::ecfp4).collect();
-    chematic_chem::maxmin_picks_by(&fingerprints, n, |a, b| a.tanimoto(b))
+    let fingerprints = counted_fingerprints(&mols);
+    chematic_chem::maxmin_picks_by(&fingerprints, n, counted_tanimoto)
         .into_iter()
         .map(|parsed_index| original_indices[parsed_index])
         .collect()

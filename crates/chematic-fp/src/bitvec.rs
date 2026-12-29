@@ -161,15 +161,7 @@ impl BitVec2048 {
     ///
     /// Returns `1.0` when both vectors are all-zero (the empty-set convention).
     pub fn tanimoto(&self, other: &Self) -> f64 {
-        let intersection = self.and(other).popcount() as f64;
-        let a = self.popcount() as f64;
-        let b = other.popcount() as f64;
-        let union = a + b - intersection;
-        if union == 0.0 {
-            1.0
-        } else {
-            intersection / union
-        }
+        self.tanimoto_with_counts_f64(other, self.popcount(), other.popcount())
     }
 
     /// Dice similarity: `2|A & B| / (|A| + |B|)`.

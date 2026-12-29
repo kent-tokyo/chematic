@@ -1,5 +1,5 @@
 //! Angles, torsions and bonded reconstruction under fully periodic boundaries.
-use crate::periodic::{PeriodicError, minimum_image, minimum_image_with_ambiguity};
+use crate::periodic::{ImageSearch, PeriodicError, minimum_image, minimum_image_with_ambiguity};
 use chematic_core::{AtomIdx, BondOrder, Molecule};
 use std::collections::VecDeque;
 
@@ -97,8 +97,7 @@ pub fn reconstruct_molecules(
             PeriodicError::NonFiniteCoordinate,
         ));
     }
-    chematic_crystal::Lattice::from_matrix(cell)
-        .map_err(|_| PeriodicGeometryError::Periodic(PeriodicError::InvalidCell))?;
+    let search = ImageSearch::new(cell)?;
     if molecule.bonds().any(|(_, b)| {
         matches!(
             b.order,
@@ -124,7 +123,7 @@ pub fn reconstruct_molecules(
         while let Some(i) = queue.pop_front() {
             for (neighbor, _) in molecule.neighbors(AtomIdx(i as u32)) {
                 let j = neighbor.0 as usize;
-                let delta = minimum_image(cell, positions[i], positions[j])?;
+                let delta = search.minimum_image(positions[i], positions[j])?;
                 let candidate = std::array::from_fn(|k| result[i][k] + delta[k]);
                 if candidate.iter().any(|x: &f64| !x.is_finite()) {
                     return Err(PeriodicGeometryError::NumericOverflow);

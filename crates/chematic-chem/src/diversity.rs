@@ -93,16 +93,21 @@ where
     let mut min_dist: Vec<f64> = vec![f64::MAX; mols.len()];
 
     // Seed: pick the molecule with highest average distance to all others
-    // (most "isolated"). A cheap O(n²) seed scan.
-    let seed = (0..mols.len())
-        .max_by(|&a, &b| {
-            let da: f64 = mols.iter().map(|m| 1.0 - sim_fn(&mols[a], m)).sum();
-            let db: f64 = mols.iter().map(|m| 1.0 - sim_fn(&mols[b], m)).sum();
-            da.partial_cmp(&db).unwrap()
-        })
+    // (most "isolated"). A cheap O(n²) seed scan; each sum is computed once.
+    let totals: Vec<f64> = if mols.len() > 1 {
+        mols.iter()
+            .map(|a| mols.iter().map(|m| 1.0 - sim_fn(a, m)).sum())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let seed = (0..totals.len())
+        .max_by(|&a, &b| totals[a].partial_cmp(&totals[b]).unwrap())
         .unwrap_or(0);
 
     let mut picked = vec![seed];
+    let mut is_picked = vec![false; mols.len()];
+    is_picked[seed] = true;
 
     // Update min_dist for seed.
     for i in 0..mols.len() {
@@ -115,11 +120,12 @@ where
     while picked.len() < n {
         // Next pick: mol with maximum min_dist (most distant from all selected).
         let next = (0..mols.len())
-            .filter(|i| !picked.contains(i))
+            .filter(|&i| !is_picked[i])
             .max_by(|&a, &b| min_dist[a].partial_cmp(&min_dist[b]).unwrap())
             .unwrap();
 
         picked.push(next);
+        is_picked[next] = true;
 
         // Update min_dist.
         for i in 0..mols.len() {
@@ -174,24 +180,23 @@ where
     // remove it and its neighbours from the pool.
     let mut assigned = vec![false; n];
     let mut clusters: Vec<Vec<usize>> = Vec::new();
+    // Unassigned neighbours of each mol, updated as mols are assigned.
+    let mut free: Vec<usize> = neighbours.iter().map(Vec::len).collect();
 
-    loop {
-        // Find unassigned mol with most unassigned neighbours.
-        let centroid = (0..n)
-            .filter(|&i| !assigned[i])
-            .max_by_key(|&i| neighbours[i].iter().filter(|&&j| !assigned[j]).count());
-        let centroid = match centroid {
-            Some(c) => c,
-            None => break,
-        };
-
+    // Find unassigned mol with most unassigned neighbours.
+    while let Some(centroid) = (0..n).filter(|&i| !assigned[i]).max_by_key(|&i| free[i]) {
         let mut cluster = vec![centroid];
         assigned[centroid] = true;
 
-        for &nb in &neighbours[centroid].clone() {
+        for &nb in &neighbours[centroid] {
             if !assigned[nb] {
                 cluster.push(nb);
                 assigned[nb] = true;
+            }
+        }
+        for &member in &cluster {
+            for &nb in &neighbours[member] {
+                free[nb] -= 1;
             }
         }
 
@@ -295,5 +300,76 @@ mod tests {
         let mols = vec![parse("C").unwrap()];
         assert!(maxmin_picks(&mols, 0, sim).is_empty());
         assert!(butina_cluster(&[], 0.5, sim).is_empty());
+    }
+
+    /// The unoptimised definitions of both selections, over plain numbers.
+    fn reference_maxmin(v: &[f64], n: usize, sim: impl Fn(&f64, &f64) -> f64) -> Vec<usize> {
+        let total = |a: usize| v.iter().map(|m| 1.0 - sim(&v[a], m)).sum::<f64>();
+        let seed = (0..v.len())
+            .max_by(|&a, &b| total(a).partial_cmp(&total(b)).unwrap())
+            .unwrap();
+        let mut picked = vec![seed];
+        while picked.len() < n.min(v.len()) {
+            let nearest = |i: usize| {
+                picked
+                    .iter()
+                    .map(|&p| 1.0 - sim(&v[p], &v[i]))
+                    .fold(f64::MAX, f64::min)
+            };
+            let next = (0..v.len())
+                .filter(|i| !picked.contains(i))
+                .max_by(|&a, &b| nearest(a).partial_cmp(&nearest(b)).unwrap())
+                .unwrap();
+            picked.push(next);
+        }
+        picked
+    }
+
+    fn reference_butina(
+        v: &[f64],
+        cutoff: f64,
+        sim: impl Fn(&f64, &f64) -> f64,
+    ) -> Vec<Vec<usize>> {
+        let near: Vec<Vec<usize>> = (0..v.len())
+            .map(|i| {
+                (0..v.len())
+                    .filter(|&j| j != i && sim(&v[i], &v[j]) >= cutoff)
+                    .collect()
+            })
+            .collect();
+        let mut assigned = vec![false; v.len()];
+        let mut clusters = Vec::new();
+        while let Some(c) = (0..v.len())
+            .filter(|&i| !assigned[i])
+            .max_by_key(|&i| near[i].iter().filter(|&&j| !assigned[j]).count())
+        {
+            let mut cluster = vec![c];
+            cluster.extend(near[c].iter().filter(|&&j| !assigned[j]));
+            for &m in &cluster {
+                assigned[m] = true;
+            }
+            clusters.push(cluster);
+        }
+        clusters.sort_by_key(|b| std::cmp::Reverse(b.len()));
+        clusters
+    }
+
+    #[test]
+    fn selections_match_their_unoptimised_definitions() {
+        // Few distinct values, so that ties are common.
+        let values: Vec<f64> = (0..60_u32).map(|i| f64::from(i * 37 % 23) / 23.0).collect();
+        let sim = |a: &f64, b: &f64| 1.0 - (a - b).abs();
+        for size in [1, 2, 3, 17, 60] {
+            let v = &values[..size];
+            for n in [1, 2, 5, 60] {
+                assert_eq!(maxmin_picks_by(v, n, sim), reference_maxmin(v, n, sim));
+            }
+            for cutoff in [0.0, 0.5, 0.9, 1.0, 1.1] {
+                assert_eq!(
+                    butina_cluster_by(v, cutoff, sim),
+                    reference_butina(v, cutoff, sim)
+                );
+            }
+        }
     }
 }

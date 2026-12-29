@@ -21,8 +21,8 @@ MUTANTS = [
     ("intersection_popcount drops a lane", "c0 + c1 + c2 + c3", "c0 + c1 + c2"),
     ("and computes or", "*out = a & b;", "*out = a | b;"),
     ("or computes xor", "*out = a | b;", "*out = a ^ b;"),
-    ("two empty vectors have similarity 0", "let union = a + b - intersection;\n        if union == 0.0 {\n            1.0\n        } else {\n            intersection / union\n        }\n    }\n\n    /// Dice",
-     "let union = a + b - intersection;\n        if union == 0.0 {\n            0.0\n        } else {\n            intersection / union\n        }\n    }\n\n    /// Dice"),
+    ("two empty vectors have similarity 0", "as f64 - inter;\n        if union == 0.0 { 1.0 }",
+     "as f64 - inter;\n        if union == 0.0 { 0.0 }"),
     ("Dice forgets the factor 2", "2.0 * intersection / denom", "intersection / denom"),
     ("BitVecN tanimoto skips a word", "for (a, b) in self.words.iter().zip(other.words.iter()) {\n            intersection", "for (a, b) in self.words.iter().zip(other.words.iter()).skip(1) {\n            intersection"),
 ]

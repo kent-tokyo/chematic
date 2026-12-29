@@ -23,6 +23,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Faster operations over sets of coordinates or molecules, with unchanged
+  outputs. Measured on one Linux x86-64 host: radial distribution functions
+  and periodic contacts or nearest neighbours (1.2–24x, depending on the cell
+  and cutoff), crystal neighbour search (3–13x), radius graphs, spatial
+  contacts and nearest atoms (1.5–18x), MaxMin and Butina selection from
+  Python (about 1.8–4x for 3,000 molecules), symmetry-aware conformer
+  clustering when duplicates exist (about 1.8x), `diff_molecules` (1.6x) and
+  SMARTS mismatch explanations (1.4–1.9x for larger queries).
 - Reading SDF files with 2D coordinates runs about 15% faster, with unchanged
   outputs.
 - The Python wheels use mimalloc 3.7.3. Peak memory was 4–10% lower in a small

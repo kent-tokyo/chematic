@@ -1,5 +1,7 @@
 //! Non-periodic atom-set contacts, radius selection, and nearest neighbors.
-use crate::radius_graph::{RadiusEdge, RadiusGraphError, RadiusGraphLimits, radius_graph};
+use crate::radius_graph::{
+    RadiusEdge, RadiusGraphError, RadiusGraphLimits, radius_graph, skip_square, visit_pairs,
+};
 
 #[derive(Debug)]
 pub enum SpatialError {
@@ -59,19 +61,27 @@ pub fn contacts_within(
         .filter(|&i| refs[i] || targets[i])
         .collect();
     let selected: Vec<_> = ids.iter().map(|&i| points[i]).collect();
-    let edges = radius_graph(&selected, cutoff, limits).map_err(SpatialError::Graph)?;
     let mut output = Vec::new();
-    for edge in edges {
-        let a = ids[edge.source];
-        let b = ids[edge.target];
+    visit_pairs(&selected, cutoff, limits, |i, j, delta, distance| {
+        let (a, b) = (ids[i], ids[j]);
         if refs[a] && targets[b] {
             output.push(RadiusEdge {
                 source: a,
                 target: b,
-                ..edge
+                displacement: delta,
+                distance,
             });
         }
-    }
+        if refs[b] && targets[a] {
+            output.push(RadiusEdge {
+                source: b,
+                target: a,
+                displacement: delta.map(|v| -v),
+                distance,
+            });
+        }
+    })
+    .map_err(SpatialError::Graph)?;
     if include_self {
         for &i in &ids {
             if refs[i] && targets[i] {
@@ -124,11 +134,17 @@ pub fn nearest_neighbors(
     let mut output = Vec::with_capacity(references.len());
     for &i in references {
         let mut best: Option<RadiusEdge> = None;
+        let mut skip = f64::INFINITY;
         for &j in candidates {
             if i == j && !include_self {
                 continue;
             }
-            let delta = std::array::from_fn(|axis| points[j][axis] - points[i][axis]);
+            let delta: [f64; 3] = std::array::from_fn(|axis| points[j][axis] - points[i][axis]);
+            let square = delta.iter().map(|v| v * v).sum::<f64>();
+            // A finite square also rules out the overflow reported below.
+            if square > skip && square.is_finite() {
+                continue;
+            }
             let distance = delta[0].hypot(delta[1]).hypot(delta[2]);
             if !distance.is_finite() {
                 return Err(SpatialError::NumericOverflow);
@@ -136,6 +152,7 @@ pub fn nearest_neighbors(
             if best.is_none_or(|old| {
                 distance < old.distance || (distance == old.distance && j < old.target)
             }) {
+                skip = skip_square(distance);
                 best = Some(RadiusEdge {
                     source: i,
                     target: j,

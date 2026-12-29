@@ -1,6 +1,5 @@
 //! Bounded atom-set contacts using the nearest fully periodic image.
-use crate::periodic::{PeriodicError, minimum_image};
-use chematic_crystal::Lattice;
+use crate::periodic::{ImageSearch, PeriodicError};
 use std::collections::HashSet;
 
 #[derive(Debug)]
@@ -40,9 +39,8 @@ fn validate_inputs(
     references: &[usize],
     targets: &[usize],
     max_pair_checks: usize,
-) -> Result<(), PeriodicContactsError> {
-    Lattice::from_matrix(cell)
-        .map_err(|_| PeriodicContactsError::Periodic(PeriodicError::InvalidCell))?;
+) -> Result<ImageSearch, PeriodicContactsError> {
+    let search = ImageSearch::new(cell)?;
     if positions.iter().flatten().any(|v| !v.is_finite()) {
         return Err(PeriodicContactsError::InvalidCoordinate);
     }
@@ -59,28 +57,35 @@ fn validate_inputs(
     {
         return Err(PeriodicContactsError::Limit);
     }
-    Ok(())
+    Ok(search)
 }
 
+/// The nearest image of `target`, or `None` when it is certainly farther than
+/// `cutoff`. The caller still compares the returned distance.
 fn contact(
-    cell: [[f64; 3]; 3],
+    search: &ImageSearch,
     positions: &[[f64; 3]],
     source: usize,
     target: usize,
-) -> Result<PeriodicContact, PeriodicContactsError> {
-    let displacement = minimum_image(cell, positions[source], positions[target])?;
+    cutoff: f64,
+) -> Result<Option<PeriodicContact>, PeriodicContactsError> {
+    let Some(displacement) =
+        search.minimum_image_within(positions[source], positions[target], cutoff)?
+    else {
+        return Ok(None);
+    };
     let distance = displacement[0]
         .hypot(displacement[1])
         .hypot(displacement[2]);
     if !distance.is_finite() {
         return Err(PeriodicContactsError::InvalidCoordinate);
     }
-    Ok(PeriodicContact {
+    Ok(Some(PeriodicContact {
         source,
         target,
         displacement,
         distance,
-    })
+    }))
 }
 
 /// Return directed contacts within an inclusive cutoff, sorted by indices.
@@ -104,7 +109,7 @@ pub fn contacts_within(
     if !options.cutoff.is_finite() || options.cutoff < 0.0 {
         return Err(PeriodicContactsError::InvalidCutoff);
     }
-    validate_inputs(
+    let search = validate_inputs(
         cell,
         positions,
         references,
@@ -117,7 +122,9 @@ pub fn contacts_within(
             if source == target && !options.include_self {
                 continue;
             }
-            let edge = contact(cell, positions, source, target)?;
+            let Some(edge) = contact(&search, positions, source, target, options.cutoff)? else {
+                continue;
+            };
             if edge.distance <= options.cutoff {
                 if out.len() >= options.max_contacts {
                     return Err(PeriodicContactsError::Limit);
@@ -141,7 +148,7 @@ pub fn nearest_neighbors(
     include_self: bool,
     max_pair_checks: usize,
 ) -> Result<Vec<Option<PeriodicContact>>, PeriodicContactsError> {
-    validate_inputs(cell, positions, references, targets, max_pair_checks)?;
+    let search = validate_inputs(cell, positions, references, targets, max_pair_checks)?;
     let mut out = Vec::with_capacity(references.len());
     for &source in references {
         let mut best: Option<PeriodicContact> = None;
@@ -149,7 +156,10 @@ pub fn nearest_neighbors(
             if source == target && !include_self {
                 continue;
             }
-            let edge = contact(cell, positions, source, target)?;
+            let reach = best.as_ref().map_or(f64::INFINITY, |old| old.distance);
+            let Some(edge) = contact(&search, positions, source, target, reach)? else {
+                continue;
+            };
             if best.as_ref().is_none_or(|old| {
                 edge.distance < old.distance
                     || (edge.distance == old.distance && target < old.target)

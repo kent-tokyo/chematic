@@ -127,7 +127,8 @@ impl<'a> PeriodicCellIndex<'a> {
         let cell_size = cell_list_cell_size(structure, cutoff)?;
         let (fractional, cartesian) = cell_list_points(structure)?;
         let shift_ranges = cell_list_shift_ranges(&fractional, cutoff, recip_norms)?;
-        let bins = build_image_bins(structure, &fractional, shift_ranges, cell_size);
+        let reach = reachable_bins(&cartesian, cell_size);
+        let bins = build_image_bins(structure, &fractional, shift_ranges, cell_size, reach);
         Some(Self {
             structure,
             cutoff,
@@ -165,17 +166,20 @@ impl<'a> PeriodicCellIndex<'a> {
                 }
             }
         }
-        results.sort_by_key(neighbor_sort_key);
+        results.sort_unstable_by_key(neighbor_sort_key);
         results
     }
 
     fn append_neighbor(
         &self,
         center_index: usize,
-        (neighbor_index, image, _image_point): ImageEntry,
+        (neighbor_index, image, image_point): ImageEntry,
         results: &mut Vec<PeriodicNeighbor>,
     ) {
         if center_index == neighbor_index && image == [0, 0, 0] {
+            return;
+        }
+        if certainly_beyond(self.cartesian[center_index], image_point, self.cutoff) {
             return;
         }
         // Recompute in fractional delta + image form to match the reference
@@ -293,6 +297,7 @@ fn build_image_bins(
     fractional: &[[f64; 3]],
     shift_ranges: [(i64, i64); 3],
     cell_size: f64,
+    reach: [(i64, i64); 3],
 ) -> HashMap<[i64; 3], Vec<ImageEntry>> {
     let mut bins: HashMap<[i64; 3], Vec<ImageEntry>> = HashMap::new();
     for (index, _) in fractional.iter().enumerate() {
@@ -309,6 +314,9 @@ fn build_image_bins(
                         ]))
                         .0;
                     let key = cartesian_bin(image_point, cell_size);
+                    if (0..3).any(|axis| key[axis] < reach[axis].0 || key[axis] > reach[axis].1) {
+                        continue;
+                    }
                     bins.entry(key)
                         .or_default()
                         .push((index, image, image_point));
@@ -317,6 +325,28 @@ fn build_image_bins(
         }
     }
     bins
+}
+
+/// Bin keys that any center's scan can visit: two bins beyond the centers.
+fn reachable_bins(centers: &[[f64; 3]], cell_size: f64) -> [(i64, i64); 3] {
+    let mut reach = [(i64::MAX, i64::MIN); 3];
+    for center in centers {
+        let key = cartesian_bin(*center, cell_size);
+        for axis in 0..3 {
+            reach[axis].0 = reach[axis].0.min(key[axis].saturating_sub(2));
+            reach[axis].1 = reach[axis].1.max(key[axis].saturating_add(2));
+        }
+    }
+    reach
+}
+
+/// Whether an image is farther than `cutoff` by more than any difference
+/// between this arithmetic and the fractional form used for the result.
+fn certainly_beyond(center: [f64; 3], image_point: [f64; 3], cutoff: f64) -> bool {
+    let scale = center.iter().fold(cutoff, |m, v| m.max(v.abs()));
+    let limit = cutoff + 1e-6 + 1e-9 * scale;
+    let square: f64 = (0..3).map(|k| (image_point[k] - center[k]).powi(2)).sum();
+    square > limit * limit
 }
 
 fn cartesian_bin(point: [f64; 3], cell_size: f64) -> [i64; 3] {
