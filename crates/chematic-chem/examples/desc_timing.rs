@@ -71,7 +71,7 @@ fn main() {
     t!("num_stereocenters", |m| c::num_stereocenters(m));
     t!("fsp3", |m| c::fsp3(m));
     t!("qed", |m| c::qed(m));
-    t!("sa_score", |m| c::sa_score(m));
+    t!("sa_score", |m| c::approximate_sa_score(m));
     t!("labute_asa", |m| c::labute_asa(m));
     t_warm!(
         "labute_warm_view",

@@ -1030,7 +1030,9 @@ class Mol:
         repair_mmff_iters: int = 0,
     ) -> tuple[list[tuple[int, float | None, list[list[float]], str | None]], int,
                str | None, int | None, int | None, int | None]:
-        """Return conformers and MMFF-fallback stereo rejection counts."""
+        """Deprecated: use ``etkdg_embed_multiple_confs_mixed_checked_report``.
+
+        Return conformers and MMFF-fallback stereo rejection counts."""
         ...
 
     def etkdg_embed_multiple_confs_mixed_checked_with_fallback(
@@ -1042,7 +1044,9 @@ class Mol:
         max_mmff_iters: int = 200,
         repair_mmff_iters: int = 0,
     ) -> list[tuple[int, float | None, list[list[float]], str | None]]:
-        """Return checked coordinates even when MMFF setup fails."""
+        """Deprecated: use ``etkdg_embed_multiple_confs_mixed_checked_report``.
+
+        Return checked coordinates even when MMFF setup fails."""
         ...
 
     def etkdg_embed_multiple_confs_mmff_mixed_checked(
@@ -1851,7 +1855,16 @@ class Mol:
 
     @property
     def sa_score(self) -> float:
-        """Synthetic Accessibility Score [1–10]; lower = easier to synthesize."""
+        """Synthetic Accessibility Score [1–10]; lower = easier to synthesize.
+
+        In 1.3 this equals :attr:`approximate_sa_score`. From 1.4.0 it returns
+        RDKit's SA score (:meth:`rdkit_sa_score`), which differs.
+        """
+        ...
+
+    @property
+    def approximate_sa_score(self) -> float:
+        """chematic's approximate SA score [1–10]. Not RDKit's SA score."""
         ...
 
     @property
@@ -2988,6 +3001,9 @@ class Mol:
         rmsd_threshold: float = 0.5,
     ) -> list[list[list[float]]]:
         """Generate multiple conformers with RMSD-based pruning.
+
+        Deprecated: emits ``DeprecationWarning``. Use ``conformer_ensemble_v2``
+        or :meth:`compact_conformer_ensemble`.
 
         Returns a list of coordinate arrays — each is a ``[[x,y,z], ...]`` list.
 

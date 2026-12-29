@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `approximate_sa_score` (Rust, WASM and the Python `Mol.approximate_sa_score`
+  property): the new name of chematic's own SA score approximation, with the
+  same values. See [Which Python 3D method to use](docs/reference/python-3d-methods.md)
+  for the 3D methods.
 - Python wheels for CPython 3.15 on Linux (x86-64, AArch64, RISC-V), macOS
   (Intel and Apple silicon) and Windows.
 - Chemilva 0.1.0: the SDS, GHS, regulation and mixture code as
@@ -34,6 +38,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Deprecated
 
+- Rust `sa_score` / `sa_score_with_bundle` and WASM `sa_score`: not RDKit's SA
+  score. In 1.4.0 the Python `Mol.sa_score` and the MCP `sa_score` tool will
+  return RDKit's value instead of the approximation.
+- `rdkit_compat.GetMorganFingerprintAsBitVect` and `GetMorganGenerator` will
+  return RDKit's bit positions in 1.4.0 (chematic's own bits today). Stored
+  fingerprints will need recomputing.
+- Python `Mol.conformer_ensemble`,
+  `etkdg_embed_multiple_confs_mixed_checked_diagnostics` and
+  `..._with_fallback` emit `DeprecationWarning`. Results are unchanged.
 - The SDS, GHS, regulation and mixture entry points left in chematic: use
   [Chemilva](docs/chemilva/README.md). They work as before and will be removed
   in 1.4.0. Python functions and catalogs emit `DeprecationWarning`,

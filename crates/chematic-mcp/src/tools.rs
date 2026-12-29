@@ -33,9 +33,9 @@ use chematic_smarts::{
 use serde_json::{Value, json};
 
 use chematic_chem::{
-    admet_profile, boiled_egg, brenk_matches, brenk_passes, brics_bonds, exact_mass, hba_count,
-    hbd_count, heavy_atom_count, lipinski_passes, logp_crippen, molecular_weight, pains_matches,
-    pains_passes, qed, rotatable_bond_count, sa_score, tpsa,
+    admet_profile, approximate_sa_score, boiled_egg, brenk_matches, brenk_passes, brics_bonds,
+    exact_mass, hba_count, hbd_count, heavy_atom_count, lipinski_passes, logp_crippen,
+    molecular_weight, pains_matches, pains_passes, qed, rotatable_bond_count, tpsa,
 };
 
 const MAX_MOLECULE_INPUT_BYTES: usize = 100_000;
@@ -601,7 +601,7 @@ fn tool_brenk_check(args: &Value) -> Result<Value, ToolCallError> {
 fn tool_sa_score(args: &Value) -> Result<Value, ToolCallError> {
     let smiles = get_str(args, "smiles")?;
     let mol = parse_mol_arg(smiles)?;
-    let score = sa_score(&mol);
+    let score = approximate_sa_score(&mol);
     Ok(json!({
         "sa_score": round3(score),
         "easy_to_synthesize": score < 6.0,
@@ -699,7 +699,7 @@ fn tool_retrosynthesis(args: &Value) -> Result<Value, ToolCallError> {
         ));
     }
 
-    let target_sa = round3(sa_score(&mol));
+    let target_sa = round3(approximate_sa_score(&mol));
     let target_canon = chematic_smiles::canonical_smiles(&mol);
     let bonds = brics_bonds(&mol);
 
@@ -728,8 +728,8 @@ fn tool_retrosynthesis(args: &Value) -> Result<Value, ToolCallError> {
 
         let smiles_a = chematic_smiles::canonical_smiles(&frag_a);
         let smiles_b = chematic_smiles::canonical_smiles(&frag_b);
-        let sa_a = round3(sa_score(&frag_a));
-        let sa_b = round3(sa_score(&frag_b));
+        let sa_a = round3(approximate_sa_score(&frag_a));
+        let sa_b = round3(approximate_sa_score(&frag_b));
         let max_sa = if sa_a > sa_b { sa_a } else { sa_b };
 
         disconnections.push(json!({
@@ -807,7 +807,7 @@ fn tool_representation_router(args: &Value) -> Result<Value, ToolCallError> {
 fn tool_molecule_context_pack(args: &Value) -> Result<Value, ToolCallError> {
     use chematic_chem::{
         brenk_matches, brenk_passes, exact_mass, hba_count, hbd_count, heavy_atom_count,
-        lipinski_passes, pains_matches, pains_passes, qed, rotatable_bond_count, sa_score,
+        lipinski_passes, pains_matches, pains_passes, qed, rotatable_bond_count,
     };
 
     let smiles = get_str(args, "smiles")?;
@@ -825,7 +825,7 @@ fn tool_molecule_context_pack(args: &Value) -> Result<Value, ToolCallError> {
     let rb = rotatable_bond_count(&mol);
     let hac = heavy_atom_count(&mol);
     let q = round3(qed(&mol));
-    let sa = round2(sa_score(&mol));
+    let sa = round2(approximate_sa_score(&mol));
     let em = round3(exact_mass(&mol) as f64);
     let lip = lipinski_passes(&mol);
     let pains_ok = pains_passes(&mol);

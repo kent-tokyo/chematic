@@ -203,6 +203,8 @@ pub use rgroup::{
     LabeledRGroupResult, PreparedRGroupCore, RGroupError, RGroupResult, rgroup_decompose,
     rgroup_decompose_labeled,
 };
+pub use sa_score::{approximate_sa_score, approximate_sa_score_with_bundle};
+#[allow(deprecated)]
 pub use sa_score::{sa_score, sa_score_with_bundle};
 pub use scaffold::{
     ScaffoldNetwork, generic_murcko_scaffold, murcko_scaffold, scaffold_network,

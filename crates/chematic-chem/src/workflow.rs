@@ -13,11 +13,10 @@ use chematic_smarts::{
 };
 
 use crate::{
-    bertz_ct, detect_named_functional_groups, exact_mass, formal_charge_sum, fsp3, ghose_passes,
-    hbd_count, heavy_atom_count, identify_functional_groups, labute_asa, logp_and_mr,
-    molecular_weight, murcko_scaffold, num_heteroatoms, num_stereocenters,
-    pains_passes_and_matches, qed_with_bundle, reos_passes, ring_bundle, sa_score_with_bundle,
-    tpsa, wiener_index,
+    approximate_sa_score_with_bundle, bertz_ct, detect_named_functional_groups, exact_mass,
+    formal_charge_sum, fsp3, ghose_passes, hbd_count, heavy_atom_count, identify_functional_groups,
+    labute_asa, logp_and_mr, molecular_weight, murcko_scaffold, num_heteroatoms, num_stereocenters,
+    pains_passes_and_matches, qed_with_bundle, reos_passes, ring_bundle, tpsa, wiener_index,
 };
 
 /// Error type for high-level workflow APIs.
@@ -500,7 +499,7 @@ fn report_for_molecule(input_smiles: &str, mol: &Molecule) -> MoleculeReport {
             num_bridgehead_atoms: rb.num_bridgehead_atoms,
             fsp3: fsp3(mol),
             qed: qed_with_bundle(mol, &rb),
-            sa_score: sa_score_with_bundle(mol, &rb),
+            sa_score: approximate_sa_score_with_bundle(mol, &rb),
             formal_charge_sum: formal_charge_sum(mol),
             labute_asa: labute_asa(mol),
             bertz_ct: bertz_ct(mol),

@@ -291,7 +291,7 @@ Unsupported options raise `NotImplementedError` or `TypeError` — they are neve
 | RingInfo | ✅ Supported | SSSR-based; `NumRings`/`AtomRings`/`BondRings`/`NumAtomRings`/`NumBondRings` |
 | Substructure | ✅ Supported | SMARTS via chematic; `useChirality` supported; each match is in query-atom order. Compare the list of matches as a set |
 | Descriptors | ✅ Supported | MW/HBA/HBD exact, TPSA ±1.0, LogP ±0.5 vs RDKit (differential-tested) |
-| Morgan fingerprint | 🟡 Partial | `rdkit_compat.GetMorganFingerprintAsBitVect` keeps chematic's native ECFP/FCFP bit positions for stored fingerprints. For RDKit bit positions use `Mol.rdkit_ecfp4()` / `Mol.rdkit_ecfp_config()` / `Mol.rdkit_fcfp()`, which match RDKit 2026.09.3 |
+| Morgan fingerprint | 🟡 Partial | `rdkit_compat.GetMorganFingerprintAsBitVect` keeps chematic's native ECFP/FCFP bit positions for stored fingerprints (RDKit's from 1.4.0). For RDKit bit positions use `Mol.rdkit_ecfp4()` / `Mol.rdkit_ecfp_config()` / `Mol.rdkit_fcfp()`, which match RDKit 2026.09.3 |
 | DataStructs | ✅ Supported | `TanimotoSimilarity`/`DiceSimilarity`/`BulkTanimotoSimilarity`/`ConvertToNumpyArray` |
 | RWMol / editing | 🟡 Partial | `RWMol` with `AddAtom`/`AddBond`/`RemoveAtom`/`RemoveBond`/`GetMol`; call `GetMol()` before traversal |
 | Morgan options | 🟡 Partial | `useFeatures=True` (FCFP) supported; `useBondTypes=False` and `useFeatures` with `useChirality` raise `NotImplementedError` instead of being ignored |

@@ -1494,6 +1494,12 @@ class rdMolDescriptors:
     ) -> "ExplicitBitVect":
         """Return ECFP (or FCFP, with ``useFeatures=True``) fingerprint as ExplicitBitVect.
 
+        .. warning::
+           From 1.4.0 this (and ``GetMorganGenerator``) returns RDKit's Morgan
+           bit positions. Fingerprints stored from 1.3 must be recomputed then,
+           or generated with ``Mol.ecfp4()`` / ``ecfp6()`` / ``fcfp4()``,
+           which keep chematic's own bits.
+
         .. note::
            Bit patterns differ from RDKit's Morgan fingerprints due to
            different hash implementations. Use for similarity ranking, not

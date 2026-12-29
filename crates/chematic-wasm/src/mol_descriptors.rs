@@ -132,10 +132,18 @@ pub fn xlogp3_per_atom_json(mol: &MolHandle) -> String {
     format!("[{}]", parts.join(","))
 }
 
-/// Synthetic Accessibility Score (1 = easy, 10 = hard).
+/// chematic's approximate Synthetic Accessibility Score (1 = easy, 10 = hard).
+/// It is not RDKit's SA score and the values are not comparable.
+#[wasm_bindgen]
+pub fn approximate_sa_score(mol: &MolHandle) -> f64 {
+    chematic_chem::approximate_sa_score(&mol.inner)
+}
+
+/// @deprecated Not RDKit's SA score. Use `approximate_sa_score`, which returns
+/// the same value.
 #[wasm_bindgen]
 pub fn sa_score(mol: &MolHandle) -> f64 {
-    chematic_chem::sa_score(&mol.inner)
+    approximate_sa_score(mol)
 }
 
 /// RDKit's full 2D descriptor list (`Descriptors.CalcMolDescriptors`,
@@ -232,7 +240,7 @@ pub fn get_descriptors_json(mol: &MolHandle) -> String {
         nbh = chematic_chem::num_bridgehead_atoms(m),
         fsp3 = chematic_chem::fsp3(m),
         qed = chematic_chem::qed(m),
-        sa = chematic_chem::sa_score(m),
+        sa = chematic_chem::approximate_sa_score(m),
         fc = chematic_chem::formal_charge_sum(m),
         asa = chematic_chem::labute_asa(m),
         bertz = chematic_chem::bertz_ct(m),

@@ -256,6 +256,17 @@ impl Mol {
     }
 }
 
+/// Emit a `DeprecationWarning` attributed to the caller's line.
+pub(crate) fn warn_deprecated(py: Python<'_>, message: &std::ffi::CStr) -> PyResult<()> {
+    PyErr::warn(
+        py,
+        py.get_type::<pyo3::exceptions::PyDeprecationWarning>()
+            .as_any(),
+        message,
+        1,
+    )
+}
+
 /// `DeprecationWarning` for the old names of the non-standard InChI outputs.
 pub(crate) fn warn_inchi_deprecated(
     py: Python<'_>,

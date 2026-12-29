@@ -576,8 +576,9 @@ impl Mol {
     ///     MMFF94 path (silently zero energy/gradient for atom-type pairs
     ///     its tables don't cover -- see PR #369). Also, on any internal
     ///     failure this method silently returns an empty list rather than
-    ///     raising. This method is unchanged and not scheduled for removal
-    ///     in this release.
+    ///     raising. Calling it emits a ``DeprecationWarning``; results are
+    ///     unchanged and no removal release is scheduled yet.
+    ///     :meth:`compact_conformer_ensemble` is the other alternative.
     ///
     /// Returns a list of coordinate arrays — each is a ``[[x,y,z], ...]`` list.
     ///
@@ -589,11 +590,16 @@ impl Mol {
     #[pyo3(signature = (n, rmsd_threshold = 0.5, force_field = "dreiding", noise_sigma_deg = 30.0))]
     fn conformer_ensemble(
         &self,
+        py: Python<'_>,
         n: usize,
         rmsd_threshold: f64,
         force_field: &str,
         noise_sigma_deg: f64,
-    ) -> Vec<Vec<Vec<f64>>> {
+    ) -> PyResult<Vec<Vec<Vec<f64>>>> {
+        crate::warn_deprecated(
+            py,
+            c"conformer_ensemble is deprecated; use conformer_ensemble_v2 or compact_conformer_ensemble",
+        )?;
         // Generate directly on self.inner's own atom order -- do NOT re-parse
         // from canonical SMILES here. canonical_smiles() routinely reorders
         // atoms (any branch or ring), and generating on that reparsed molecule
@@ -614,13 +620,14 @@ impl Mol {
             force_field: ff,
             noise_sigma_deg,
         };
-        match chematic_3d::generate_conformer_ensemble_with_config(mol, &config) {
+        let conformers = match chematic_3d::generate_conformer_ensemble_with_config(mol, &config) {
             Ok(ensemble) => (0..ensemble.conformer_count())
                 .filter_map(|i| ensemble.get_conformer(i))
                 .map(|c3d| c3d.points.iter().map(|p| vec![p.x, p.y, p.z]).collect())
                 .collect(),
             Err(_) => Vec::new(),
-        }
+        };
+        Ok(conformers)
     }
 
     // -----------------------------------------------------------------------

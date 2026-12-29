@@ -97,9 +97,21 @@ impl Mol {
     }
 
     /// Synthetic Accessibility Score [1–10]; lower = easier to synthesize.
+    ///
+    /// In 1.3 this is chematic's approximation, the same value as
+    /// :attr:`approximate_sa_score`. From 1.4.0 it returns RDKit's SA score
+    /// (:meth:`rdkit_sa_score`), which differs: recompute stored values then,
+    /// or keep reading :attr:`approximate_sa_score`.
     #[getter]
     fn sa_score(&self) -> f64 {
-        chematic_chem::sa_score(&self.inner)
+        chematic_chem::approximate_sa_score(&self.inner)
+    }
+
+    /// chematic's approximate Synthetic Accessibility Score [1–10].
+    /// Not RDKit's SA score; the values are not comparable.
+    #[getter]
+    fn approximate_sa_score(&self) -> f64 {
+        chematic_chem::approximate_sa_score(&self.inner)
     }
 
     /// Wildman–Crippen molar refractivity.
@@ -836,7 +848,10 @@ fn set_primary_descriptors(
     d.set_item("num_bridgehead_atoms", rings.num_bridgehead_atoms)?;
     d.set_item("fsp3", chematic_chem::fsp3(m))?;
     d.set_item("qed", chematic_chem::qed_with_bundle(m, rings))?;
-    d.set_item("sa_score", chematic_chem::sa_score_with_bundle(m, rings))?;
+    d.set_item(
+        "sa_score",
+        chematic_chem::approximate_sa_score_with_bundle(m, rings),
+    )?;
     d.set_item("formal_charge", chematic_chem::formal_charge_sum(m))?;
     d.set_item("labute_asa", chematic_chem::labute_asa(m))?;
     d.set_item("bertz_ct", chematic_chem::bertz_ct(m))?;

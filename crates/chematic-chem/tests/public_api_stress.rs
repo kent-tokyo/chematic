@@ -77,7 +77,7 @@ fn descriptor_and_standardization_surface_handles_special_chemistry() {
         let _ = molar_refractivity(&mol);
         let _ = mr_per_atom(&mol);
         let _ = qed(&mol);
-        let _ = sa_score(&mol);
+        let _ = approximate_sa_score(&mol);
         let _ = esol_solubility(&mol);
         let _ = drug_score(&mol);
         let _ = xlogp3(&mol);
