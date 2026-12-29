@@ -49,6 +49,7 @@ impl Default for PdbqtParseLimits {
 
 /// Error returned when parsing a PDBQT file fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PdbqtError {
     /// An ATOM/HETATM line is too short or malformed.
     InvalidAtomLine { line: usize, detail: String },

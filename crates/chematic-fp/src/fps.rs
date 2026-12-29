@@ -211,6 +211,7 @@ pub struct FpsRecord {
 
 /// Why reading or parsing an FPS stream failed.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum FpsError {
     /// Underlying I/O failure.
     Io(std::io::Error),

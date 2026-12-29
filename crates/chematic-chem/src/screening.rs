@@ -6,6 +6,7 @@
 
 /// Invalid input to [`enrichment_factors`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum ScreeningError {
     EmptyRanking,
     EmptyFractions,

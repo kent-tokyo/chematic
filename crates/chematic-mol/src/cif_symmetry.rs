@@ -269,6 +269,7 @@ fn determinant3(m: &[[i8; 3]; 3]) -> i64 {
 /// module docs and the workspace-wide CLAUDE.md/PR-policy discipline this
 /// mirrors.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum CifSymmetryError {
     /// The operation-expression text could not be tokenized at all (wrong
     /// comma count, dangling/doubled `+`/`-`, empty expression, integer

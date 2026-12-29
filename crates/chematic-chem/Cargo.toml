@@ -35,10 +35,6 @@ serde = ["dep:serde", "dep:serde_json"]
 trained-solubility-mlp = []
 # Build in RDKit's SA score fragment table (2.9 MB) for `rdkit_sa_score`.
 rdkit-sa-score-table = []
-# Retained as a no-op compatibility feature. The abandoned compressed-table
-# prototype was never wired into production, but downstream manifests may
-# still name the feature.
-compress-patterns = []
 
 [dev-dependencies]
 chematic-nuclear-data = { path = "../chematic-nuclear-data" }
@@ -52,3 +48,11 @@ harness = false
 [[test]]
 name = "all"
 path = "tests/all.rs"
+
+# Breaking changes intended for 1.4.0. The CI job compares against v1.3.16 as a
+# patch release, so each lint this crate breaks is allowed here, and only these.
+# Remove this table once the baseline is v1.4.0.
+[package.metadata.cargo-semver-checks.lints]
+enum_marked_non_exhaustive = "allow"
+feature_missing = "allow"
+function_missing = "allow"

@@ -23,6 +23,7 @@ mod symmetry_witness;
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, PartialEq)]
+#[non_exhaustive]
 pub enum ConformerError {
     AtomCountMismatch { expected: usize, got: usize },
 }

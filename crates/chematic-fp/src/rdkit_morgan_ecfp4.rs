@@ -54,6 +54,7 @@ pub struct RdkitMorganEcfp4 {
 
 /// Why [`rdkit_morgan_ecfp4_experimental`] could not produce a result.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitMorganError {
     /// RDKit-parity aromaticity preprocessing failed — see the wrapped
     /// [`AromaticityError`] for the specific reason (kekulization failure or an internal

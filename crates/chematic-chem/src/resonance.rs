@@ -59,6 +59,7 @@ pub struct LocalResonanceReport {
 
 /// Invalid configuration or an input outside the supported representation.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LocalResonanceError {
     InvalidLimit {
         field: &'static str,

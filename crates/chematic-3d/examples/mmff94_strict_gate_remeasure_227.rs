@@ -136,6 +136,10 @@ fn main() {
                            "distance_geometry_v2_retry_attempted":
                                d.distance_geometry_v2_retry_attempted})
                 }
+                Err(e) => {
+                    json!({"tier": tier, "name": name, "smiles": smiles,
+                           "status": "Other", "detail": e.to_string()})
+                }
             };
             println!("{row}");
         }

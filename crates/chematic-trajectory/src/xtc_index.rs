@@ -6,6 +6,7 @@ use crate::{
 use std::io::{self, Read, Seek, SeekFrom};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum XtcIndexError {
     Io(io::Error),
     Frame(XtcError),

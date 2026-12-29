@@ -3,6 +3,7 @@ use crate::xdr::{XdrError, XdrReader};
 use std::io::Read;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum XtcError {
     Xdr(XdrError),
     Invalid(&'static str),

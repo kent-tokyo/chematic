@@ -11,6 +11,7 @@ pub enum OriginPolicy {
     StartIndices,
 }
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum MrcError {
     Truncated,
     Invalid(&'static str),

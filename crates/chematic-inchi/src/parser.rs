@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 /// Error type for InChI parsing.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum InchiParseError {
     ResourceLimit {
         resource: &'static str,

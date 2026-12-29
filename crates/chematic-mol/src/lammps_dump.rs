@@ -339,6 +339,7 @@ impl LammpsDumpFrame {
 
 /// Errors from [`parse_lammps_dump_frame`]/[`LammpsDumpReader`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum LammpsDumpError {
     /// A header value line (`TIMESTEP`/`NUMBER OF ATOMS` value, or a
     /// `BOX BOUNDS` line with the wrong token shape) failed to parse.

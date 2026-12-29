@@ -68,6 +68,7 @@ pub(crate) fn padded_axis_range(lo: f64, hi: f64) -> (i32, i32) {
 
 /// Failure in the bounded, checked minimum-image search.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MinimumImageError {
     /// The supplied coordinates or derived displacement are non-finite.
     NonFinite,

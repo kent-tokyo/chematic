@@ -18,6 +18,7 @@ pub use real::{
 
 /// Error type for SPME calculations.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum EwaldError {
     /// The periodic box or PME configuration is invalid or exceeds the
     /// implementation's bounded work limits.

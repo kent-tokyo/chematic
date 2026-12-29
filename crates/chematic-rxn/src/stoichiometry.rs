@@ -116,6 +116,7 @@ pub struct StoichiometryStep {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum StoichiometryError {
     InvalidCoefficient { path: String, coefficient: f64 },
     EmptyComponent { path: String },

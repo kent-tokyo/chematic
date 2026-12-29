@@ -161,6 +161,7 @@ impl XyzFrame {
 
 /// Errors that can occur while parsing an XYZ frame.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum XyzError {
     /// A configured input, frame, or line limit was exceeded.
     ResourceLimit {

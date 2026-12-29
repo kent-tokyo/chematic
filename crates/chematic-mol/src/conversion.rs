@@ -95,6 +95,7 @@ pub struct ConversionReport {
 }
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum ConversionError {
     Unsupported(String),
     Parse(Mol2Error),

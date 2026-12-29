@@ -98,6 +98,7 @@ pub struct BigSmiles {
 
 /// Why a BigSMILES string could not be read or written.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BigSmilesError {
     /// The text is not BigSMILES.
     Syntax(String),

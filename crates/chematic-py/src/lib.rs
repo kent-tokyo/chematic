@@ -255,6 +255,24 @@ impl Mol {
     }
 }
 
+/// RDKit's SA score, or NaN when RDKit's port cannot score the molecule
+/// (empty, or outside the RDKit Morgan port). Bulk and dict outputs use NaN so
+/// one molecule does not fail the whole call.
+pub(crate) fn rdkit_sa_or_nan(mol: &chematic_core::Molecule) -> f64 {
+    chematic_chem::rdkit_sa_score(mol).unwrap_or(f64::NAN)
+}
+
+/// Emit a `DeprecationWarning` attributed to the caller's line.
+pub(crate) fn warn_deprecated(py: Python<'_>, message: &std::ffi::CStr) -> PyResult<()> {
+    PyErr::warn(
+        py,
+        py.get_type::<pyo3::exceptions::PyDeprecationWarning>()
+            .as_any(),
+        message,
+        1,
+    )
+}
+
 /// `DeprecationWarning` for the old names of the non-standard InChI outputs.
 pub(crate) fn warn_inchi_deprecated(
     py: Python<'_>,

@@ -50,6 +50,7 @@ pub struct ApproximateIsotopeDistribution {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum ApproximateIsotopeError {
     InvalidOptions,
     UnsupportedWildcard,

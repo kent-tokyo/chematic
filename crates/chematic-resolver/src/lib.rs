@@ -102,6 +102,7 @@ impl<T: Transport + ?Sized> Transport for &T {
 /// Why a lookup failed (as opposed to finding nothing, which is
 /// [`Status::NotFound`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ResolveError {
     /// The transport could not complete the request.
     Transport(String),

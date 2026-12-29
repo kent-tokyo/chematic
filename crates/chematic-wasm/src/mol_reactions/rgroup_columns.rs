@@ -17,6 +17,7 @@ pub(crate) fn rgroup_error_code(error: &chematic_chem::RGroupError) -> &'static 
         }
         chematic_chem::RGroupError::MultipleAttachments { .. } => "rgroup_multiple_attachments",
         chematic_chem::RGroupError::MatchLimitExceeded { .. } => "rgroup_match_limit",
+        _ => "rgroup_error",
     }
 }
 

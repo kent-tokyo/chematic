@@ -41,6 +41,7 @@ impl Default for ReactionParseLimits {
 
 /// Error type for reaction SMILES parsing.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum RxnError {
     /// The string does not contain two `>` delimiters (reaction arrow).
     MissingArrow,

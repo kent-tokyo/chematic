@@ -438,6 +438,7 @@ pub fn conformer_ensemble_smiles_batch_v2<'py>(
                         SmilesBatchError::Configuration(error) => {
                             ("configuration", error.to_string())
                         }
+                        _ => ("unknown", "unknown batch error".to_owned()),
                     };
                     entry.set_item("stage", stage)?;
                     entry.set_item("error", message)?;

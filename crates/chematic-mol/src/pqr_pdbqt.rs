@@ -8,6 +8,7 @@ use chematic_core::Element;
 
 /// Conversion failures use zero-based source atom indices.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PqrPdbqtError {
     EmptyInput,
     AtomTypeCount {

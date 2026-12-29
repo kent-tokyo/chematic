@@ -26,6 +26,7 @@ impl Default for SquarePlanarEmbedConfig {
 
 /// Failure to prepare, embed, or meet the chosen angle policy.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum SquarePlanarEmbedError {
     InvalidThreshold,
     NoDeclaration,
@@ -120,6 +121,7 @@ pub struct SquarePlanarRetryResult {
 
 /// The original failure, or both failures when a second attempt was made.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum SquarePlanarRetryError {
     Initial(SquarePlanarEmbedError),
     Both {

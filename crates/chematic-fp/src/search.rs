@@ -128,6 +128,7 @@ impl PreparedFingerprint {
 /// A fingerprint preparation or query failure. The index never falls back to
 /// a different fingerprint profile after this error.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PreparedFingerprintError {
     Database {
         index: usize,

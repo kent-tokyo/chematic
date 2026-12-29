@@ -70,6 +70,7 @@ pub const ENDPOINTS_PROPERTY: &str = "ctfile:endpts";
 
 /// Why an annotated read or write failed.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum AnnotatedIoError {
     /// The underlying CTfile parser refused the input.
     Mol(MolParseError),

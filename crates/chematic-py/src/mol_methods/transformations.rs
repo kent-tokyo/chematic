@@ -1147,8 +1147,11 @@ impl Mol {
                 d.set_item("precursors", &r.precursor_smiles)?;
 
                 // Compute SA scores for each precursor using chematic-chem.
-                let sa_scores: Vec<f64> =
-                    r.precursors.iter().map(chematic_chem::sa_score).collect();
+                let sa_scores: Vec<f64> = r
+                    .precursors
+                    .iter()
+                    .map(chematic_chem::approximate_sa_score)
+                    .collect();
                 let max_sa = sa_scores.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
                 d.set_item("sa_scores", sa_scores)?;
                 d.set_item(

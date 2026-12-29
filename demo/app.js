@@ -256,7 +256,7 @@ async function initWasm() {
     tanimotoTopoPath         = mod.tanimoto_topo_path;
     identifyFunctionalGroups = mod.identify_functional_groups;
     gasteigerChargesJson     = mod.gasteiger_charges_json;
-    saScore                  = mod.sa_score;
+    saScore                  = mod.approximate_sa_score || mod.sa_score;
     slogpVsaJson             = mod.slogp_vsa_json;
     smrVsaJson               = mod.smr_vsa_json;
     peoeVsaJson              = mod.peoe_vsa_json;

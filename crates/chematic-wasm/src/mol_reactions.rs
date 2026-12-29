@@ -726,7 +726,7 @@ pub fn retro_disconnect_json(
     let parts: Vec<String> = results
         .iter()
         .map(|r| {
-            let sa_scores: Vec<f64> = r.precursors.iter().map(chematic_chem::sa_score).collect();
+            let sa_scores: Vec<f64> = r.precursors.iter().map(chematic_chem::approximate_sa_score).collect();
             let max_sa = sa_scores
                 .iter()
                 .cloned()

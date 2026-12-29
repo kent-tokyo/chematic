@@ -41,6 +41,7 @@ fn transform_error_refusal(error: chematic_rxn::TransformError) -> CheckedReacti
         chematic_rxn::TransformError::ResourceLimit { .. } => "resource_limit",
         chematic_rxn::TransformError::ReactantCountMismatch { .. } => "reactant_count_mismatch",
         chematic_rxn::TransformError::SmirksParse(_) => "smirks_parse",
+        _ => "transform_error",
     };
     CheckedReactionRefusal {
         status: "typed_refusal",

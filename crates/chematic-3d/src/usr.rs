@@ -20,6 +20,7 @@
 
 /// An invalid input to [`rdkit_usr_descriptors`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitUsrError {
     TooFewAtoms { count: usize },
     NonFiniteCoordinate { atom_index: usize },

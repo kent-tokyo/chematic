@@ -98,6 +98,7 @@ pub struct SourceRef {
 
 /// Why an edit was refused. The receiver is unchanged in every case.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EditError {
     /// Invalid atom/bond index, duplicate index or wrong permutation length.
     Index(RenumberError),

@@ -1,5 +1,6 @@
 /// Structural errors in an enhanced stereo grouping. Indices are zero-based.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StereoGroupError {
     EmptyGroup {
         group: usize,

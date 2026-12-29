@@ -132,10 +132,12 @@ pub fn xlogp3_per_atom_json(mol: &MolHandle) -> String {
     format!("[{}]", parts.join(","))
 }
 
-/// Synthetic Accessibility Score (1 = easy, 10 = hard).
+/// chematic's approximate Synthetic Accessibility Score (1 = easy, 10 = hard).
+/// It is not RDKit's SA score and the values are not comparable. `sa_score`
+/// was removed in 1.4.0: the 2.9 MB table behind RDKit's value is not in WASM.
 #[wasm_bindgen]
-pub fn sa_score(mol: &MolHandle) -> f64 {
-    chematic_chem::sa_score(&mol.inner)
+pub fn approximate_sa_score(mol: &MolHandle) -> f64 {
+    chematic_chem::approximate_sa_score(&mol.inner)
 }
 
 /// RDKit's full 2D descriptor list (`Descriptors.CalcMolDescriptors`,
@@ -203,7 +205,7 @@ pub fn get_descriptors_json(mol: &MolHandle) -> String {
             "\"aromaticRingCount\":{arc},\"numHeteroatoms\":{nh},",
             "\"numStereocenters\":{nsc},\"numSpiroAtoms\":{nsp},",
             "\"numBridgeheadAtoms\":{nbh},\"fsp3\":{fsp3:.4},",
-            "\"qed\":{qed:.4},\"saScore\":{sa:.4},",
+            "\"qed\":{qed:.4},\"approximateSaScore\":{sa:.4},",
             "\"formalChargeSum\":{fc},\"labuteASA\":{asa:.4},",
             "\"bertzCT\":{bertz:.4},\"wienerIndex\":{wi:.4},",
             "\"lipinskiPasses\":{lip},\"veberPasses\":{veb},",
@@ -232,7 +234,7 @@ pub fn get_descriptors_json(mol: &MolHandle) -> String {
         nbh = chematic_chem::num_bridgehead_atoms(m),
         fsp3 = chematic_chem::fsp3(m),
         qed = chematic_chem::qed(m),
-        sa = chematic_chem::sa_score(m),
+        sa = chematic_chem::approximate_sa_score(m),
         fc = chematic_chem::formal_charge_sum(m),
         asa = chematic_chem::labute_asa(m),
         bertz = chematic_chem::bertz_ct(m),
@@ -458,12 +460,23 @@ pub fn brenk_report_json(smiles: &str) -> Result<String, JsValue> {
 }
 
 /// CIP stereo assignments as a JSON array of `{atomIdx, cipCode}` objects.
+/// From 1.4.0 this is the accurate engine's output, equal to
+/// [`cip_assignments_accurate_json`] (before, the old fast labels, now
+/// [`cip_assignments_legacy_json`]).
 ///
 /// `cipCode` is one of `"R"`, `"S"`, `"E"`, or `"Z"`.
 /// Returns `[]` for molecules with no specified stereocenters.
 #[wasm_bindgen]
 pub fn cip_assignments_json(mol: &MolHandle) -> String {
-    let assignment = chematic_chem::assign_cip(&mol.inner);
+    cip_assignments_accurate_json(mol)
+}
+
+/// The old fast CIP labels, as a JSON array of `{atomIdx, cipCode}` objects.
+/// They disagree with RDKit's `rdCIPLabeler` on ring centres; for reproducing
+/// pre-1.4.0 output only.
+#[wasm_bindgen]
+pub fn cip_assignments_legacy_json(mol: &MolHandle) -> String {
+    let assignment = chematic_chem::assign_cip_legacy(&mol.inner);
     cip_code_pairs_to_json(&assignment.assignments)
 }
 

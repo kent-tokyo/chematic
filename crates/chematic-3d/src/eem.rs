@@ -46,6 +46,7 @@ const B3: [f64; 36] = [
 ];
 
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum EemError {
     EmptyMolecule,
     TooManyAtoms {

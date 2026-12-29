@@ -72,6 +72,7 @@ impl Default for GaussianParseLimits {
 
 /// Errors that can occur when parsing Gaussian files.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum GaussianError {
     /// The charge/multiplicity line was missing or malformed.
     MissingChargeMultiplicity,

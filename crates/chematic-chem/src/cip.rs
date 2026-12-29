@@ -65,9 +65,39 @@ pub fn tetrahedral_stereo_neighbors(
     Some((cip_code, arr))
 }
 
-/// Run CIP assignment on `mol`.  Returns R/S for chiral tetrahedral centers
-/// and E/Z for stereospecified double bonds.
-pub fn assign_cip(mol: &Molecule) -> CipAssignment {
+/// Run CIP assignment on `mol` with the accurate engine, the one that follows
+/// RDKit's `rdCIPLabeler`. Returns R/S for chiral tetrahedral centers, E/Z for
+/// stereospecified double bonds and allene labels.
+///
+/// A centre the engine cannot decide (a genuine tie, or its computation
+/// budget) gets no label and is listed in
+/// [`CipModeAssignment::unresolved`]; it never receives a guessed label. If
+/// the engine fails outright, every centre with stereo information is reported
+/// as unresolved with [`CipUnresolvedReason::BudgetExceeded`].
+///
+/// Before 1.4.0 this returned the older, faster [`assign_cip_legacy`] answers,
+/// which differ from RDKit on about 15% of fully specified stereoisomers.
+pub fn assign_cip(mol: &Molecule) -> CipModeAssignment {
+    match assign_cip_with_mode(mol, CipMode::Accurate) {
+        Ok(assignment) => assignment,
+        Err(_) => CipModeAssignment {
+            assignments: Vec::new(),
+            unresolved: (0..mol.atom_count())
+                .map(|i| AtomIdx(i as u32))
+                .filter(|&idx| mol.atom(idx).chirality.is_tetrahedral())
+                .map(|idx| (idx, CipUnresolvedReason::BudgetExceeded))
+                .collect(),
+        },
+    }
+}
+
+/// The original fast CIP assignment: R/S for chiral tetrahedral centers and
+/// E/Z for stereospecified double bonds, with unresolved ties decided silently.
+///
+/// It disagrees with RDKit's `rdCIPLabeler` on ring centres. It remains for
+/// callers whose output must not change (the pure-Rust approximate InChI
+/// layers, NMR splitting); new code should use [`assign_cip`].
+pub fn assign_cip_legacy(mol: &Molecule) -> CipAssignment {
     let mut assignments = Vec::new();
 
     // R/S for tetrahedral centers
@@ -140,8 +170,11 @@ impl<'a> LazyEzRanker<'a> {
 /// order. This returns the same labels, in the same order, keyed by the bond
 /// itself, so callers need not reconstruct which bond an atom-keyed E/Z entry
 /// refers to.
+///
+/// Uses the accurate engine, as [`assign_cip`] does. Pass
+/// [`CipMode::LegacyFast`] to [`assign_ez_bonds_with_mode`] for the old labels.
 pub fn assign_ez_bonds(mol: &Molecule) -> Vec<(BondIdx, CipCode)> {
-    assign_ez_bonds_with_mode(mol, CipMode::LegacyFast)
+    assign_ez_bonds_with_mode(mol, CipMode::Accurate)
 }
 
 /// [`assign_ez_bonds`] for the E/Z labels of [`assign_cip_with_mode`] in
@@ -169,7 +202,7 @@ pub fn assign_ez_bonds_with_mode(mol: &Molecule, mode: CipMode) -> Vec<(BondIdx,
 /// [`assign_cip_accurate_experimental`]: chematic_cip::assign_cip_accurate_experimental
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CipMode {
-    /// [`assign_cip`] as-is -- the only mode every existing call site
+    /// [`assign_cip_legacy`] as-is -- the mode every existing call site
     /// (`iupac_name_stereo`, `num_stereocenters`, `Mol.cip_stereo()`, the WASM
     /// bindings, `chematic-inchi`'s stereo layers) uses today, and continues to use
     /// unless a caller explicitly opts into `Accurate`. Aromatic-substituted
@@ -227,6 +260,7 @@ impl CipModeAssignment {
 /// Error from [`assign_cip_with_mode`] -- only reachable via [`CipMode::Accurate`]
 /// ([`CipMode::LegacyFast`] is infallible, matching `assign_cip`'s own contract).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CipModeError {
     Accurate(chematic_cip::CipCompareError),
 }
@@ -277,7 +311,7 @@ pub fn assign_cip_with_mode(
 ) -> Result<CipModeAssignment, CipModeError> {
     match mode {
         CipMode::LegacyFast => Ok(CipModeAssignment {
-            assignments: assign_cip(mol).assignments,
+            assignments: assign_cip_legacy(mol).assignments,
             unresolved: Vec::new(),
         }),
         CipMode::Accurate => {

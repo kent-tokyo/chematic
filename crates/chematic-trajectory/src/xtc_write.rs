@@ -3,6 +3,7 @@ use crate::Frame;
 use std::io::{self, Write};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum XtcWriteError {
     Invalid(&'static str),
     Limit,

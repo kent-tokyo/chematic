@@ -36,6 +36,7 @@ impl Default for HinParseLimits {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HinError {
     ResourceLimit,
     InvalidRecord { line: usize, reason: &'static str },

@@ -51,6 +51,7 @@ pub struct RdkitTorsionResult {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitTorsionError {
     InvalidAtomCount { maximum: usize },
     InvalidBitWidth,

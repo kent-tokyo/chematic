@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `approximate_sa_score` (Rust, WASM and the Python `Mol.approximate_sa_score`
+  property): the new name of chematic's own SA score approximation, with the
+  same values. See [Which Python 3D method to use](docs/reference/python-3d-methods.md)
+  for the 3D methods.
 - [103 RDKit and chematic examples side by side](docs/reference/rdkit-examples.md),
   run against RDKit 2026.9.3 in CI, and a generated list of what
   `chematic.rdkit_compat` covers of the
@@ -45,6 +49,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   outputs.
 - The Python wheels use mimalloc 3.7.3. Peak memory was 4–10% lower in a small
   Linux measurement, with the same speed.
+- **Breaking:** Python `Mol.sa_score`, `descriptors()["sa_score"]`, bulk descriptor columns,
+  reports and the MCP `sa_score` tool now return RDKit's SA score (the
+  approximation is `approximate_sa_score`). An unscoreable molecule raises
+  `ValueError` for the property and gives NaN in dictionaries and columns.
+- **Breaking:** `rdkit_compat.GetMorganFingerprintAsBitVect` / `GetMorganGenerator` return
+  RDKit's bit positions (radius 0-3, nBits 128-2048 as powers of two). Feature
+  Morgan (`useFeatures`) and `useChirality` are supported; `bitInfo` with
+  `useFeatures` is not.
+- **Breaking:** Rust `assign_cip` returns the accurate engine's `CipModeAssignment`;
+  `assign_ez_bonds` and WASM `assign_cip_json` / `cip_assignments_json` use the
+  accurate engine. The previous engine remains as `assign_cip_legacy` and
+  `cip_assignments_legacy_json`. Approximate InChI keeps the previous engine,
+  so its identifiers do not change.
+- **Breaking:** All public error enums are `#[non_exhaustive]`: a `match` on them from
+  another crate needs a `_ =>` arm. Option structs are unchanged.
+
+### Deprecated
+
+- Python `Mol.conformer_ensemble`,
+  `etkdg_embed_multiple_confs_mixed_checked_diagnostics` and
+  `..._with_fallback` emit `DeprecationWarning`. Results are unchanged.
 
 ### Removed
 
@@ -53,6 +78,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `chematic-regulatory` crates, the `sds`, `ghs` and `regulatory` features of
   `chematic` and `chematic-wasm`, the Python modules `chematic.sds`, `.ghs` and
   `.regulatory`, and the `sds`, `ghs`, `regulatory` and `mixture` commands.
+- **Breaking:** Rust `sa_score` / `sa_score_with_bundle` (use `approximate_sa_score`, or
+  `rdkit_sa_score` for RDKit's value), WASM `sa_score` (use
+  `approximate_sa_score`; the WASM descriptor JSON key `saScore` is now
+  `approximateSaScore`), `chematic_core::total_hcount`, `Chirality::is_allene`,
+  `chematic_3d::generate_and_minimize_uff`, and the no-op `compress-patterns`
+  feature of `chematic-chem`.
+- **Breaking:** Python `Mol.cip_stereo(mode="legacy")` raises `ValueError`.
 
 ### Fixed
 

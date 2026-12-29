@@ -50,6 +50,14 @@ impl Report {
     }
 }
 
+/// RDKit's SA score for the molecule a report describes, or NaN when RDKit's
+/// port cannot score it. The report's own `sa_score` is chematic's approximation.
+fn report_sa_score(report: &chematic_chem::MoleculeReport) -> f64 {
+    chematic_smiles::parse(&report.canonical_smiles)
+        .map(|mol| crate::rdkit_sa_or_nan(&mol))
+        .unwrap_or(f64::NAN)
+}
+
 fn mol_report_to_dict<'py>(
     py: Python<'py>,
     report: &chematic_chem::MoleculeReport,
@@ -63,7 +71,7 @@ fn mol_report_to_dict<'py>(
     }
     d.set_item(
         "descriptors",
-        report_descriptors_to_dict(py, &report.descriptors)?,
+        report_descriptors_to_dict(py, &report.descriptors, report_sa_score(report))?,
     )?;
     d.set_item("filters", report_filters_to_dict(py, &report.filters)?)?;
     d.set_item(
@@ -80,6 +88,7 @@ fn mol_report_to_dict<'py>(
 fn report_descriptors_to_dict<'py>(
     py: Python<'py>,
     descriptors: &chematic_chem::DescriptorSummary,
+    sa_score: f64,
 ) -> PyResult<Bound<'py, PyDict>> {
     let desc = PyDict::new(py);
     desc.set_item("mw", descriptors.molecular_weight)?;
@@ -96,7 +105,7 @@ fn report_descriptors_to_dict<'py>(
     desc.set_item("num_stereocenters", descriptors.num_stereocenters)?;
     desc.set_item("fsp3", descriptors.fsp3)?;
     desc.set_item("qed", descriptors.qed)?;
-    desc.set_item("sa_score", descriptors.sa_score)?;
+    desc.set_item("sa_score", sa_score)?;
     desc.set_item("formal_charge", descriptors.formal_charge_sum)?;
     desc.set_item("labute_asa", descriptors.labute_asa)?;
     desc.set_item("bertz_ct", descriptors.bertz_ct)?;
@@ -249,6 +258,7 @@ fn compare_molecules<'py>(smiles: Vec<String>, py: Python<'py>) -> PyResult<Boun
         })
         .collect::<PyResult<Vec<_>>>()?;
     d.set_item("pairwise", pairwise)?;
+    let sa_scores: Vec<f64> = cmp.reports.iter().map(report_sa_score).collect();
     let deltas: Vec<Bound<'py, PyDict>> = cmp
         .descriptor_deltas
         .iter()
@@ -263,7 +273,10 @@ fn compare_molecules<'py>(smiles: Vec<String>, py: Python<'py>) -> PyResult<Boun
             dd.set_item("hba", delta.hba)?;
             dd.set_item("rotatable_bonds", delta.rotatable_bonds)?;
             dd.set_item("qed", delta.qed)?;
-            dd.set_item("sa_score", delta.sa_score)?;
+            dd.set_item(
+                "sa_score",
+                sa_scores[delta.right_index] - sa_scores[delta.left_index],
+            )?;
             Ok(dd)
         })
         .collect::<PyResult<Vec<_>>>()?;

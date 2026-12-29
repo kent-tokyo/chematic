@@ -76,6 +76,7 @@ pub use trace::{ComparisonTrace, DecisionStep};
 
 /// Errors from digraph construction/expansion.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CipError {
     /// Expansion exceeded a [`CipBudget`] limit (node count, depth, or expansion
     /// count). Never returned as a substitute for a wrong-but-plausible answer --

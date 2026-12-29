@@ -163,6 +163,7 @@ pub fn enumerate_library_3way(
 
 /// Errors from library enumeration.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum LibraryError {
     /// No fragment sets provided.
     NoFragmentSets,

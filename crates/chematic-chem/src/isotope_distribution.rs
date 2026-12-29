@@ -77,6 +77,7 @@ fn normalise(mut peaks: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
 
 /// Errors from the bounded isotope distribution calculation.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum IsotopeDistributionError {
     InvalidResolution,
     UnsupportedElement(Element),

@@ -19,6 +19,7 @@ pub struct PlanarityValue {
 
 /// Invalid parameters, undefined geometry, or non-finite output.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PlanarityError {
     InvalidForceConstant,
     NonFiniteCoordinates,

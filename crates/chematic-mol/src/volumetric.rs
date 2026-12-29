@@ -104,6 +104,7 @@ pub struct GridAtom {
 /// [`VolumetricGrid::validate`] (which returns these) before serializing,
 /// since a hand-built `VolumetricGrid` is not guaranteed to satisfy them.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub enum GridError {
     /// `shape[0] * shape[1] * shape[2]` overflows `usize`.
     ShapeOverflow { shape: [usize; 3] },
