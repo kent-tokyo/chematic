@@ -2,6 +2,7 @@
 use crate::{Frame, periodic};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum DistributionError {
     InvalidConfiguration,
     InvalidSelection,

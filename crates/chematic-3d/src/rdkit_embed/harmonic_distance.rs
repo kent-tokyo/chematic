@@ -26,6 +26,7 @@ pub enum HarmonicGradientMode {
 
 /// Invalid terms, coordinates or non-finite arithmetic.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum HarmonicDistanceError {
     AtomOutOfRange {
         term: usize,

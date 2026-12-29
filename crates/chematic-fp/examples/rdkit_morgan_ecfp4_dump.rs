@@ -128,6 +128,7 @@ fn main() {
                     RdkitMorganError::InternalInvariantViolation { .. } => {
                         "internal_invariant_violation"
                     }
+                    _ => "unknown_error",
                 };
                 *status_counts.entry(status).or_default() += 1;
                 writeln!(

@@ -7,6 +7,7 @@ use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMole
 
 /// An MCS query cannot be represented faithfully as SMARTS.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum McsSmartsError {
     InvalidGraph,
     UnsupportedAtomQuery,

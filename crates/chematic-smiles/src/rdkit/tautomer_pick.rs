@@ -20,6 +20,7 @@ pub struct RdkitTautomerPick {
 
 /// Invalid selection input or a candidate outside the existing RDKit port.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitTautomerPickError {
     InvalidLimit,
     Empty,

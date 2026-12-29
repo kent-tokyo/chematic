@@ -25,6 +25,7 @@ fn dedup_bond_indices(indices: Vec<BondIdx>) -> Vec<BondIdx> {
 
 /// Error types for molecule construction.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MolError {
     /// Atom index out of range.
     InvalidAtomIdx(AtomIdx),

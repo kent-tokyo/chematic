@@ -703,7 +703,7 @@ fn sa_score_schema() -> Value {
     json!(
         {
                     "name": "sa_score",
-                    "description": "Estimate synthetic accessibility (SA Score, Ertl & Schuffenhauer 2009). Returns a score from 1 (easy to synthesize) to 10 (very difficult). Drug-like molecules typically score 2–4.",
+                    "description": "Estimate synthetic accessibility (SA Score, Ertl & Schuffenhauer 2009), with RDKit's values. Returns a score from 1 (easy to synthesize) to 10 (very difficult). Drug-like molecules typically score 2–4.",
                     "inputSchema": {
                         "type": "object",
                         "additionalProperties": false,

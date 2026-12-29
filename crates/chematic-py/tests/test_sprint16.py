@@ -89,13 +89,16 @@ def test_cip_stereo_mode_accurate_is_default():
 
 
 def test_cip_stereo_default_fixes_legacy_ring_label():
-    """The legacy engine labels C22 S here; RDKit's rdCIPLabeler and the default give R."""
+    """The removed legacy engine labelled C22 S here; RDKit's rdCIPLabeler and the default give R."""
     m = chematic.from_smiles("C=C(C)c1cc2c3c(ccc2o1)[C@@H]1COc2cc(O)ccc2[C@@H]1O3")
     default = {d["atom_idx"]: d["descriptor"] for d in m.cip_stereo()}
-    with pytest.warns(DeprecationWarning, match="legacy"):
-        legacy = {d["atom_idx"]: d["descriptor"] for d in m.cip_stereo(mode="legacy")}
     assert default == {12: "R", 22: "R"}
-    assert legacy[22] == "S"
+
+
+def test_cip_stereo_legacy_mode_was_removed():
+    m = chematic.from_smiles("C[C@H](N)C(=O)O")
+    with pytest.raises(ValueError, match="removed in 1.4.0"):
+        m.cip_stereo(mode="legacy")
 
 
 def test_cip_stereo_mode_accurate_merges_ez_with_tetrahedral():

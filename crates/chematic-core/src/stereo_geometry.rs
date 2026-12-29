@@ -196,6 +196,7 @@ impl CanonicalStereoConfiguration {
 /// modulo-wrapping, no lossy fallback for out-of-range/duplicate/unmapped
 /// ligand ids anywhere in this module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StereoGeometryError {
     /// The same raw ligand id appeared in two (or more) slots of a
     /// configuration -- a data-integrity problem, not a valid 4-distinct-

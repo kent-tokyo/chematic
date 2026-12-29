@@ -21,6 +21,7 @@ use crate::{
 
 /// Error type for high-level workflow APIs.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WorkflowError {
     /// A SMILES input failed to parse.
     SmilesParse {

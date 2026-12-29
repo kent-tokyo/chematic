@@ -396,9 +396,9 @@ mod tests {
     fn invert_stereocenter_r_to_s() {
         // [C@@H](F)(Cl)Br — R configuration (@@)
         let m = mol("[C@@H](F)(Cl)Br");
-        let before = crate::assign_cip(&m).get(AtomIdx(0));
+        let before = crate::assign_cip_legacy(&m).get(AtomIdx(0));
         let inverted = invert_stereocenter(&m, AtomIdx(0));
-        let after = crate::assign_cip(&inverted).get(AtomIdx(0));
+        let after = crate::assign_cip_legacy(&inverted).get(AtomIdx(0));
         assert_eq!(
             (before, after),
             (
@@ -439,7 +439,7 @@ mod tests {
         chematic_perception::apply_local_parity_from_wedges(&mut molecule, &coords);
 
         let before_chirality = molecule.atom(center).chirality;
-        let before_cip = crate::assign_cip(&molecule).get(center);
+        let before_cip = crate::assign_cip_legacy(&molecule).get(center);
         assert_ne!(before_chirality, Chirality::None, "fixture must be chiral");
         assert_eq!(before_cip, Some(chematic_core::CipCode::S), "fixture is S");
         let expected_inverted_cip = Some(chematic_core::CipCode::R);
@@ -449,7 +449,7 @@ mod tests {
         assert_eq!(inverted.bond(unrelated_wedge).order, BondOrder::Down);
         assert_ne!(inverted.atom(center).chirality, before_chirality);
         assert_eq!(
-            crate::assign_cip(&inverted).get(center),
+            crate::assign_cip_legacy(&inverted).get(center),
             expected_inverted_cip
         );
 
@@ -461,15 +461,15 @@ mod tests {
             "2D perception must agree with the synchronized depiction"
         );
         assert_eq!(
-            crate::assign_cip(&reperceived).get(center),
-            crate::assign_cip(&inverted).get(center)
+            crate::assign_cip_legacy(&reperceived).get(center),
+            crate::assign_cip_legacy(&inverted).get(center)
         );
 
         let restored = invert_stereocenter(&inverted, center);
         assert_eq!(restored.atom(center).chirality, before_chirality);
         assert_eq!(restored.bond(wedge).order, BondOrder::Up);
         assert_eq!(restored.bond(unrelated_wedge).order, BondOrder::Down);
-        assert_eq!(crate::assign_cip(&restored).get(center), before_cip);
+        assert_eq!(crate::assign_cip_legacy(&restored).get(center), before_cip);
     }
 
     // -----------------------------------------------------------------
@@ -935,12 +935,12 @@ mod tests {
                 "case {case}"
             );
             assert_eq!(crate::num_stereocenters(&permuted), 1, "case {case}");
-            let _cip_before = crate::assign_cip(&permuted);
+            let _cip_before = crate::assign_cip_legacy(&permuted);
 
             let clone = permuted.clone();
             let serialized = chematic_smiles::canonical_smiles(&clone);
             let reparsed = parse(&serialized).expect("canonical SMILES must reparse");
-            let _cip_after = crate::assign_cip(&reparsed);
+            let _cip_after = crate::assign_cip_legacy(&reparsed);
             let _rings_after = find_sssr(&reparsed);
             assert_eq!(
                 potential_center_maps(&reparsed),
@@ -999,11 +999,11 @@ mod tests {
                 "case {case}"
             );
             assert_eq!(crate::num_stereocenters(&permuted), 0, "case {case}");
-            let _cip_before = crate::assign_cip(&permuted);
+            let _cip_before = crate::assign_cip_legacy(&permuted);
 
             let serialized = chematic_smiles::canonical_smiles(&permuted.clone());
             let reparsed = parse(&serialized).expect("canonical SMILES must reparse");
-            let _cip_after = crate::assign_cip(&reparsed);
+            let _cip_after = crate::assign_cip_legacy(&reparsed);
             let _rings_after = find_sssr(&reparsed);
             assert_eq!(
                 potential_center_maps(&reparsed),
@@ -1024,13 +1024,13 @@ mod tests {
         // `isomer` and `reparsed` is not the same atom.
         let m = mol("[C@H:1](F)(Cl)[C:2](Br)(I)N");
         for isomer in enumerate_stereoisomers(&m) {
-            let before = crate::assign_cip(&isomer);
+            let before = crate::assign_cip_legacy(&isomer);
             let before_specified = before.get(find_by_map(&isomer, 1));
             let before_newly_assigned = before.get(find_by_map(&isomer, 2));
 
             let smi = chematic_smiles::canonical_smiles(&isomer);
             let reparsed = chematic_smiles::parse(&smi).expect("valid canonical SMILES");
-            let after = crate::assign_cip(&reparsed);
+            let after = crate::assign_cip_legacy(&reparsed);
             let after_specified = after.get(find_by_map(&reparsed, 1));
             let after_newly_assigned = after.get(find_by_map(&reparsed, 2));
 

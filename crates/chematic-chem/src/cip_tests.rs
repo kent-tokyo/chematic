@@ -1043,9 +1043,8 @@ fn test_tetrahedral_double_bond_duplicates_into_own_sphere() {
 }
 
 #[test]
-fn cip_mode_legacy_fast_matches_assign_cip_byte_for_byte() {
-    // CipMode::LegacyFast must be assign_cip()'s output, unchanged -- every
-    // existing caller of assign_cip is untouched by assign_cip_with_mode existing.
+fn cip_mode_legacy_fast_matches_assign_cip_legacy_byte_for_byte() {
+    // CipMode::LegacyFast must be assign_cip_legacy()'s output, unchanged.
     let smis = [
         "C[C@H](N)C(=O)O",
         "C=C(C)[C@@H]1CN[C@@H](C(=O)O)[C@@H]1CC(=O)O",
@@ -1053,10 +1052,24 @@ fn cip_mode_legacy_fast_matches_assign_cip_byte_for_byte() {
     ];
     for smi in smis {
         let mol = chematic_smiles::parse(smi).expect("valid SMILES");
-        let legacy = assign_cip(&mol);
+        let legacy = assign_cip_legacy(&mol);
         let via_mode = assign_cip_with_mode(&mol, CipMode::LegacyFast).expect("infallible");
         assert_eq!(legacy.assignments, via_mode.assignments, "smiles={smi}");
         assert!(via_mode.unresolved.is_empty(), "smiles={smi}");
+    }
+}
+
+#[test]
+fn assign_cip_is_the_accurate_engine() {
+    for smi in [
+        "C[C@H](N)C(=O)O",
+        "C1CCN(P2(N3CCCC3)=N[P@@](N3CCCC3)(N3CC3)=N[P@](N3CCCC3)(N3CC3)=N2)C1",
+    ] {
+        let mol = chematic_smiles::parse(smi).expect("valid SMILES");
+        let default = assign_cip(&mol);
+        let accurate = assign_cip_with_mode(&mol, CipMode::Accurate).expect("accurate");
+        assert_eq!(default.assignments, accurate.assignments, "smiles={smi}");
+        assert_eq!(default.unresolved, accurate.unresolved, "smiles={smi}");
     }
 }
 

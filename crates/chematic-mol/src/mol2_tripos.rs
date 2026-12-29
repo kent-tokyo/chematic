@@ -198,6 +198,7 @@ impl Default for Mol2ParseLimits {
 
 /// Error returned when parsing a Tripos MOL2 file fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Mol2Error {
     /// Required section not found.
     MissingSection(String),

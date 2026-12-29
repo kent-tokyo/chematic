@@ -282,6 +282,7 @@ fn strict_record_count(input: &str, limits: &PdbParseLimits) -> Result<usize, Pd
 
 /// Failure from [`parse_pdb_atoms_strict`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PdbStrictError {
     Resource(PdbResourceLimitError),
     Parse(PdbParseError),

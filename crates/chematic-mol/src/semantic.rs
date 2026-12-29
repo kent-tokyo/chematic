@@ -80,6 +80,7 @@ pub struct SemanticSGroup {
 
 /// Loss/unsupported reason returned by validation or expansion.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SemanticError {
     DuplicateId(String),
     MissingAtom(String),

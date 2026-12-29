@@ -4,6 +4,7 @@ use chematic_mol::{LammpsDumpError, LammpsDumpFrame, LammpsDumpParseLimits, Lamm
 use std::io::BufRead;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum LammpsTrajectoryError {
     Parse(LammpsDumpError),
     MissingId,

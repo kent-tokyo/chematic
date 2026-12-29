@@ -20,6 +20,7 @@ pub struct SquarePlanarCheckedConfig {
 }
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum SquarePlanarCheckedError {
     InvalidPlanarityLimit,
     Embedding(SquarePlanarRetryError),

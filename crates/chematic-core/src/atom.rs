@@ -82,16 +82,6 @@ impl Chirality {
         matches!(self, Self::CounterClockwise | Self::Clockwise)
     }
 
-    /// Allene class cannot be determined from atom parity alone. Use
-    /// [`crate::Molecule::is_allene_stereo`] with the owning molecule.
-    #[deprecated(
-        since = "1.1.4",
-        note = "allene class is molecular context; use Molecule::is_allene_stereo"
-    )]
-    pub fn is_allene(&self) -> bool {
-        false
-    }
-
     /// The non-tetrahedral class and permutation number (0: none given),
     /// `None` for tetrahedral or absent stereo.
     pub fn nontetrahedral(&self) -> Option<(crate::NonTetrahedralClass, u32)> {
@@ -517,12 +507,10 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated)]
     fn bracket_display_and_context_only_allene_contracts() {
         let bracket = Atom::bracket(Element::N, Some(15), Chirality::Clockwise, 2, 1, Some(9));
         assert_eq!(bracket.explicit_hcount(), Some(2));
         assert_eq!(format!("{bracket}"), "[15N]");
-        assert!(!bracket.chirality.is_allene());
 
         let aromatic = Atom::aromatic(Element::N);
         assert_eq!(format!("{aromatic}"), "n");

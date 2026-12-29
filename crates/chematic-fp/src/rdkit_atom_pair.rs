@@ -243,6 +243,7 @@ pub struct RdkitAtomPairResult {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitAtomPairError {
     InvalidDistances,
     InvalidBitWidth,

@@ -55,6 +55,7 @@ use crate::query::{AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, QueryMole
 
 /// Errors that can occur during SMARTS parsing.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum SmartsError {
     /// Input ended unexpectedly.
     UnexpectedEnd,

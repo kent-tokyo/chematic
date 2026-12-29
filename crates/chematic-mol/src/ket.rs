@@ -41,6 +41,7 @@ use chematic_core::{Atom, BondOrder, Element, Molecule, MoleculeBuilder};
 // ─── Error ───────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum KetError {
     ResourceLimit {
         resource: &'static str,

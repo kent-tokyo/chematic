@@ -52,6 +52,7 @@ impl Default for RxnFileParseLimits {
 
 /// Error produced by [`parse_rxn_file`].
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum RxnParseError {
     /// A configured input or reaction-component limit was exceeded.
     ResourceLimit {
@@ -71,6 +72,7 @@ pub enum RxnParseError {
 
 /// Error returned by the loss-aware RXN/document adapter.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum RxnDocumentError {
     /// The upstream-backed RXN V2000 parser rejected the input.
     Rxn(RxnParseError),

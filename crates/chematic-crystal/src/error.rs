@@ -7,6 +7,7 @@ use std::fmt;
 /// Every variant that carries a numeric field is worded so the message is
 /// self-contained (no separate lookup table needed to interpret it).
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum CrystalError {
     /// A field that must be finite (no `NaN`, no `+-Infinity`) was not.
     NonFinite {

@@ -419,6 +419,7 @@ pub fn embed_smiles_batch_v2_json(
                         ("hydrogens", "atom limit after adding hydrogens".to_string())
                     }
                     SmilesBatchError::Configuration(e) => ("configuration", e.to_string()),
+                    _ => ("unknown", "unknown batch error".to_string()),
                 };
                 json!({"smiles":inputs[i],"ok":false,"stage":stage,"error":message})
             }

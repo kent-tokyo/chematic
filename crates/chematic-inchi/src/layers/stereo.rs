@@ -1,4 +1,4 @@
-use chematic_chem::assign_cip;
+use chematic_chem::assign_cip_legacy as assign_cip;
 use chematic_core::{AtomIdx, BondOrder, Chirality, CipCode, Molecule};
 use std::collections::HashMap;
 

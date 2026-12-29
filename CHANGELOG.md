@@ -70,6 +70,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `chematic` and `chematic-wasm`, the Python modules `chematic.sds`, `.ghs` and
   `.regulatory`, and the `sds`, `ghs`, `regulatory` and `mixture` commands.
 
+### Removed (1.4.0, breaking)
+
+- Rust `sa_score` / `sa_score_with_bundle` (use `approximate_sa_score`, or
+  `rdkit_sa_score` for RDKit's value), WASM `sa_score` (use
+  `approximate_sa_score`; the WASM descriptor JSON key `saScore` is now
+  `approximateSaScore`), `chematic_core::total_hcount`, `Chirality::is_allene`,
+  `chematic_3d::generate_and_minimize_uff`, and the no-op `compress-patterns`
+  feature of `chematic-chem`.
+- Python `Mol.cip_stereo(mode="legacy")` raises `ValueError`.
+
+### Changed (1.4.0, breaking)
+
+- Python `Mol.sa_score`, `descriptors()["sa_score"]`, bulk descriptor columns,
+  reports and the MCP `sa_score` tool now return RDKit's SA score (the
+  approximation is `approximate_sa_score`). An unscoreable molecule raises
+  `ValueError` for the property and gives NaN in dictionaries and columns.
+- `rdkit_compat.GetMorganFingerprintAsBitVect` / `GetMorganGenerator` return
+  RDKit's bit positions (radius 0-3, nBits 128-2048 as powers of two). Feature
+  Morgan (`useFeatures`) and `useChirality` are supported; `bitInfo` with
+  `useFeatures` is not.
+- Rust `assign_cip` returns the accurate engine's `CipModeAssignment`;
+  `assign_ez_bonds` and WASM `assign_cip_json` / `cip_assignments_json` use the
+  accurate engine. The previous engine remains as `assign_cip_legacy` and
+  `cip_assignments_legacy_json`. Approximate InChI keeps the previous engine,
+  so its identifiers do not change.
+- All public error enums are `#[non_exhaustive]`: a `match` on them from
+  another crate needs a `_ =>` arm. Option structs are unchanged.
+
 ### Fixed
 
 - Canonical SMILES no longer starts a fragment at a stereocentre with a lone

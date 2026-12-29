@@ -3,6 +3,7 @@ use crate::Frame;
 use chematic_mol::{DlpolyHistory, DlpolyHistoryError, DlpolyHistoryFrame};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum HistoryError {
     InvalidSource(DlpolyHistoryError),
     InvalidUnits,

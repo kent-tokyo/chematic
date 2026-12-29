@@ -36,6 +36,7 @@ use chematic_smiles::{canonical_smiles, canonical_smiles_with_atom_order, parse}
 
 /// Error type for R-group decomposition.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum RGroupError {
     /// The scaffold SMARTS string could not be parsed.
     InvalidSmarts(String),

@@ -15,6 +15,7 @@ pub struct Mol2ReferenceRmsd {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Mol2RmsdError {
     Probe(Mol2Error),
     Reference(Mol2StreamError),

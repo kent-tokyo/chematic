@@ -67,6 +67,7 @@ impl TryFrom<&chematic_3d::MDFrame> for Frame {
 
 /// Rejected input for a trajectory analysis.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     EmptySelection,
     AtomCountMismatch,
@@ -136,6 +137,7 @@ pub fn weighted_aligned_rmsd(
         chematic_3d::align::WeightedAlignError::NonFiniteCoordinate => Error::NonFiniteCoordinate,
         chematic_3d::align::WeightedAlignError::Empty => Error::EmptySelection,
         chematic_3d::align::WeightedAlignError::NumericOverflow => Error::NumericOverflow,
+        _ => Error::InvalidWeights,
     })
 }
 

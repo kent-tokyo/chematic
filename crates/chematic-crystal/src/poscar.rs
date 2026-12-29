@@ -171,6 +171,7 @@ pub struct PoscarDocument {
 
 /// Errors from [`parse_poscar`]/[`parse_contcar`]/[`write_poscar`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum PoscarError {
     /// The input has no lines at all.
     Empty,

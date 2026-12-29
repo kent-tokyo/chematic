@@ -12,6 +12,7 @@ pub const BOHR_TO_ANGSTROM: f64 = 0.529177210903;
 /// Errors converting between [`QcMolecule`] and `chematic_core`'s own
 /// molecule/coordinate types.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum QcConvertError {
     UnknownElement(String),
     InvalidBondIndex {

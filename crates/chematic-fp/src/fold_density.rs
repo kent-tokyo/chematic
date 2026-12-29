@@ -7,6 +7,7 @@ use crate::BitVecN;
 pub const MAX_FOLD_DENSITY_BITS: usize = 1_048_576;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FoldDensityError {
     EmptyFingerprint,
     InvalidDensity,

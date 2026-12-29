@@ -84,6 +84,7 @@ pub struct RdkitAtomCodeExplanation {
 
 /// Input errors returned by the public atom-code diagnostic helpers.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitTorsionDiagnosticError {
     AtomIndexOutOfRange { index: usize, atom_count: usize },
     EmptyPath,

@@ -144,6 +144,7 @@ impl Default for OrcaInputParseLimits {
 
 /// Errors from [`parse_orca_input`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum OrcaInputError {
     /// A `%` block line had no block name after the `%`.
     MalformedBlock { line: usize },
@@ -850,6 +851,7 @@ fn write_coords(coords: &OrcaCoords, out: &mut String) {
 
 /// Errors from [`parse_orca_output`].
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum OrcaOutputError {
     /// Input exceeded the byte-size limit.
     InputTooLarge { limit: usize },

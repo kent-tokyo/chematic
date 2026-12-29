@@ -10,7 +10,7 @@ use chematic_core::{AtomIdx, BondOrder, CipCode, Molecule};
 use chematic_perception::{apply_aromaticity, find_sssr};
 use chematic_smiles::topological_equivalence_classes;
 
-use crate::cip::assign_ez_bonds;
+use crate::cip::{CipMode, assign_ez_bonds_with_mode};
 use crate::nmr_predict::{NmrNucleus, NmrTooLarge, UnsupportedShift, predict_nmr_shifts};
 
 /// Name and version of the splitting rules, carried in every report.
@@ -351,7 +351,7 @@ fn context_of(mol: &Molecule) -> Context<'_> {
             .iter()
             .map(|r| r.iter().map(|a| a.0 as usize).collect())
             .collect(),
-        ez: assign_ez_bonds(mol)
+        ez: assign_ez_bonds_with_mode(mol, CipMode::LegacyFast)
             .into_iter()
             .map(|(bond, code)| {
                 let bond = mol.bond(bond);

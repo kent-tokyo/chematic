@@ -133,6 +133,7 @@ impl Default for MmcifParseLimits {
 
 /// Errors that can occur when parsing mmCIF files.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum MmcifError {
     /// Input exceeded [`MmcifParseLimits::max_input_bytes`].
     InputTooLarge { limit: usize },

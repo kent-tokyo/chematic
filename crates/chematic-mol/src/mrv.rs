@@ -81,6 +81,7 @@ impl Default for MrvParseLimits {
 
 /// Errors from [`parse_mrv`]/[`write_mrv`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MrvError {
     /// Input exceeded [`MrvParseLimits::max_input_bytes`].
     InputTooLarge { limit: usize },

@@ -150,6 +150,7 @@ fn invert(cmp: BranchComparison) -> BranchComparison {
 
 /// Errors from comparison, distinct from a successful (even if `Unresolved`) outcome.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CipCompareError {
     /// The comparison's own recursion budget was exceeded (separate from, but usually
     /// triggered alongside, the underlying digraph's own node/depth/expansion budget).

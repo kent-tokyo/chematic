@@ -6,6 +6,7 @@ pub mod electrostatic;
 pub mod mesh;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum SurfaceError {
     Grid(GridError),
     DegenerateAxes,

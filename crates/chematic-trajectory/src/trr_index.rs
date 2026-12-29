@@ -3,6 +3,7 @@ use crate::trr::{TrrError, TrrFrame, TrrReader};
 use std::io::{self, Read, Seek, SeekFrom};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum TrrIndexError {
     Io(io::Error),
     Frame(TrrError),

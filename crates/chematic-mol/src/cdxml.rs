@@ -111,6 +111,7 @@ impl Default for CdxmlParseLimits {
 
 /// Error returned when parsing a CDXML document fails.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum CdxmlError {
     /// The input did not contain one well-formed CDXML document root.
     InvalidDocument(String),

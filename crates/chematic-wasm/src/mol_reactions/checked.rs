@@ -290,6 +290,7 @@ pub fn run_reactants_checked(smirks: &str, reactants_smiles: &str, rdkit_compat:
                             "reactant_count_mismatch"
                         }
                         chematic_rxn::TransformError::SmirksParse(_) => "smirks_parse",
+                        _ => "transform_error",
                     };
                     return CheckedReactionResponse::refusal(
                         profile,
@@ -323,6 +324,7 @@ pub fn run_reactants_checked(smirks: &str, reactants_smiles: &str, rdkit_compat:
                         "reactant_count_mismatch"
                     }
                     chematic_rxn::TransformError::SmirksParse(_) => "smirks_parse",
+                    _ => "transform_error",
                 };
                 return CheckedReactionResponse::refusal(
                     profile,

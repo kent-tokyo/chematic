@@ -38,6 +38,7 @@ use crate::rdkit_shape_descriptors::rdkit_pbf;
 
 /// Why an RDKit-compatible 3D descriptor vector could not be computed.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Rdkit3dDescriptorError {
     /// The molecule has no atoms.
     ZeroAtoms,

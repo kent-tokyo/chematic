@@ -106,6 +106,7 @@ pub struct InternalCoordinateConstraints {
 
 /// Invalid or mutually inconsistent user constraints.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum InternalCoordinateConstraintError {
     AtomOutOfRange {
         atom: usize,

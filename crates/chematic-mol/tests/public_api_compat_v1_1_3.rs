@@ -17,6 +17,8 @@ fn classify_cml(error: CmlError) -> &'static str {
         CmlError::InvalidBondOrder(_) => "invalid_bond_order",
         CmlError::NonFiniteCoordinate(_) => "non_finite_coordinate",
         CmlError::ResourceLimit { .. } => "resource_limit",
+        // `#[non_exhaustive]` since 1.4.0: downstream matches need a wildcard.
+        _ => "other",
     }
 }
 
@@ -29,6 +31,7 @@ fn classify_cif(error: CifError) -> &'static str {
         CifError::InvalidCellParameters(_) => "invalid_cell_parameters",
         CifError::MissingCellParameters => "missing_cell_parameters",
         CifError::ResourceLimit { .. } => "resource_limit",
+        _ => "other",
     }
 }
 

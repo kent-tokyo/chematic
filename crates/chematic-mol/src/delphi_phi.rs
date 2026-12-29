@@ -7,6 +7,7 @@
 use crate::{GridUnits, VolumetricGrid};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum PhiError {
     Truncated,
     Invalid(&'static str),

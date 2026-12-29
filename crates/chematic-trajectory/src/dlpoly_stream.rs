@@ -4,6 +4,7 @@ use chematic_mol::{DlpolyHistoryFrame, DlpolyHistoryLimits, parse_dlpoly_history
 use std::io::{self, BufRead, Read};
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum HistoryStreamError {
     Io(io::Error),
     Limit,

@@ -587,6 +587,7 @@ impl Default for MancudeBudget {
 
 /// Errors from [`enumerate_kekule_matchings`].
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MancudeError {
     /// The must-match component is larger than [`MancudeBudget::max_atoms`].
     TooManyAtoms { count: usize, max: usize },

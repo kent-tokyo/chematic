@@ -15,6 +15,7 @@ pub struct LinearAngleTerm {
 }
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum LinearAngleError {
     InvalidTerm { index: usize },
     InvalidDimension,

@@ -93,10 +93,10 @@ pub use cip::{
     AtropisomerCip, CipAssignment, CipMode, CipModeAssignment, CipModeError, CipUnresolvedReason,
     CumuleneEzAssignment, DoubleBondCip, EzCompleteness, assign_accurate_cip_with_bond_labels,
     assign_accurate_cip_with_double_bond_labels, assign_accurate_double_bond_cip,
-    assign_atropisomer_cip, assign_cip, assign_cip_with_mode, assign_cumulene_ez, assign_ez_bonds,
-    assign_ez_bonds_with_mode, cip_label_depends_on_kekule_spelling,
-    cip_label_depends_on_smiles_spelling, ez_completeness, rdkit_canonical_atom_ranks,
-    tetrahedral_stereo_neighbors,
+    assign_atropisomer_cip, assign_cip, assign_cip_legacy, assign_cip_with_mode,
+    assign_cumulene_ez, assign_ez_bonds, assign_ez_bonds_with_mode,
+    cip_label_depends_on_kekule_spelling, cip_label_depends_on_smiles_spelling, ez_completeness,
+    rdkit_canonical_atom_ranks, tetrahedral_stereo_neighbors,
 };
 pub use descriptors::{
     Bcut2D, CarbonTypes, DistanceDescriptorBundle, InformationContent, RingBundle,
@@ -204,8 +204,6 @@ pub use rgroup::{
     rgroup_decompose_labeled,
 };
 pub use sa_score::{approximate_sa_score, approximate_sa_score_with_bundle};
-#[allow(deprecated)]
-pub use sa_score::{sa_score, sa_score_with_bundle};
 pub use scaffold::{
     ScaffoldNetwork, generic_murcko_scaffold, murcko_scaffold, scaffold_network,
     scaffold_network_with_counts, schuffenhauer_parents,

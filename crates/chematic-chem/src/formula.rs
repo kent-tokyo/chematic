@@ -30,6 +30,7 @@ use std::collections::HashMap;
 
 /// Error type for chemical formula parsing.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum FormulaParseError {
     /// The formula string is empty.
     EmptyFormula,

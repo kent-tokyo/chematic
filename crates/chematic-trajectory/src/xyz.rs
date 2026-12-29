@@ -12,6 +12,7 @@ pub struct XyzTrajectoryFrame {
 }
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum XyzTrajectoryError {
     Parse(chematic_mol::XyzError),
     AtomOrderChanged,

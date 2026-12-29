@@ -69,6 +69,7 @@ pub struct RdkitTorsionLists {
 
 /// Why a TFD could not be computed.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RdkitTfdError {
     /// A coordinate set does not have one row per atom.
     LengthMismatch { atoms: usize, rows: usize },

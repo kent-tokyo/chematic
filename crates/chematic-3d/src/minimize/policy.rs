@@ -231,6 +231,7 @@ impl Mmff94CoverageReport {
 /// MissingForceFieldParameters { .. }` case if/when Coordinator unifies the
 /// two vocabularies; this PR does not attempt that unification itself.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum ForceFieldBridgeError {
     /// `chematic_ff::assign_mmff94_numeric_types` failed outright for one or
     /// more atoms (element unsupported by the typer at all — coarser than a

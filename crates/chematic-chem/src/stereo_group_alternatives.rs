@@ -8,6 +8,7 @@ pub const MAX_STEREO_GROUP_ALTERNATIVE_ATOMS: usize = 1024;
 pub const MAX_STEREO_GROUP_ALTERNATIVE_BONDS: usize = 4096;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StereoGroupAlternativesError {
     InvalidLimit,
     AtomLimit {

@@ -3,6 +3,7 @@ use crate::vector3::{cross, sub};
 use chematic_core::Molecule;
 
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum RingGeometryError {
     InvalidInput,
     Limit,

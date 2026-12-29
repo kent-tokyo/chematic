@@ -37,6 +37,7 @@ impl Default for GeometryCheckConfig {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GeometryCheckError {
     EmptyMolecule,
     AtomLimit,
