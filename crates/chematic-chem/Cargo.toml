@@ -52,3 +52,10 @@ harness = false
 [[test]]
 name = "all"
 path = "tests/all.rs"
+
+# `sa_score` and `sa_score_with_bundle` are deprecated in favour of
+# `approximate_sa_score` ahead of 1.4.0, which removes them. The CI job compares
+# against v1.3.16 as a patch release, where a new deprecation counts as minor.
+# Remove this once the baseline is a release that already has the deprecation.
+[package.metadata.cargo-semver-checks.lints]
+function_marked_deprecated = "allow"
