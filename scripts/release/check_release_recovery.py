@@ -36,8 +36,10 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ".github/workflows/publish-pypi.yml"
 TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+\Z")
 PYTHONS = ("3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
-# The jobs a recovery may rebuild, by wheel target.
-MACOS_JOBS = {"x86_64": "macos (x86_64)", "aarch64": "macos (aarch64)"}
+# The jobs a recovery may rebuild, by wheel target. It rebuilds a whole target.
+MACOS_JOBS = {
+    target: tuple(f"macos ({target}, part {part})" for part in (1, 2)) for target in ("x86_64", "aarch64")
+}
 REQUIRED = {
     "Verify release tag",
     "Release source qualified",
@@ -72,10 +74,12 @@ def check_run(run: dict, jobs: list[dict], tag: str, commit: str) -> list[str]:
     missing = sorted(name for name in REQUIRED if results.get(name) != "success")
     if missing:
         raise RecoveryRefused(f"jobs without a success: {', '.join(missing)}")
-    targets = [target for target, job in MACOS_JOBS.items() if results.get(job) != "success"]
+    targets = [
+        target for target, names in MACOS_JOBS.items() if any(results.get(name) != "success" for name in names)
+    ]
     if not targets:
-        raise RecoveryRefused("both macOS wheel jobs passed; re-run the failed jobs of the Release run instead")
-    allowed = REQUIRED | set(MACOS_JOBS.values())
+        raise RecoveryRefused("all macOS wheel jobs passed; re-run the failed jobs of the Release run instead")
+    allowed = REQUIRED.union(*MACOS_JOBS.values())
     other = sorted(
         name for name, result in results.items() if name not in allowed and result not in ("success", "skipped")
     )
