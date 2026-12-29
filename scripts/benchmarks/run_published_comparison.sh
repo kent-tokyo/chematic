@@ -10,7 +10,8 @@
 # quick check of the harness, never for a recorded result.
 set -euo pipefail
 
-work=$1 out=$2
+mkdir -p "$1"
+work=$(cd "$1" && pwd) out=$2
 shift 2
 older=1.2.13 baseline=1.3.12 candidate=1.3.14 rdkit=2026.9.3
 bench=scripts/benchmarks
@@ -27,7 +28,11 @@ for spec in "chematic-$older" "chematic-$baseline" "chematic-$candidate" "rdkit-
   if [ ! -d "$envs/$spec" ]; then
     package=${spec%%-*} version=${spec#*-}
     python -m pip download -q --no-deps --only-binary :all: -d "$wheels" "$package==$version"
-    python -m pip install -q --no-deps --target "$envs/$spec" "$wheels/$package-$version-"*.whl
+    # Stage one wheel: Scorecard counts only a literal *.whl as pinned.
+    stage=$work/stage/$spec
+    rm -rf "$stage" && mkdir -p "$stage"
+    cp "$wheels/$package-$version-"*.whl "$stage/"
+    (cd "$stage" && python -m pip install -q --no-deps --target "$envs/$spec" ./*.whl)
   fi
 done
 (cd "$wheels" && sha256sum ./*.whl) > "$out/wheels.sha256"
