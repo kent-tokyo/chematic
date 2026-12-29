@@ -30,10 +30,6 @@ rxn         = ["smiles", "dep:chematic-rxn"]
 threed      = ["perception", "dep:chematic-3d"]
 inchi       = ["chem", "dep:chematic-inchi"]
 iupac       = ["dep:chematic-iupac"]
-# Deprecated: these three moved to the `chemilva` crate.
-regulatory  = ["dep:chematic-regulatory"]
-ghs         = ["dep:chematic-ghs"]
-sds         = ["dep:chematic-sds"]
 crystal     = ["dep:chematic-crystal", "chematic-mol?/crystal"]
 # Standard (IUPAC) InChI/InChIKey. Compiles the bundled IUPAC C library, so it
 # needs a C compiler and is deliberately left out of `inchi` and `full`.
@@ -57,7 +53,7 @@ native-inchi = ["inchi", "chematic-inchi/native-inchi", "chematic-mol?/native-in
 # `chematic::crystal` and `chematic::mol` but never the adapter bridging
 # them -- exactly the "enabled full but one thing doesn't work" surprise
 # this facade's own `full` contract is meant to rule out.
-full        = ["smiles", "perception", "mol", "depict", "fp", "fp-snapshot", "chem", "smarts", "rxn", "threed", "inchi", "iupac", "crystal", "regulatory", "ghs", "sds"]
+full        = ["smiles", "perception", "mol", "depict", "fp", "fp-snapshot", "chem", "smarts", "rxn", "threed", "inchi", "iupac", "crystal"]
 
 [[test]]
 name = "standard_inchi"
@@ -73,9 +69,6 @@ rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu", "wasm32-unknown-unknown"]
 
 [dependencies]
-chematic-sds = { path = "../chematic-sds", version = "1.3.17", optional = true }
-chematic-ghs = { path = "../chematic-ghs", version = "1.3.17", optional = true }
-chematic-regulatory = { path = "../chematic-regulatory", version = "1.3.17", optional = true }
 chematic-core       = { path = "../chematic-core",       version = "1.3.17", optional = true }
 chematic-smiles     = { path = "../chematic-smiles",     version = "1.3.17", optional = true }
 chematic-perception = { path = "../chematic-perception", version = "1.3.17", optional = true }
@@ -89,3 +82,8 @@ chematic-3d         = { path = "../chematic-3d",         version = "1.3.17", opt
 chematic-inchi      = { path = "../chematic-inchi",      version = "1.3.17", optional = true }
 chematic-iupac      = { path = "../chematic-iupac",      version = "1.3.17", optional = true }
 chematic-crystal    = { path = "../chematic-crystal",    version = "1.3.17", optional = true }
+
+# 1.4.0 removes the `sds`, `ghs` and `regulatory` features, which moved to the
+# `chemilva` crate. Delete this once the semver baseline is 1.4.0 or later.
+[package.metadata.cargo-semver-checks.lints]
+feature_missing = "allow"

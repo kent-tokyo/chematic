@@ -4,22 +4,6 @@ use super::*;
 
 pub(super) fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
-        Command::Mixture(options) => {
-            warn_moved("mixture");
-            mixture_cli::run(options)
-        }
-        Command::Sds(options) => {
-            warn_moved("sds");
-            sds_cli::run(options)
-        }
-        Command::Ghs(options) => {
-            warn_moved("ghs");
-            ghs_cli::run(options)
-        }
-        Command::Regulatory(options) => {
-            warn_moved("regulatory");
-            regulatory_cli::run(options)
-        }
         Command::Normalize {
             input,
             output,
@@ -567,14 +551,6 @@ fn run_batch(command: Command) -> Result<(), String> {
         }
         _ => unreachable!("batch dispatcher received another command"),
     }
-}
-
-/// Commands that moved to `chemilva` say so on stderr; stdout is unchanged.
-fn warn_moved(command: &str) {
-    eprintln!(
-        "warning: `chematic {command}` moved to `chemilva {command}` (cargo install chemilva-cli) \
-         and will be removed in 1.4.0"
-    );
 }
 
 #[cfg(test)]

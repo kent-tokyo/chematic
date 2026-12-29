@@ -151,10 +151,6 @@ jobs:
       - name: README and facade doctests
         # Each crate compiles its README examples (`ReadmeDoctests` in lib.rs).
         run: cargo --config .github/cargo-test-opt.toml test --doc --workspace --exclude chematic-py --features chematic/full --quiet
-      - name: sds, ghs, regulatory and mixture commands match the frozen v1.3.16 results
-        run: |
-          cargo build --locked -p chematic-cli
-          python3 scripts/checks/check_chemilva_parity.py check target/debug/chematic
       - name: Check packaged CoordGen notice
         run: python3 -m unittest scripts.tests.test_depict_package_notice -v
       - name: PDF export contract

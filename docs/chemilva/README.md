@@ -1,18 +1,16 @@
 # Chemilva
 
-Chemilva (SDS, GHS, chemical regulation and mixture checks) is developed in
-[kent-tokyo/chemilva](https://github.com/kent-tokyo/chemilva). Its code, data and documents were in this repository
-until 0.1.0.
+SDS, GHS, chemical regulation and mixture checks are in
+[Chemilva](https://github.com/kent-tokyo/chemilva), which is developed in its
+own repository. chematic 1.4.0 removed the entry points it still kept for them.
 
-chematic still accepts the old names on top of the published Chemilva crates, but
-they are deprecated, get no new features and will be removed in 1.4.0:
-the `chematic-regulatory`, `-ghs` and `-sds` crates, the `sds`, `ghs`,
-`regulatory` and `mixture` commands, the Python modules and the WASM exports.
-See [Moving from chematic to Chemilva](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md).
+| Removed from chematic | Use |
+|---|---|
+| Rust crates `chematic-sds`, `-ghs`, `-regulatory`; `chematic` features `sds`, `ghs`, `regulatory` | `chemilva-sds`, `-ghs`, `-regulatory`, or `chemilva` |
+| Python `chematic.sds`, `.ghs`, `.regulatory` | `chemilva.sds`, `.ghs`, `.regulatory` |
+| CLI `chematic sds`, `ghs`, `regulatory`, `mixture` | the same commands of `chemilva` |
+| WASM features `sds`, `ghs`, `regulatory` (never in the npm package) | no Chemilva WASM package yet |
 
-| Surface | Deprecated | Use | Notice |
-|---|---|---|---|
-| Rust | `chematic-sds`, `-ghs`, `-regulatory`; `chematic` features `sds`, `ghs`, `regulatory` | `chemilva-sds`, `-ghs`, `-regulatory`, or `chemilva` | documentation only |
-| Python | `chematic.sds`, `.ghs`, `.regulatory` | `chemilva.sds`, `.ghs`, `.regulatory` | `DeprecationWarning` on use |
-| CLI | `chematic sds`, `ghs`, `regulatory`, `mixture` | the same commands of `chemilva` | one line on stderr; stdout and exit status unchanged |
-| WASM (opt-in features, not in the npm package) | `sds_*`, `ghs_*`, `regulatory_*`, `mixture_evaluate_json` | no Chemilva WASM package yet | documentation only |
+The published `chematic-sds`, `-ghs` and `-regulatory` crates stay on crates.io
+but get no new versions. See
+[Moving from chematic to Chemilva](https://github.com/kent-tokyo/chemilva/blob/master/docs/chemilva/migration.md).

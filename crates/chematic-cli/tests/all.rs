@@ -1,12 +1,6 @@
 //! All chematic-cli integration tests in one binary, so the crate and its
 //! dependencies are linked once instead of once per file.
 
-#[path = "ghs.rs"]
-mod ghs;
-
-#[path = "regulatory.rs"]
-mod regulatory;
-
 #[path = "bgf.rs"]
 mod bgf;
 #[path = "cdxml_bond_meaning.rs"]
@@ -85,12 +79,3 @@ mod validate_exit_status;
 mod viewmol_contract;
 #[path = "xtc_extxyz.rs"]
 mod xtc_extxyz;
-
-#[path = "sds.rs"]
-mod sds;
-
-#[path = "mixture.rs"]
-mod mixture;
-
-#[path = "international.rs"]
-mod international;
