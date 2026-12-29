@@ -2,6 +2,8 @@
 
 Fast molecular fingerprints for similarity search and clustering. ECFP4/6, RDKit Morgan, MACCS 166-bit, and topological path fingerprints with Tanimoto/Dice similarity. Pure Rust, WASM-compatible.
 
+The pruning in threshold and top-k similarity search has machine-checked Lean 4 proofs about a reference model, and this crate's search results are tested against it; the Rust code itself is not proved ([scope and results](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/README.md)).
+
 ## Features
 
 - **ECFP fingerprints**: ECFP4 (default), ECFP6, and configurable radius

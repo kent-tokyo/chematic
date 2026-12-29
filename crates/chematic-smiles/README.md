@@ -2,6 +2,8 @@
 
 OpenSMILES parser and writer for Rust. Parses arbitrary SMILES strings into a molecular graph and generates canonical SMILES. Pure Rust, no FFI, WASM-compatible.
 
+Canonical SMILES (without E/Z) are tested with checkers justified by machine-checked Lean 4 proofs about a reference model; the Rust code itself is not proved ([scope and results](https://github.com/kent-tokyo/chematic/blob/main/formal/graph/README.md)).
+
 ## Features
 
 - **SMILES parsing**: read OpenSMILES syntax (aromatic, charges, bonds, isotopes, stereo)

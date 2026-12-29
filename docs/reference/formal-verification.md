@@ -1,9 +1,10 @@
 # Formal verification
 
-Some chematic algorithms have a formal specification in
+chematic's core algorithms have a formal specification in
 [Lean 4](https://lean-lang.org/), with machine-checked proofs about it. The
 Rust implementation is then run against a checker that the proofs justify.
-This page lists what is proved, what is only checked, and what is not
+"Core algorithms" means the areas in [What is covered](#what-is-covered), not
+all of chematic. This page lists what is proved, what is only checked, and what is not
 covered. The Lean sources are in
 [`formal/`](https://github.com/kent-tokyo/chematic/tree/main/formal).
 
@@ -47,12 +48,31 @@ The figures below are from the projects' `run.sh` runs, as of 2026-12-16 (index 
 | Fingerprint similarity search | The population range, intersection cutoff and fold screen never drop a hit. The pruned top-k search returns the full-scan ranking. This assumes monotone IEEE division, which is checked for denominators up to 4,096. | 3.84 million query/fingerprint pairs. |
 | Fingerprint index deltas | A written delta replays to exactly the target index. Any accepted delta keeps IDs ordered, changes no fingerprint and revives no deleted entry. A delta can be written exactly for deletions, compaction and appends. Byte format and checksums are not modelled. | 60,000 base/target pairs and 260,000 tampered deltas. |
 | SDF records and resume | The records of an input, joined, are the input. Resuming at any checkpoint yields exactly the remaining records. Record parsing and output files are not modelled. | 150,000 random inputs. |
-| 3D geometry | The optimal RMSD does not depend on the input poses. DG bound smoothing never excludes a valid geometry. The MMFF94 bond, vdW and electrostatic `dE/dr` is the derivative of the energy. Rotations keep R/S, mirror images swap it, and both keep E/Z. All of this is over exact rationals. | 4,000 random clouds and 1,378 conformer pairs; 6,000 bound matrices; 1.31 million MMFF pair terms; 1,378 molecules for R/S and E/Z. |
+| 3D geometry | The optimal RMSD does not depend on the input poses. DG bound smoothing never excludes a valid geometry. The MMFF94 bond, vdW, electrostatic, angle, stretch-bend, out-of-plane and torsion derivatives are derivatives of the energy terms. Rotations keep R/S, mirror images swap it, and both keep E/Z. All of this is over exact rationals. | 4,000 random clouds and 1,378 conformer pairs; 6,000 bound matrices; 1.31 million MMFF pair terms and 260,046 angular terms; 1,378 molecules for R/S and E/Z. |
 
-Every check found 0 failures on its latest run. Where a check found a real
-bug, the project README records it: a too-small exhaustive MCS (fixed in
-#1371), a SMILES ring-closure bug (`C11`, fixed in #1323), and SSSR on dense
-cages (matches RDKit 2026.03; not changed).
+Every check found 0 failures on its latest run.
+
+## Bugs the checks found
+
+| Bug | How it was found | State |
+| --- | --- | --- |
+| An exhaustive maximum common substructure search could return a result that was too small, and its size could change when the inputs were swapped. | Rust returned less than a common substructure Lean had verified, on 346 of 20,000 random pairs and 4 of 1,778 ChEMBL pairs. | Fixed in #1371, released in v1.2.9 |
+| The SMILES parser accepted a ring closure from an atom to itself (`C11`). | The Kekulé check met a self-loop bond. | Fixed in #1323 |
+| `rdkit_sssr` returns fewer rings than the cycle rank on some dense cages. | Comparison with the cycle rank. | Not changed: it follows RDKit 2026.03, and `find_sssr` is not affected |
+
+## Experimental proofs in AnTT
+
+[`formal/rattle/`](https://github.com/kent-tokyo/chematic/tree/main/formal/rattle)
+holds proofs in AnTT, the proof checker of
+[Rattle](https://github.com/anthropics/rattle), a research preview that is not
+maintained. They are also about models, and the Rust output is compared with
+them. They are not in the theorem list below.
+
+| Area | Proved (in short) |
+| --- | --- |
+| Fingerprint bit vectors | Setting a bit changes only that bit. Word-wise popcount, AND and OR count and combine the set bits. Tanimoto and Dice are symmetric, lie in `[0, 1]`, and are 1 for a vector with itself. |
+| SMILES ring labels | Opening or closing one ring label leaves the others unchanged, and the smallest open label is found. |
+| Building a molecular graph | Adding atoms and bonds keeps neighbour lists equal to the bonds, and a refused bond changes nothing. |
 
 ## How the proofs are kept honest
 
@@ -76,6 +96,8 @@ cages (matches RDKit 2026.03; not changed).
 - The Rust code is not proved, and nothing bounds its floating-point error.
   3D statements are over exact rationals, and Rust's `f64` output is compared
   under stated tolerances.
+- Descriptors, 2D layout, conformer generation as a whole, atom typing and
+  pKa/ADMET have no proofs. They are tested, mostly against RDKit.
 - Some steps sit outside the models:
     - CIP ranking itself.
     - E/Z in canonical SMILES.
@@ -84,7 +106,7 @@ cages (matches RDKit 2026.03; not changed).
     - The chain-rule factors from `dE/dr` and `dE/dθ` to Cartesian gradients
       (`(p_i − p_j)/r` and `d arccos`).
 - Parsers and writers are covered only where a check round-trips through
-  them, as canonical SMILES does.
+  them, as canonical SMILES does, and for SDF record splitting.
 
 ## Reproducing
 
@@ -94,8 +116,9 @@ Each project builds with Lean 4.29.1 alone (no Mathlib) and cargo:
 formal/kekule/run.sh
 formal/graph/run.sh
 formal/fp/run.sh
+formal/sdf/run.sh
 formal/geom/run.sh
-formal/audit.sh graph      # or kekule, fp, geom
+formal/audit.sh graph      # or kekule, fp, sdf, geom
 python3 scripts/checks/check_formal_catalog.py
 ```
 
@@ -106,6 +129,7 @@ that touch the covered Rust files, and `formal-audit.yml` on any change under
 - [kekule](https://github.com/kent-tokyo/chematic/blob/main/formal/kekule/README.md)
 - [graph](https://github.com/kent-tokyo/chematic/blob/main/formal/graph/README.md)
 - [fp](https://github.com/kent-tokyo/chematic/blob/main/formal/fp/README.md)
+- [sdf](https://github.com/kent-tokyo/chematic/blob/main/formal/sdf/README.md)
 - [geom](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/README.md)
 
 ## Theorem list

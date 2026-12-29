@@ -1,6 +1,6 @@
 {
-  "title": "chematic: pure-Rust cheminformatics for Python, Rust, WebAssembly, and MCP",
-  "description": "A bounded, typed cheminformatics runtime with SMILES/SMARTS parsing, molecular descriptors, fingerprints, substructure search, selected chemical formats, Python and WebAssembly bindings, and MCP integration.",
+  "title": "chematic: cheminformatics with machine-checked proofs for its core algorithms",
+  "description": "A pure-Rust cheminformatics engine. Core algorithms have Lean 4 proofs about reference models, and the Rust code is tested against those models. Includes SMILES/SMARTS parsing, molecular descriptors, fingerprints, substructure search, selected chemical formats, Python and WebAssembly bindings, and MCP integration.",
   "upload_type": "software",
   "license": "MIT",
   "version": "1.3.17",
@@ -12,7 +12,8 @@
     "Python",
     "WebAssembly",
     "molecular descriptors",
-    "drug discovery"
+    "drug discovery",
+    "formal verification"
   ],
   "related_identifiers": [
     {

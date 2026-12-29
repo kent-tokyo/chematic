@@ -2,6 +2,8 @@
 
 Pure Rust molecular file format reader/writer — **SDF, MOL V2000/V3000, CML, CDXML, RXN, MDL V2000/V3000**.
 
+Splitting an SDF file into records has a machine-checked Lean 4 proof about a model, and the Rust readers are tested against it; parsing a record is not covered ([scope and results](https://github.com/kent-tokyo/chematic/blob/main/formal/sdf/README.md)).
+
 ## Features
 
 ### MOL Format Support

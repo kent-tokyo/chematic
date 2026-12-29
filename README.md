@@ -12,19 +12,61 @@
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 [![Ask DeepWiki](docs/assets/ask-deepwiki.svg)](https://deepwiki.com/kent-tokyo/chematic)
 
-chematic is a pure-Rust cheminformatics library for searching, analyzing, and drawing molecular structures.
-Python, Rust, Node.js, and browser applications share the same Rust core.
+**A cheminformatics engine with machine-checked proofs for its core algorithms, and RDKit-compatible results by default.**
 
-> **chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
+chematic searches, analyzes and draws molecular structures. Python, Rust, Node.js and browser applications share one pure-Rust core.
 
-Its aim is **formally specified, independently validated kernels**: results are
-checked against machine-checked mathematical specifications and independent
-reference implementations, not only against another toolkit's output. Each
-claim below says which of these it rests on. [How correctness is established](#how-correctness-is-established)
+- **Proofs.** They are written in Lean 4 and are about mathematical models of the algorithms, not about the Rust code itself. The Rust code is tested against those models on generated and real molecules. [What is proved and what is not](#how-correctness-is-established) · [Every theorem](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+- **RDKit compatibility.** Default results follow RDKit 2026.09. Documented exceptions keep chematic's own method, such as `Mol.ecfp4()`; `Mol.rdkit_ecfp4()` returns RDKit's bits. On one million ChEMBL molecules and 100 SMARTS patterns, all 100 million decisions agreed. The `rdkit_compat` Python module accepts RDKit-style calls for a documented subset and refuses the rest with an error. [Measured agreement](docs/reference/rdkit-comparison.md) · [Migrate from RDKit](docs/reference/rdkit-migration.md)
 
 [日本語](README_ja.md) · [中文](README_zh.md) · [Documentation](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
+## How correctness is established
+
+chematic uses three levels of evidence and says which one a claim rests on.
+
+| Level | What it means |
+|---|---|
+| **Proved** | A theorem about a reference model, checked by Lean 4 with no `sorry` and only Lean's standard axioms. |
+| **Checked against the proof** | The Rust output is judged by a checker that the theorems justify, on generated inputs and real molecules. |
+| **Differentially tested** | The Rust output is compared with an independent implementation, mostly RDKit, on fixed datasets. |
+
+### Proved, and checked in Rust
+
+| Algorithm | Proved about the model | Rust runs judged, 0 failures |
+|---|---|---|
+| Kekulé assignment | The reference search finds an assignment exactly when one exists. | 2.2 million random graphs, 33,000 molecules |
+| Graph edits | Removing atoms or bonds and renumbering keep bond directions and stereo marks on the same atoms and bonds. | 950,000 edit steps |
+| SMARTS search | The screens that skip molecules never reject a real match (bond screens: queries without parallel bonds). | 340,000 generated and 14,000 ChEMBL screening pairs |
+| Maximum common substructure | The pruning bound and the branching rule never lose an optimum. | 67,016 exhaustive searches on inputs of up to six atoms |
+| Rings | `[R]` matches exactly the atoms on a simple cycle. A certified ring set is a cycle basis; smallest total size is not proved. | 306,000 graphs and 8,300 molecules |
+| Canonical SMILES | Two molecules whose strings parse back to the same graph, with checked certificates, are the same molecule. Tetrahedral stereo is included, E/Z is not. | 104,752 strings from 26,138 molecules |
+| Similarity search | The pruned top-k search returns the full-scan ranking, assuming IEEE division is monotone (checked for denominators up to 4,096). | 3.84 million query/fingerprint pairs |
+| SDF records | Splitting loses no line, and a resumed run gets exactly the remaining records. | 150,000 random inputs |
+| 3D geometry (exact rationals) | The best RMSD does not depend on the input poses. Bound smoothing never excludes a valid geometry. MMFF94 `dE/dr`, `dE/dθ` and torsion terms are derivatives of the energy. Rotations keep R/S and mirror images swap it. | 1.31 million MMFF94 pair terms, 1,378 molecules for R/S and E/Z |
+
+Sources: [kekule](formal/kekule/README.md), [graph](formal/graph/README.md), [fp](formal/fp/README.md), [sdf](formal/sdf/README.md), [geom](formal/geom/README.md). Experimental proofs of fingerprint bit vectors, SMILES ring labels and graph building use another proof checker ([rattle](formal/rattle/README.md)).
+
+This work has found real bugs. An exhaustive MCS search could return a result that was too small and depended on input order; the Lean checker found it, also on 4 of 1,778 ChEMBL pairs, and it was fixed in v1.2.9. The Kekulé check exposed a SMILES parser that accepted an atom bonded to itself (`C11`), also fixed. Each project also plants deliberate bugs in the Rust code and requires the checker to catch them.
+
+### RDKit compatibility
+
+Where a specification gives one right answer, that answer is meant to be the default, even if RDKit differs. Chiral SMARTS with an omitted ligand is one such case from 1.4.0. Where the value is a matter of definition, such as aromaticity, descriptors or standardization, the default follows RDKit (currently 2026.09). That makes migration easier and gives an independent implementation to test against. The published 1.3.14 wheel agreed with RDKit 2026.9.3 on every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison over 6,000 ChEMBL and NCI rows ([record](benchmarks/2026-12-26-wheel-1314/README.md)). On molecule sets chosen before testing, stereochemistry had 0 differing molecules in 1,201, and MCS had 0 mismatches in 2,412 comparisons ([latest results](benchmarks/README.md#latest-results-against-rdkit)).
+
+Agreement with RDKit shows compatibility, not correctness.
+
+### What is not guaranteed
+
+- The Rust code is not formally proved, and nothing bounds its floating-point error.
+- Chemistry rules have no independent specification. Which atoms must take a double bond, for example, follows RDKit.
+- CIP ranking, descriptors, 2D layout, conformer generation as a whole and pKa/ADMET are tested, not proved.
+- MCS optimality is checked against an exact search only up to six atoms. Larger inputs are tested against common substructures that Lean has verified.
+
+Outside a documented domain, APIs **fail closed**: they return a typed error or a diagnostic instead of an approximation. Per-release evidence is in the [validation report](docs/reference/validation.md).
+
 ## Speed
+
+**chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
 
 Each value is the median of three runs of the published Python wheels on one GitHub-hosted Linux machine (AMD EPYC), using a single thread. Both processed every row. Morgan fingerprints matched on every row, and TPSA values agreed within 1e-9.
 
@@ -80,33 +122,6 @@ The current release is **v1.3.17**. See [release notes](https://github.com/kent-
 - Read and write MD trajectories (XTC, TRR, DCD and others) and compute RMSD, RMSF and radial distribution functions; extract isosurfaces from volumetric grids (Cube, MRC, XSF, DelPhi PHI).
 
 To use it inside an existing workflow, see [chematic with RDKit, pandas, scikit-learn, DeepChem and KNIME](docs/use-cases/python-ecosystem.md).
-
-## How correctness is established
-
-chematic separates three levels of assurance and names the level for each claim.
-
-| Level | What it means | Where it applies today |
-|---|---|---|
-| **Proved** | A theorem checked by Lean 4, with no `sorry` and only Lean's standard axioms. | Kekulé assignment (graph part): the checker decides exactly the specification, and the reference search is sound and complete, so it finds no assignment **iff** none exists. Aromatize → kekulize round trip: a round trip that passes the check keeps every atom's valence, hydrogens and charge, and only moves aromatic double bonds (the new ones are a Kekulé assignment covering exactly the atoms that had one). [formal/kekule](formal/kekule/README.md)<br>Graph edits (reference model): removing atoms or bonds and renumbering keep every atom, bond, bond direction and stereo mark on the same physical item, and the identity renumbering changes nothing, so metadata survives reordering. MCS certificates: the embedding checker decides the specification, and an embedding as large as `G` is `G` itself. Exact MCS reference: for the default two-input objective, the Lean search enumerates every correspondence and its optimum is attained. SMARTS screens: the atom-count and implied-element screens never reject a real match, and neither do the bond and two-bond-path bits a prepared query requires (for queries without parallel bonds, whatever the atom order or the direction a path is read in), and neither do the atom-label bits (element, aromatic flag, charge, hydrogen count and degree pinned by a query atom) when every query atom's label holds on some target atom. Threshold MCS: the largest of the three pairwise maxima bounds every candidate valid in at least one pair. MCS reachability pruning: the per-element bound never cuts off a valid completion. MCS branching: the include branch and the exclude state (edges from the mapping to the frontier atom dropped, and the atom itself excluded only once no other neighbour can reach it) together cover every valid extension of a search node, whatever the objective, comparators or options, so branching never loses an optimum; the exact reference is also proved for the bond-first objective. SMARTS matches with single, double, any and unspecified bonds: an exhaustive reference answers yes exactly when some atom assignment satisfies every condition. Ring atoms (`[R]`): a path search answers yes exactly when a simple cycle passes through the atom. Canonical SMILES: if two molecules' canonical strings parse back to the same graph with checked certificates, the molecules are isomorphic (atoms, charges, hydrogens, isotopes, bonds and tetrahedral stereo; E/Z not yet modelled). Cycle bases: a ring set that passes the certificate check (spanning forest, ring count equal to the cycle rank, and a checked GF(2) inverse) consists of simple cycles that are independent and span the cycle space; smallest total size is not proved. [formal/graph](formal/graph/README.md)<br>Fingerprint similarity search (reference model): the population range, the smallest-passing-intersection cutoff and the 128-bit parity-fold screen never drop a fingerprint whose rounded Tanimoto score reaches the threshold, and the pruned top-k search (in any visiting order, with the bounded heap, and on the threshold-1.0 path) returns exactly the full-scan ranking. This assumes IEEE 754 division is monotone, which is checked for every denominator up to 4,096. [formal/fp](formal/fp/README.md)<br>3D geometry (reference model, exact rationals): moving either input of a superposition by a rigid motion does not change the optimal RMSD, and the centroid shift is the best translation. Triangle smoothing of distance-geometry bounds (the RDKit loop, with its tolerance relaxation) never excludes a geometry that met the input bounds, and reports inconsistency only when none exists. For the MMFF94 bond-stretch, van der Waals and electrostatic terms, the closed-form `dE/dr` in the gradient code is the derivative of the energy formula. Under any rotation plus translation the signed volume behind R/S is kept and under a mirror image it is negated, and the dihedral cosine behind E/Z is kept by both. Angle and torsion terms are not covered, and nothing bounds Rust's rounding error. [formal/geom](formal/geom/README.md) |
-| **Checked against the proof** | The Rust output is judged by the proved checker on generated and real inputs. | Rust `kekulize` on about 2.2 million random graphs and 33,000 molecules: no invalid assignment and no wrong refusal. The run also found a SMILES parser bug (ring closure to itself, `C11`), since fixed. It re-runs in CI whenever the Rust kekulizer changes. The aromatize → kekulize round trip on the same corpora (32,412 molecules, 417,914 aromatic bonds) and 16,848 random fused systems passes, 0 failures; two wrong must-match rules that the first check cannot see are caught.<br>Rust graph edits: about 950,000 edit steps compared field by field with the reference, 0 mismatches. Rust MCS: every returned query must embed into both inputs, reach every common subgraph Lean has verified, and keep its size when the inputs are swapped or renumbered. This found a real bug (an exhaustive MCS could be too small and depend on input order), fixed in #1371 for v1.2.9. On inputs of up to six atoms, Rust's exhaustive MCS equals the Lean optimum in both input orders, for the atom-first and the bond-first objective (67,016 comparisons over three seeds); three planted branching and bound bugs, among them the #1371 one, are each caught.<br>SMARTS screens: 4,106 atom-only queries give the same match result in both Rust matchers and in Lean. The bond and two-bond-path bits Rust builds equal the Lean reference on 300,054 generated and 7,000 ChEMBL query/target pairs, 0 mismatches; a deliberately wrong screen that reads target paths in one direction only is caught by the fixed cases. The atom-label bits equal the Lean reference on 40,044 generated and 7,000 ChEMBL query/target pairs, every one of the 438,600 query/target atom pairs a query atom's predicate accepts satisfies its label, and three planted bugs (hydrogen count pinned in the degree field, explicit H neighbours left out, keys required for partly pinned fields) are each caught.<br>SMARTS matches with bonds: on 300,051 queries of up to 4 atoms against targets of up to 6 atoms, the plain matcher, the perceived matcher and `PreparedQuery` agree with the Lean reference, 0 false positives and 0 false negatives each.<br>Ring atoms: `[R]` and `[!R]` agree with the Lean reference on every atom of 300,042 graphs and 3,256 ChEMBL molecules (1.7 million atoms); answering `[R]` with the 2-core, which also counts a chain joining two rings, is caught.<br>Canonical SMILES: 26,138 molecules without E/Z stereo, each written in four atom orders (104,752 strings, 35,872 tetrahedral centers): every string parses back to a graph certified isomorphic to the input with every tetrahedral configuration kept, and every renumbering gives the same string; four planted writer bugs (ties left to input order, a dropped `+1` charge, uncorrected or inverted chirality tags) are each caught.<br>SSSR: every ring set of `find_sssr` and its Horton reference on 6,032 generated graphs and 5,105 ChEMBL molecules (68,878 rings) is certified as a cycle basis; a dependent ring, a missing ring and scrambled ring atoms are each caught.<br>Fingerprint search: both Rust indexes agree with a Lean full scan on 3.84 million query/fingerprint pairs (about 134,000 searches, thresholds set exactly at observed scores and one double either side) and on an exhaustive 8-bit case spread across fold blocks; five deliberately wrong pruning or ranking steps are each caught.<br>3D geometry: Rust's Kabsch fit on 4,000 random clouds and 1,378 ChEMBL conformer pairs (inputs moved by exact rational rotations), DG bound smoothing on 6,000 dyadic matrices (equal to the Lean replay, every witness kept), MMFF94 energy and gradient on 1,038 embedded molecules (1.31 million pair terms, within 1e-9 of the exact sums) and R/S and E/Z on 1,378 molecules after exact rotations and mirror images (1,439 centers, 335 double bonds): 0 failures; 14 planted bugs are each caught. |
-| **Differentially tested** | Outputs compared with an independent implementation on pinned corpora, with versions and SHA-256 hashes recorded. | Published 1.3.14 wheel vs RDKit 2026.9.3: 1,000 of 1,000 rows agree for 8 descriptor and fingerprint operations, and every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison on 6,000 ChEMBL/NCI rows agrees. [v1.3.14 record](benchmarks/2026-12-26-wheel-1314/README.md) On `main`, chirality-aware substructure search has 0 mismatches in 310,149 ordered comparisons with RDKit.<br>Pre-registered unseen sets vs RDKit 2026.09.3: stereochemistry 0 differing molecules on 1,201 new PDB components; MCS with FMCS options 0 mismatches in 2,412 comparisons; 2D and reaction drawings with fewer clashes and crossings than RDKit and Indigo. [Latest results](benchmarks/README.md#latest-results-against-rdkit) |
-
-The [formal verification page](https://kent-tokyo.github.io/chematic/reference/formal-verification/) lists every proved theorem, what each check covers, and what is not covered.
-
-Outside a documented domain, APIs **fail closed**: they return a typed error or
-a diagnostic instead of an approximation (for example `rdkit_compat` options,
-`canonical_smiles_stable_key()` and the CDXML parse report).
-
-**What is not guaranteed.** The Rust implementation itself is not formally
-proved; the proof covers the specification and a Lean reference search, and
-Rust is checked against them on the inputs tested. The chemistry rules that
-choose which atoms must take a double bond follow RDKit and have no independent
-specification. MCS optimality is checked against an independent exact search only for
-inputs of up to six atoms; larger inputs are tested against verified witnesses, and the chemistry of edits (valence, implicit
-H) is outside the graph model. Canonicalization, 3D embedding, force fields and
-pKa/ADMET are tested, not proved. Agreement with RDKit shows parity, not correctness:
-where a mathematical answer exists, the specification decides.
-Details and per-release evidence: [Validation](docs/reference/validation.md).
 
 ## Use it
 
@@ -194,8 +209,9 @@ Trajectories, volumetric surfaces, pKa/ADMET, IUPAC name generation,
 Markush/polymer, rich CDXML editing and the RDKit-style API are experimental or
 cover a documented subset.
 
-Defaults follow RDKit (currently 2026.09). Methods of chematic's own are
-additive and opt-in, and each is scoped before it is built; see the
+Defaults follow the specification where one gives a definite answer, and RDKit
+(currently 2026.09) elsewhere. Methods of chematic's own are additive and
+opt-in, and each is scoped before it is built; see the
 [roadmap](ROADMAP.md#direction).
 
 `canonical_smiles()` is not a universal identity key. Use the fail-closed

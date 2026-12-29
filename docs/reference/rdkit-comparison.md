@@ -1,9 +1,15 @@
 # chematic and RDKit
 
-chematic is a local-first Rust chemistry library for Rust, Python and
-WebAssembly. RDKit has a broader, more mature chemistry and Python ecosystem;
+chematic is a separate engine, not a Rust version of RDKit. Its core algorithms
+have [machine-checked proofs](formal-verification.md) about reference models,
+and its Rust code is tested against those models. Default results follow RDKit
+so that migration is easy and an independent implementation can check them,
+except where a specification gives a definite answer that differs. See the
+[order of defaults](https://github.com/kent-tokyo/chematic/blob/main/ROADMAP.md#direction).
+
+RDKit has a broader, more mature chemistry and Python ecosystem;
 it is the better choice when a workflow needs an unsupported API or production
-3D breadth. chematic is not a drop-in reimplementation.
+3D breadth. Agreement below shows compatibility, not correctness.
 
 For individual API mappings, see [migration](rdkit-migration.md). For actual
 support and refusal boundaries, see [compatibility scope](compatibility-scope.md).
