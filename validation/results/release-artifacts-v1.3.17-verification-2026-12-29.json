@@ -1,0 +1,524 @@
+{
+  "schema_version": 2,
+  "version": "1.3.17",
+  "commit": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+  "checked_at": "2026-12-29T00:55:55+00:00",
+  "crates_io": {
+    "ok": true,
+    "crate_count": 30,
+    "crates": [
+      {
+        "crate": "chematic-3d",
+        "sha256": "0d2704a0df4523460979a429d8985e9e86cb1096d138fce1c63d4836cb1b92ab",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-chem",
+        "sha256": "65b8ac9e9d27cfa03c3ed980c8105055918026d82e159c441aac9b9b9adb62e9",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-cip",
+        "sha256": "a2cd163dd945a0d97f6be9d989417ec802b3ae339d0c6221f6dfa99e876268f5",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-cli",
+        "sha256": "9f0af4eb813b9271b4fea6b7ba967f0c447f5f001fdb2ffc9a9e259bf12af49e",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-core",
+        "sha256": "e3d850cb237713f414f1e9c655bf35cfa3805613b92c8258e859dcf4722fc0e2",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-crystal",
+        "sha256": "e67068602793d33bfc7656098dec69b827a9e382f7065d4b84c3f8647224e734",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-depict",
+        "sha256": "a96f03ac87bfffffbedb3269ac303b4d16c2fd3a460947acf1ddfc74a93d9768",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-elements",
+        "sha256": "8482af0617434c7ec29a20187f53a8ed77426a11e5e400d5a3df2001f8bff4a3",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-ewald",
+        "sha256": "dcc713760f786889e91dcab712190c986b59b168714635c55982fa33bac37cf3",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-ff",
+        "sha256": "12409efea4854ea504a98352f3da7b762d8eaf028a22fb6ee9cb90d641db6a58",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-fp",
+        "sha256": "64ecb4eb15cf5de097d49ede77033a51550777341f894bdbcc52f530ee8c4288",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-ghs",
+        "sha256": "6e512f215200ad7f7f64ac9878823cbacd739610db157dcf64111e436bf3b078",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-inchi",
+        "sha256": "d9e122d135a647539cb51486d6c6326af8a2a5b38b2a9126c3e59760575b5d2d",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-iupac",
+        "sha256": "d508b2bdcfc72e866b07dcb26905944457422d4ce9638e13f826f78c886fec52",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-mcp",
+        "sha256": "d3998ac5471772898dba23fdd0dc7f3435d9563c2292daf7978e830c89d79391",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-mol",
+        "sha256": "0b37a2e83441b083415ae0ec3da2414aff1ca673d196cd41066d17f54f94171c",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-names-cjk",
+        "sha256": "60c41ac1af6d4d1816115ef251c131bc1eb9e4922293dbe7faffbd42e58e680f",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-names-en",
+        "sha256": "02f8d16494aa7343d724eeb418b56db4670b29d4d4913f6baf446c60f62b5ba3",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-nuclear-data",
+        "sha256": "e36fb5a22c036e39f91b92b78cda72540051b03acba608e6201b96e2098597df",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-perception",
+        "sha256": "5a9fe8a6a319822cb23aaf4323270240b9073c6e101243b1dc78e8fbd20bcb97",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-regulatory",
+        "sha256": "c7aa971e8a8e0a9f3d4bca452b8a63316e845f61e4395647e3511019f395193a",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-resolver",
+        "sha256": "c1d128edcd584a1de743e732cc4ad4c088634849c370c8301fe2bfc21957f11c",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-rxn",
+        "sha256": "cc9320c7bc4380bbed6971f0715503c63309ab72df2de4ae7bcf186e71db3b0d",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-sds",
+        "sha256": "3af53823f763eb99840642c2e7a8b8780bdb731e7938e9073d77dfd591ba1a33",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-smarts",
+        "sha256": "32b8f13b9b3168e1045b2112a2255dd8f5dad214dc2ca409bb735ad50b04483d",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-smiles",
+        "sha256": "dfdc3f750c4afd6438765f968b565cf5801e5c48950d5cb749e15882bdfd995d",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-surface",
+        "sha256": "e12ea1e210118b5a545de322619d938b7ac7a083c61b6267e994eb547936d6d5",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-trajectory",
+        "sha256": "c5d9048ee7cfd78f3cf3e60ab644c73c84dd094f73d04d969a25b4fd95614292",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic-wasm",
+        "sha256": "d900829c1f3284a5cb19bb32155efeb472385b07d06382799fdf345d25d1c3aa",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      },
+      {
+        "crate": "chematic",
+        "sha256": "185c5dcd685ceaa5431f4bc4c1e26a6cf46481444f5114c44b7592297c890bff",
+        "index_checksum_match": true,
+        "yanked": false,
+        "vcs_sha1": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+        "vcs_match": true
+      }
+    ]
+  },
+  "npm": {
+    "name": "@kent-tokyo/chematic",
+    "version": "1.3.17",
+    "git_head": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+    "git_head_match": true,
+    "tarball_sha256": "0e4ed06c5a3db71b22ccf578154478cea03e9f8cef36ffadcabd31fd18fae4f2",
+    "integrity_match": true,
+    "ok": true
+  },
+  "npm_lite": {
+    "name": "@kent-tokyo/chematic-lite",
+    "version": "1.3.17",
+    "git_head": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+    "git_head_match": true,
+    "tarball_sha256": "f08f0a9eddcdf30dae54ee195e1d49a2d0af01bb91914eaec3abb27d9ac2a22c",
+    "integrity_match": true,
+    "ok": true
+  },
+  "pypi": {
+    "ok": true,
+    "wheel_count": 33,
+    "sdist_count": 1,
+    "layout_error": null,
+    "files": [
+      {
+        "filename": "chematic-1.3.17-cp310-cp310-macosx_10_12_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "7c2f9eb6037d1b36860aa010065d9ad209062e75ae361b3346afa9f8127c7091",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp310-cp310-macosx_11_0_arm64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "2070e89ac8008449762038a033135823561c4a4b11db37be1f68bc03ae62c8ec",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "04200053db9228cb1fdf7dfac5f143fc9058cf5d314ee17f59875e6030c19c13",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "d80c2d3f38baa1c354873c44822850660f981cae59620f93e6c3f384c2d909c2",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp310-cp310-win_amd64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "d34b273a525d3a900e5413babea01b1643e38a1ca0feecd722b057c713ec0849",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp311-cp311-macosx_10_12_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "0e94ce62e0fa14198fabd2969d9164eda7b996b3264b34f6ff873bbc260a84fb",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp311-cp311-macosx_11_0_arm64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "8ff3ff742c19710c943fa0e0c7a1be8547fc3796e6506487dbfb75c65155e057",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "18cd19deaf97fc34d68ed1980d022202d38ae488b45be98c96349bed9cb5e858",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "a899ec64b7228801f99dd056dad02cd9b80fb99ee0e478178c867dac07b2a3c4",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp311-cp311-win_amd64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "0a19ce1381ef11660c4fcae59f9f2734c422caa62e2f660843e6bc16f84b53eb",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp312-cp312-macosx_10_12_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "2f874610a786211f97e5b45c87680d736dc5ad485226045b2883930109b9575d",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp312-cp312-macosx_11_0_arm64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "425309d204f23522a361d6159ecfa941fa04c588101f66e7a32021de6ba24d49",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "4dd510da4393798ccd9cdf7e6ea015fba5c426cf236592632998586c9672038d",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "e13f48c24e01b8485e98b8517fc68833855e02ccf92408a1aab408b7aa45d345",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp312-cp312-manylinux_2_31_riscv64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "ff11f26f834198616fd1344608c8372359d6eb8a42bf29d7d9c0bfa15746d0fb",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp312-cp312-win_amd64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "f45d817f88e0cfd079b9e58aa9ae0e22ac61a47b72b5d4ac72e610d13cbacd93",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp313-cp313-macosx_10_12_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "7d7871751cc2668946442e8b2a039c140edfd1fea1fd8da62055ea2a55760249",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp313-cp313-macosx_11_0_arm64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "4c6a2efec3e2d2e7d3a5f2f4ec009c4f2c35057e96dfc390b349270847099de2",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "882039bdff275effa1b1c51049d9ab531649bec0fd32c00ca8783f6e539473cf",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "7a1447cc5d3986cecfe834b5ce7e4ebb7e062fdf1d99eeac9228005591d5839d",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp313-cp313-manylinux_2_31_riscv64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "dbebc0e9a109e46e5fb95a23d1faff3fff6679f047f735c557ee72e5ef1ebddb",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp313-cp313-win_amd64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "5cc667a3da010ae2a0b132a9239a3679acb6ebba35ae1526052cbcc54f42ac4c",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp314-cp314-macosx_10_12_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "b7085a478aed523b5231e92d1bc83ee0d4d852fcb112a0c0082f06dfec1efa8a",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp314-cp314-macosx_11_0_arm64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "b12ad407b1c67fda8cfbe710192c8e7c55c035842f576ce1d7cf9eee559e3739",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "cccc666fcff2ed118da139365e8c1fc1d9906db07cf3948a52f9e8ac6c8990db",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "44437078b252c7fd5182dbc1d4aa6b0f47f0015ec498f6fe5b0eabdc6ad2055b",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp314-cp314-manylinux_2_31_riscv64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "d93de1fe503864c6492bdd62cf02f753f96a13ef375c32deeac607e4c9df3b00",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp314-cp314-win_amd64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "a1f6cb411f7570966dd296ffc11b732661dcfffb3f4cf73bf1d5a1a37aef926e",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp39-cp39-macosx_10_12_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "062fe79d034a7638631272fc2b51eb2c39e934c29edf559eace83e04e45eeb49",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp39-cp39-macosx_11_0_arm64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "198f2247060e77ee2a5463ab566940b5fdd37ff08294ce72e461cd8389ff8a1f",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp39-cp39-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "b86b79da4de9b9433e7024c1e51e42991f60c90ec00a764862a59523d0722361",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp39-cp39-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "b618b87790a618547d2fa8369246a2e4f0a624921aa2761007defa75f474b4ae",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17-cp39-cp39-win_amd64.whl",
+        "packagetype": "bdist_wheel",
+        "sha256": "b04285bfa028c6e23f03f7826c09ea53da0846e12f5f31c70f554f0da0306a71",
+        "digest_match": true,
+        "yanked": false
+      },
+      {
+        "filename": "chematic-1.3.17.tar.gz",
+        "packagetype": "sdist",
+        "sha256": "1a305b12646c5001c9a811b435cac92734608030bda36e26dd139741fd1bc9ee",
+        "digest_match": true,
+        "yanked": false
+      }
+    ]
+  },
+  "github_release": {
+    "tag": "v1.3.17",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-29T00:55:34Z",
+    "tag_commit": "9c0c20beb8f1a5018da02e3c3aa3d333c8862927",
+    "ok": true
+  }
+}
