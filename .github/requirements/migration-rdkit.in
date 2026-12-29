@@ -1,0 +1,4 @@
+rdkit==2026.9.3
+numpy<3
+pandas<3
+polars<2

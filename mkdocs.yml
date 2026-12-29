@@ -87,6 +87,8 @@ nav:
     - 元素条件搜索 (中文): reference/element-search-zh.md
     - "RDKit Migration: Check Compatibility": reference/rdkit-migration.md
     - "RDKit Migration: Translate Code": reference/rdkit_cheatsheet.md
+    - "RDKit Migration: Side-by-Side Examples": reference/rdkit-examples.md
+    - "RDKit Migration: rdkit_compat Coverage": reference/rdkit-compat-api.md
     - Upgrading from older releases: reference/upgrading.md
   - Chemilva (SDS, GHS, regulation): chemilva/README.md
   - Formats & Bindings:

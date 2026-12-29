@@ -110,7 +110,7 @@ failure handling, supported chemistry, and evidence before choosing a toolkit.
 | A Rust service or CLI | [Rust server guide](use-cases/rust-server.md) |
 | An MCP-enabled agent | [AI-assisted analysis](use-cases/ai-drug-discovery.md) |
 | A reproducible research workflow | [Researcher guide](reference/researchers.md) |
-| A migration from RDKit | [Check compatibility before migrating](reference/rdkit-migration.md), then [translate RDKit code](reference/rdkit_cheatsheet.md) |
+| A migration from RDKit | [Check compatibility before migrating](reference/rdkit-migration.md), then [translate RDKit code](reference/rdkit_cheatsheet.md) with [103 side-by-side examples](reference/rdkit-examples.md) |
 
 ## Release verification
 
