@@ -35,6 +35,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Python (about 1.8–4x for 3,000 molecules), symmetry-aware conformer
   clustering when duplicates exist (about 1.8x), `diff_molecules` (1.6x) and
   SMARTS mismatch explanations (1.4–1.9x for larger queries).
+- NMR shifts come from a new model (`chematic-additive-nmrexp-4`, fitted to
+  twice as much of NMRexp), so predicted values change. On the reported half of
+  nmrshiftdb2 the mean error went from 2.82 to 2.75 ppm for 13C and from 0.259
+  to 0.257 ppm for 1H
+  ([record](validation/results/nmr_shift_model-nmrexp-4.json)); over 13 common
+  solvents the 13C mean error went from 1.93 to 1.50 ppm.
 - Reading SDF files with 2D coordinates runs about 15% faster, with unchanged
   outputs.
 - The Python wheels use mimalloc 3.7.3. Peak memory was 4–10% lower in a small

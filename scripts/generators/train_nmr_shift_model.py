@@ -49,19 +49,19 @@ from scipy.sparse import linalg
 ROOT = Path(__file__).resolve().parents[2]
 DUMPER = ROOT / "target/release/examples/nmr_features"
 DATA = ROOT / "crates/chematic-chem/src/nmr_data"
-RECORD = ROOT / "validation/results/nmr_shift_model-nmrexp-3.json"
+RECORD = ROOT / "validation/results/nmr_shift_model-nmrexp-4.json"
 
 NUCLEI = {"13C": "c13", "1H": "h1"}
-SAMPLE = {"13C": 200_000, "1H": 400_000}
+SAMPLE = {"13C": 400_000, "1H": 800_000}
 # A local feature needs this many rows to be fitted, so that rare atoms still get
 # an estimate; the finer features, which only refine one, need more.
 MIN_ROWS = 8
-MIN_ROWS_FINE = 100
+MIN_ROWS_FINE = {"13C": 60, "1H": 100}
 OUTLIER = {"13C": 12.0, "1H": 1.2}
 # Stages fitted together, and the number of assignment rounds for each.
 SCHEDULE = (((0,), 8), ((0, 1, 3, 4), 8), (tuple(range(8)), 12))
 RIDGE_LOCAL = 1.5
-RIDGE_FINE = 2.0
+RIDGE_FINE = {"13C": 3.0, "1H": 2.0}
 TARGET_MAE = {"13C": 3.0, "1H": 0.27}
 
 
@@ -267,7 +267,7 @@ def solve(matrix, weight, penalty, target, start):
         transposed @ (weight * target),
         x0=start,
         rtol=3e-4,
-        maxiter=60,
+        maxiter=200,
         M=sparse.diags(1 / diagonal),
     )
     return solution
@@ -280,7 +280,7 @@ class Model:
         size = len(book.ids)
         stage = np.array([key >> 61 for key in book.ids], np.int8)
         seen = (data.matrix > 0).T @ data.counts.astype(float)
-        enough = seen >= np.where(stage == 0, MIN_ROWS, MIN_ROWS_FINE)
+        enough = seen >= np.where(stage == 0, MIN_ROWS, MIN_ROWS_FINE[nucleus])
         limit = OUTLIER[nucleus]
         weights = np.zeros(size)
         estimate = data.prior
@@ -288,7 +288,7 @@ class Model:
         for stages, rounds in SCHEDULE:
             kept = np.flatnonzero(enough & np.isin(stage, stages))
             matrix = data.matrix[:, kept].tocsr()
-            penalty = np.where(stage[kept] == 0, RIDGE_LOCAL**2, RIDGE_FINE**2)
+            penalty = np.where(stage[kept] == 0, RIDGE_LOCAL**2, RIDGE_FINE[nucleus] ** 2)
             solution = weights[kept]
             for round_ in range(rounds):
                 target = data.assign(estimate)
@@ -351,7 +351,7 @@ def main() -> int:
     args = parser.parse_args()
     record = {
         "schema_version": 1,
-        "method": "chematic-additive-nmrexp-3",
+        "method": "chematic-additive-nmrexp-4",
         "training_data": {
             "name": args.nmrexp.name,
             "license": "CC BY 4.0",
@@ -377,7 +377,12 @@ def main() -> int:
         train = [m for m in molecules if not held_out(m[0])]
         calibration = [m for m in molecules if held_out(m[0])]
         size = len(book.ids)
-        model = Model(Peaks(train, nucleus, size), nucleus, book)
+        data = Peaks(train, nucleus, size)
+        training_molecules = len(train)
+        # The molecule lists are no longer needed and take most of the memory.
+        del molecules, train
+        model = Model(data, nucleus, book)
+        del data
         unseen = Peaks(calibration, nucleus, size)
         shifts = unseen.assign(model.intercept + unseen.matrix @ model.weights).tolist()
         held = errors(model, zip(unseen.carbons, shifts))
@@ -405,7 +410,7 @@ def main() -> int:
         absolute = np.array([e for _, e in test])
         within = np.mean([e <= uncertainty.get(c.kind, default) for c, e in test])
         result = {
-            "training_molecules": len(train),
+            "training_molecules": training_molecules,
             "calibration_molecules": len(calibration),
             "terms": int(model.known.sum()),
             "uncertainty_scale": round(scale, 3),
