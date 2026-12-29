@@ -3,8 +3,8 @@
 <h1>Cheminformatics with machine-checked proofs</h1>
 
 <p class="chm-subhead">Core algorithms are proved in Lean 4 as mathematical
-models, and the Rust code is tested against those models. One Rust core serves
-Python, Rust, Node and the browser, where molecules stay on the user's device.</p>
+models, and the Rust code is tested against those models. Default results
+follow RDKit. One Rust core serves Python, Rust, Node and the browser.</p>
 
 <div class="chm-cta-row">
   <a class="chm-btn chm-btn-primary" href="getting_started/installation/">Install chematic</a>
@@ -39,6 +39,24 @@ fixed.
 
 [Every theorem, check and gap](reference/formal-verification.md)
 
+## RDKit-compatible by default
+
+Default results follow RDKit 2026.09, so existing workflows can be compared
+and moved step by step. Documented exceptions keep chematic's own method, such
+as `Mol.ecfp4()`; `Mol.rdkit_ecfp4()` returns RDKit's bits.
+
+| Area | Agreement with RDKit |
+|---|---|
+| SMARTS search | All 100 million decisions on one million ChEMBL molecules |
+| Maximum common substructure | 600 of 600 calls on unseen ChEMBL molecules, Python defaults |
+| Stereochemistry | No differing molecule among 1,201 unseen PDB components, default settings |
+| 3D (ETKDG and MMFF94) | Same coordinates on 299 unseen PDB ligands, Linux and Windows |
+
+chematic is not a drop-in replacement: the `rdkit_compat` Python module covers
+a documented subset and refuses the rest with an error.
+
+[Measured agreement](reference/rdkit-comparison.md) · [Migrate from RDKit](reference/rdkit-migration.md)
+
 ## One million molecules with chematic 1.3.14
 
 **chematic 1.3.14 screened one million ChEMBL molecules against 100 SMARTS patterns in 17.2 seconds. All 100 million decisions agreed with RDKit.**
@@ -67,9 +85,6 @@ Morgan fingerprints and TPSA values within 1e-9.
   and resource limits are explicit outcomes.
 - **Reproducible claims:** compatibility and performance results identify the
   version, corpus, operation, options, and failure policy.
-- **RDKit-compatible defaults:** default results follow a named RDKit release,
-  which makes migration easier and gives an independent implementation to test
-  against.
 - **Checked data:** `chematic validate` checks SDF
   files record by record, `chematic convert --checked` reads every written
   record back, `chematic diff` compares two files aspect by aspect, and a

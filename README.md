@@ -12,11 +12,12 @@
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 [![Ask DeepWiki](docs/assets/ask-deepwiki.svg)](https://deepwiki.com/kent-tokyo/chematic)
 
-**A cheminformatics engine with machine-checked proofs for its core algorithms.**
+**A cheminformatics engine with machine-checked proofs for its core algorithms, and RDKit-compatible results by default.**
 
 chematic searches, analyzes and draws molecular structures. Python, Rust, Node.js and browser applications share one pure-Rust core.
 
-The proofs are written in Lean 4 and are about mathematical models of the algorithms, not about the Rust code itself. The Rust code is tested against those models on generated and real molecules. [What is proved and what is not](#how-correctness-is-established) · [Every theorem](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+- **Proofs.** They are written in Lean 4 and are about mathematical models of the algorithms, not about the Rust code itself. The Rust code is tested against those models on generated and real molecules. [What is proved and what is not](#how-correctness-is-established) · [Every theorem](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+- **RDKit compatibility.** Default results follow RDKit 2026.09. Documented exceptions keep chematic's own method, such as `Mol.ecfp4()`; `Mol.rdkit_ecfp4()` returns RDKit's bits. On one million ChEMBL molecules and 100 SMARTS patterns, all 100 million decisions agreed. The `rdkit_compat` Python module accepts RDKit-style calls for a documented subset and refuses the rest with an error. [Measured agreement](docs/reference/rdkit-comparison.md) · [Migrate from RDKit](docs/reference/rdkit-migration.md)
 
 [日本語](README_ja.md) · [中文](README_zh.md) · [Documentation](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -48,7 +49,7 @@ Sources: [kekule](formal/kekule/README.md), [graph](formal/graph/README.md), [fp
 
 This work has found real bugs. An exhaustive MCS search could return a result that was too small and depended on input order; the Lean checker found it, also on 4 of 1,778 ChEMBL pairs, and it was fixed in v1.2.9. The Kekulé check exposed a SMILES parser that accepted an atom bonded to itself (`C11`), also fixed. Each project also plants deliberate bugs in the Rust code and requires the checker to catch them.
 
-### Compared with RDKit
+### RDKit compatibility
 
 By default, results follow RDKit (currently 2026.09). That makes migration easier and gives an independent implementation to test against. The published 1.3.14 wheel agreed with RDKit 2026.9.3 on every SMARTS, molecule-query, `useChirality`, `SubstructLibrary` and `TautomerQuery` comparison over 6,000 ChEMBL and NCI rows ([record](benchmarks/2026-12-26-wheel-1314/README.md)). On molecule sets chosen before testing, stereochemistry had 0 differing molecules in 1,201, and MCS had 0 mismatches in 2,412 comparisons ([latest results](benchmarks/README.md#latest-results-against-rdkit)).
 

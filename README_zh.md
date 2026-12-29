@@ -14,11 +14,12 @@
 [![许可证](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 [![Ask DeepWiki](docs/assets/ask-deepwiki.svg)](https://deepwiki.com/kent-tokyo/chematic)
 
-**核心算法有机器检查的形式化证明支撑的化学信息学引擎。**
+**核心算法有机器检查的形式化证明支撑、默认结果与 RDKit 兼容的化学信息学引擎。**
 
 chematic 可用于分子结构的搜索、分析和绘制。Python、Rust、Node.js 和浏览器应用共用同一个纯 Rust 内核。
 
-证明用 Lean 4 编写，对象是算法的数学模型，而不是 Rust 代码本身。Rust 代码在生成的输入和真实分子上与这些模型对照测试。[已证明和未证明的范围](#如何确认正确性) · [全部定理（英文）](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+- **形式化证明**：证明用 Lean 4 编写，对象是算法的数学模型，而不是 Rust 代码本身。Rust 代码在生成的输入和真实分子上与这些模型对照测试。[已证明和未证明的范围](#如何确认正确性) · [全部定理（英文）](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+- **RDKit 兼容**：默认结果遵循 RDKit 2026.09。`Mol.ecfp4()` 等采用 chematic 自有方法的例外在文档中注明，`Mol.rdkit_ecfp4()` 返回与 RDKit 相同的位。在 100 万个 ChEMBL 分子和 100 个 SMARTS 模式上，全部 1 亿次判定均一致。Python 的 `rdkit_compat` 在文档说明的范围内接受 RDKit 风格的调用，超出范围则报错。[一致性测量](docs/reference/rdkit-comparison.md) · [从 RDKit 迁移](docs/reference/rdkit-migration.md)
 
 [官方网站](https://chematic.io/) · [文档](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -50,7 +51,7 @@ chematic 将依据分为三个层级，并为每项结论标明层级。
 
 这项工作发现了真实的缺陷。MCS 穷举搜索曾可能返回偏小且依赖输入顺序的结果；Lean 检查器发现了该问题，在 1,778 个 ChEMBL 对中也有 4 个受影响，已在 v1.2.9 中修复。Kekulé 检查还发现 SMILES 解析器会接受与自身成键的原子（`C11`），同样已修复。每个项目还会在 Rust 代码中故意植入错误，并要求检查器将其发现。
 
-### 与 RDKit 比较
+### 与 RDKit 的兼容性
 
 默认结果与 RDKit（目前为 2026.09）一致。这既便于迁移，也提供了可对照的独立实现。已发布的 1.3.14 wheel 在 6,000 行 ChEMBL 和 NCI 数据上，所有 SMARTS、分子查询、`useChirality`、`SubstructLibrary` 和 `TautomerQuery` 比较均与 RDKit 2026.9.3 一致（[记录](benchmarks/2026-12-26-wheel-1314/README.md)）。在测试前选定的分子上，立体化学在 1,201 个分子中没有差异，MCS 在 2,412 次比较中没有不一致（[最新结果](benchmarks/README.md#latest-results-against-rdkit)）。
 

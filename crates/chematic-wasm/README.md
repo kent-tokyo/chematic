@@ -4,6 +4,8 @@ WebAssembly bindings for [chematic](https://github.com/kent-tokyo/chematic), a c
 
 The proofs are written in Lean 4 and are about mathematical models of the algorithms, not about the Rust code itself. The Rust code is tested against those models on generated and real molecules. [What is proved and what is not](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
 
+Default results follow RDKit 2026.09 ([measured agreement](https://kent-tokyo.github.io/chematic/reference/rdkit-comparison/)).
+
 Published to npm as [`@kent-tokyo/chematic`](https://www.npmjs.com/package/@kent-tokyo/chematic).
 
 Use the [binding guide](../../docs/reference/language-bindings.md) for

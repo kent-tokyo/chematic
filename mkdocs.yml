@@ -1,5 +1,5 @@
 site_name: chematic
-site_description: Core algorithms proved in Lean 4 as mathematical models, with the Rust code tested against them. Cheminformatics for Python, Rust, Node and the browser.
+site_description: Core algorithms proved in Lean 4 as mathematical models, with the Rust code tested against them. RDKit-compatible by default, for Python, Rust, Node and the browser.
 site_url: https://kent-tokyo.github.io/chematic/
 repo_url: https://github.com/kent-tokyo/chematic
 repo_name: kent-tokyo/chematic

@@ -14,11 +14,12 @@
 [![ライセンス](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 [![Ask DeepWiki](docs/assets/ask-deepwiki.svg)](https://deepwiki.com/kent-tokyo/chematic)
 
-**主要アルゴリズムを形式証明で裏付けた、ケモインフォマティクスエンジンです。**
+**主要アルゴリズムを形式証明で裏付け、既定でRDKit互換の結果を返す、ケモインフォマティクスエンジンです。**
 
 chematicは分子構造の検索・解析・描画に使えます。Python、Rust、Node.js、ブラウザから、同じpure-Rustのコアを利用できます。
 
-証明は Lean 4 で書かれており、対象はアルゴリズムの数学的なモデルです。Rust のコードそのものは証明していません。Rust の出力は、生成した入力と実際の分子を使ってモデルと照合しています。[証明した範囲としていない範囲](#正しさの確かめ方) · [定理の一覧（英語）](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+- **形式証明**：証明は Lean 4 で書かれており、対象はアルゴリズムの数学的なモデルです。Rust のコードそのものは証明していません。Rust の出力は、生成した入力と実際の分子を使ってモデルと照合しています。[証明した範囲としていない範囲](#正しさの確かめ方) · [定理の一覧（英語）](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+- **RDKit互換**：既定の結果はRDKit 2026.09に合わせています。`Mol.ecfp4()` など、chematic独自の方式を使うものは文書に明記しており、RDKitと同じビットは `Mol.rdkit_ecfp4()` で得られます。ChEMBLの100万分子と100種類のSMARTSの照合では、1億件の判定がすべて一致しました。Pythonの `rdkit_compat` は、文書化した範囲でRDKit形式の呼び出しを受け付け、範囲外はエラーで知らせます。[一致の測定結果](docs/reference/rdkit-comparison.md) · [RDKitからの移行](docs/reference/rdkit-migration.md)
 
 [公式サイト](https://chematic.io/) · [ドキュメント](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -50,7 +51,7 @@ chematicは根拠を3段階に分け、主張ごとにどの段階かを示し�
 
 この取り組みで、実際の不具合も見つかりました。MCSの網羅探索は、本来より小さい結果を返し、入力順で結果が変わることがありました。Leanの検査器が見つけ、ChEMBLでも1,778組中4組で起きていたため、v1.2.9で修正しました。Kekulé化の検査では、原子が自分自身と結合するSMILES（`C11`）をパーサーが受け入れる不具合が見つかり、これも修正済みです。各プロジェクトでは、Rustのコードにわざと誤りを入れ、検査器がそれを検出することも確かめています。
 
-### RDKitとの比較
+### RDKitとの互換性
 
 既定の結果はRDKit（現在は2026.09）に合わせています。移行がしやすくなり、独立した実装との照合もできるためです。公開版1.3.14のwheelは、ChEMBLとNCIの6,000行で、SMARTS、分子クエリ、`useChirality`、`SubstructLibrary`、`TautomerQuery` のすべての比較がRDKit 2026.9.3と一致しました（[記録](benchmarks/2026-12-26-wheel-1314/README.md)）。試験前に選んでおいた分子では、立体化学の差異は1,201件中0件、MCSの不一致は2,412件中0件です（[最新の結果](benchmarks/README.md#latest-results-against-rdkit)）。
 

@@ -1,11 +1,13 @@
 # chematic
 
-**A cheminformatics engine with machine-checked proofs for its core algorithms.**
+**A cheminformatics engine with machine-checked proofs for its core algorithms, and RDKit-compatible results by default.**
 
 SMILES parsing, descriptors, fingerprints, substructure search, formats,
 reactions and bounded 3D tools for Python, on a pure-Rust core.
 
 The proofs are written in Lean 4 and are about mathematical models of the algorithms, not about the Rust code itself. The Rust code is tested against those models on generated and real molecules. [What is proved and what is not](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
+
+Default results follow RDKit 2026.09, and `chematic.rdkit_compat` accepts RDKit-style calls for a documented subset. Documented exceptions keep chematic's own method, such as `Mol.ecfp4()`; `Mol.rdkit_ecfp4()` returns RDKit's bits. [Measured agreement](https://kent-tokyo.github.io/chematic/reference/rdkit-comparison/) · [Migrate from RDKit](https://kent-tokyo.github.io/chematic/reference/rdkit-migration/)
 
 See [PyPI](https://pypi.org/project/chematic/) for available versions and
 the [validation report](https://kent-tokyo.github.io/chematic/reference/validation/)
