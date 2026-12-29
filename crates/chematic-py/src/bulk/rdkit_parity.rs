@@ -91,9 +91,9 @@ pub fn rdkit_ecfp4<'py>(
     let mut matrix = Array2::<u8>::zeros((n, 2048));
     let kept = rows.iter().filter(|r| keep_invalid || r.is_some());
     let cells = matrix.as_slice_mut().expect("a new array is contiguous");
-    for (out, row) in cells.chunks_exact_mut(2048).zip(kept) {
+    for (out, row) in cells.as_chunks_mut::<2048>().0.iter_mut().zip(kept) {
         if let Some(fp) = row {
-            for (bits, byte) in out.chunks_exact_mut(8).zip(fp.to_le_bytes()) {
+            for (bits, byte) in out.as_chunks_mut::<8>().0.iter_mut().zip(fp.to_le_bytes()) {
                 for (k, bit) in bits.iter_mut().enumerate() {
                     *bit = (byte >> k) & 1;
                 }
