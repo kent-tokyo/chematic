@@ -102,6 +102,13 @@ def check_python_dependencies(baseline: str) -> None:
         raise SystemExit("\n".join(errors))
 
 
+# Removals intended for 1.4.0 (listed in the changelog under "Removed"). Empty this
+# set once the baseline is v1.4.0.
+INTENDED_REMOVALS = {
+    "sa_score",  # WASM: use approximate_sa_score
+}
+
+
 def dts_surface(text: str) -> set[str]:
     surface = set(re.findall(r"^export (?:function|class|interface|type|enum) ([A-Za-z_$][\w$]*)", text, re.M))
     current = None
@@ -134,7 +141,7 @@ def tagged_text(baseline: str, path: Path) -> str:
 
 def check_wasm(candidate: Path, baseline: str) -> None:
     old = tagged_text(baseline, WASM_BASELINE)
-    removed = sorted(dts_surface(old) - dts_surface(candidate.read_text()))
+    removed = sorted(dts_surface(old) - dts_surface(candidate.read_text()) - INTENDED_REMOVALS)
     if removed:
         raise SystemExit("WASM declarations removed:\n" + "\n".join(removed))
 
