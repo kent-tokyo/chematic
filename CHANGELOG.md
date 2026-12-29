@@ -42,6 +42,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Canonical SMILES no longer starts a fragment at a stereocentre with a lone
+  pair, for example `[S@](=O)(c1ccccc1)C`. chematic and RDKit read such a string
+  one way, Open Babel, CDK and Indigo as the mirror image. Reading SMILES is
+  unchanged. **Stored strings:** the canonical SMILES of the affected sulfoxides,
+  sulfinamides, sulfonium salts, phosphines and similar molecules changes, so
+  recompute stored strings, and keys or hashes made from them, before comparing
+  them with new output. Old strings still read as the same molecule in chematic.
+  In 39,999 benchmark molecules, 2 strings changed.
 - Chiral SMARTS atoms with three written neighbours now read the omitted fourth
   ligand where the atom itself is written, whether or not the atom has an H
   term. `[C@](C)(O)N`, `[C@h](C)(O)N` and `[C@,Si@H](C)(O)N` match

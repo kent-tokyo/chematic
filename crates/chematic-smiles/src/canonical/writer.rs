@@ -478,7 +478,67 @@ impl<'a> CanonicalWriter<'a> {
 
     /// Return all atoms sorted in canonical order: highest rank first, ties
     /// broken by chemical properties invariant across re-parses.
+    ///
+    /// Each fragment is written from its first atom in this list, so a
+    /// lone-pair stereocentre heading a fragment gives way to the fragment's
+    /// next atom; see [`Self::start_beside_lone_pair_centres`].
     fn canonical_atom_list(&self) -> Vec<AtomIdx> {
+        let mut atoms = self.ranked_atom_list();
+        self.start_beside_lone_pair_centres(&mut atoms);
+        atoms
+    }
+
+    /// A tetrahedral centre with three neighbours and no hydrogen.
+    fn is_lone_pair_centre(&self, atom: AtomIdx) -> bool {
+        self.mol.atom(atom).chirality.is_tetrahedral()
+            && self.mol.degree(atom) == 3
+            && !self.mol.is_allene_stereo(atom)
+            && chematic_core::implicit_hcount(self.mol, atom) == 0
+    }
+
+    /// Toolkits disagree on where the lone pair of a leading `[S@](=O)(C)CC`
+    /// stands: last (chematic, RDKit) or at the centre (Open Babel, CDK,
+    /// Indigo). After a preceding atom both readings are the same, so write a
+    /// fragment from its highest-ranked other atom, keeping fragment order.
+    fn start_beside_lone_pair_centres(&self, atoms: &mut Vec<AtomIdx>) {
+        if !atoms.iter().any(|&atom| self.is_lone_pair_centre(atom)) {
+            return;
+        }
+        let mut seen = vec![false; self.mol.atom_count()];
+        let mut starts = Vec::new();
+        for &first in atoms.iter() {
+            if seen[first.0 as usize] {
+                continue;
+            }
+            seen[first.0 as usize] = true;
+            let mut fragment = vec![first];
+            let mut next = 0;
+            while let Some(&atom) = fragment.get(next) {
+                next += 1;
+                for (neighbor, _) in self.mol.neighbors(atom) {
+                    if !std::mem::replace(&mut seen[neighbor.0 as usize], true) {
+                        fragment.push(neighbor);
+                    }
+                }
+            }
+            let mut start = first;
+            if self.is_lone_pair_centre(first) {
+                let others = fragment
+                    .into_iter()
+                    .filter(|&atom| !self.is_lone_pair_centre(atom));
+                start = others
+                    .max_by(|&a, &b| self.canonical_cmp(a, b))
+                    .unwrap_or(first);
+            }
+            starts.push(start);
+        }
+        // Later repeats are skipped as already written.
+        starts.append(atoms);
+        *atoms = starts;
+    }
+
+    /// The atoms from highest to lowest rank.
+    fn ranked_atom_list(&self) -> Vec<AtomIdx> {
         let n = self.mol.atom_count();
         let sentinel = AtomIdx(u32::MAX);
         let mut atoms = vec![sentinel; n];

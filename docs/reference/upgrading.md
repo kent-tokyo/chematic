@@ -43,6 +43,11 @@ stored values again after upgrading.
 
 The 1.3 values equal RDKit 2026.09.3.
 
+Canonical SMILES after 1.3.17 does not start at a stereocentre with a lone pair
+(`[S@](=O)(c1ccccc1)C`), because other toolkits read that as the mirror image.
+Recompute stored canonical strings of molecules with chiral S, Se, P or As
+centres, and any keys derived from them, before comparing them with new output.
+
 Canonical SMILES and InChIKeys also change between releases when stereo or
 aromaticity handling is fixed (see the [changelog](changelog.md)). Do not
 compare strings written by different versions: canonicalize both again.
