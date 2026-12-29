@@ -111,14 +111,19 @@ impl RdfAccumulator {
         if self.cutoff > min_height / 2. {
             return Err(RdfError::CutoffTooLarge);
         }
+        let search = periodic::ImageSearch::new(cell).map_err(|_| RdfError::PeriodicSearch)?;
         let mut next = self.counts.clone();
         for &i in &self.a {
             for &j in &self.b {
                 if i == j {
                     continue;
                 }
-                let d = periodic::minimum_image(cell, frame.positions[i], frame.positions[j])
-                    .map_err(|_| RdfError::PeriodicSearch)?;
+                let Some(d) = search
+                    .minimum_image_within(frame.positions[i], frame.positions[j], self.cutoff)
+                    .map_err(|_| RdfError::PeriodicSearch)?
+                else {
+                    continue;
+                };
                 let distance = d[0].hypot(d[1]).hypot(d[2]);
                 if distance < self.cutoff {
                     let bin = ((distance / self.cutoff) * self.counts.len() as f64) as usize;
