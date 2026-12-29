@@ -15,7 +15,7 @@ property ranges; see the [element search reference](../../docs/reference/element
 ## Install and configure
 
 ```bash
-cargo install chematic-mcp --version 1.3.17 --locked
+cargo install chematic-mcp --version 1.4.0 --locked
 ```
 
 Ensure Cargo's binary directory is on `PATH` (`$CARGO_HOME/bin`, normally
@@ -43,7 +43,7 @@ cargo run -p chematic-mcp --release
 
 ```toml
 [dependencies]
-chematic-mcp = { version = "1.3.17", path = "../chematic-mcp" }
+chematic-mcp = { version = "1.4.0", path = "../chematic-mcp" }
 ```
 
 ## Transports and protocol

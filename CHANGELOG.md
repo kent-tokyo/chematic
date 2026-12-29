@@ -8,6 +8,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
+chematic is a cheminformatics engine with machine-checked proofs for its core
+algorithms, and RDKit-compatible results by default. The proofs are about
+reference models; the Rust code is tested against them, not proved itself.
+
+- **Chemistry only.** The SDS, GHS, regulation and mixture code now lives in
+  [Chemilva](docs/chemilva/README.md).
+- **Same name, same value.** `Mol.sa_score` and the `rdkit_compat` Morgan
+  functions had RDKit's names but other values; they now return RDKit's. The
+  accurate CIP engine is the default in Rust and WASM too, as it already was in
+  Python.
+- **Stated proofs and limits.** Core algorithms have machine-checked proofs
+  about reference models. [Formal verification](docs/reference/formal-verification.md)
+  lists what is covered and what is not.
+
+**Breaking changes: check these before upgrading from 1.3**
+
+- **Stored SA scores and Morgan fingerprints.** `Mol.sa_score` (also in
+  descriptor tables, reports and the MCP tool) and the `rdkit_compat` Morgan
+  functions give new values. Recompute stored ones; do not mix them with values
+  from 1.3. `Mol.ecfp4()` is unchanged, and the old score is
+  `approximate_sa_score`.
+- **Stored canonical SMILES.** The strings of some molecules with a chiral S,
+  Se, P or As centre change. Recompute stored strings, and keys made from them,
+  before comparing. Old strings still read as the same molecule.
+- **R/S and E/Z labels** from the default Rust and WASM functions can change.
+- **Predicted NMR shifts** come from a new model.
+- **Rust `match` on a chematic error enum** needs a `_ =>` arm.
+- **Removed.** The SDS, GHS, regulation and mixture entry points, and several
+  deprecated APIs.
+
+The sections below list every change; [Upgrading](docs/reference/upgrading.md)
+shows the replacements.
+
 ### Added
 
 - `approximate_sa_score` (Rust, WASM and the Python `Mol.approximate_sa_score`
@@ -88,6 +123,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Canonical SMILES had two spellings, since 1.3.14, for some molecules with
+  exocyclic E/Z double bonds on a small ring that also has a ring double bond,
+  such as `C/C=C/C(C)=C1C=C/C(=C/C)C/1`. The structure was never changed, only
+  its spelling. **Stored strings:** the canonical SMILES of some of these
+  molecules, including cyanine dyes, changes. In 55,000 benchmark molecules,
+  5 strings changed.
 - Canonical SMILES no longer starts a fragment at a stereocentre with a lone
   pair, for example `[S@](=O)(c1ccccc1)C`. chematic and RDKit read such a string
   one way, Open Babel, CDK and Indigo as the mirror image. Reading SMILES is

@@ -102,9 +102,9 @@ conda install -c conda-forge chematic
 
 只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（1.3.17 的 WebAssembly 经 gzip 压缩后为 0.8 MB，完整包为 6.9 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
 
-### v1.3.17 范围
+### v1.4.0 范围
 
-当前版本为 **v1.3.17**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.3.17)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+当前版本为 **v1.4.0**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.0)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
 
 ## 分子搜索与分析
 
@@ -158,7 +158,7 @@ try {
 
 ## NMR 化学位移估算
 
-1.3.17 之后的版本包含 `chematic-additive-nmrexp-4` 模型，下列数值即该模型的结果。1.3.16 和 1.3.17 的 `nmrexp-3` 精度略低；1.3.15 中模型的 13C 平均误差为 4.0 ppm，1H 为 0.30 ppm。
+1.4.0 及之后的版本包含 `chematic-additive-nmrexp-4` 模型，下列数值即该模型的结果。1.3.16 和 1.3.17 的 `nmrexp-3` 精度略低；1.3.15 中模型的 13C 平均误差为 4.0 ppm，1H 为 0.30 ppm。
 
 `predict_nmr_shifts`（Rust、Python、WASM）离线估算 1H 和 13C 化学位移，并为每个信号给出 80% 不确定度。`predict_h1_splitting` 按固定规则为每个 1H 信号给出一级裂分多重度和典型的 J 范围（[输出内容与一致率](docs/reference/nmr-splitting.md)）。
 

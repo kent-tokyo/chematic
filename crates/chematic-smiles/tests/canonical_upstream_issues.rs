@@ -21,6 +21,18 @@ fn cross_conjugated_alkenes_have_one_spelling() {
 }
 
 #[test]
+fn exocyclic_alkenes_on_a_five_membered_ring_have_one_spelling() {
+    // The ring double bond cannot be E/Z, whether or not the input marks both
+    // of its ends.
+    let out = one_spelling(&[
+        "C/C=C/C(=C1\\C/C(=C\\C)/C=C\\1)/C",
+        "C/C=C/C(C)=C1C=C/C(=C/C)C/1",
+        "C(=C/C(=C1/C=CC(=C/C)/C/1)/C)\\C",
+    ]);
+    assert_eq!(canonical_smiles(&parse(&out).unwrap()), out);
+}
+
+#[test]
 fn an_unspecified_double_bond_between_alkenes_stays_unspecified() {
     let out = canonical_smiles(&parse("COC(\\C(C)=C/Br)=C1C(O)\\C1=C(\\C)CO").unwrap());
     assert!(out.contains("=C1C("), "{out}");

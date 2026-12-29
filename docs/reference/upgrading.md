@@ -4,7 +4,7 @@ For most code, upgrading from 0.1.x, 0.4.x or 1.0.x/1.1.x is a manifest change:
 
 ```toml
 [dependencies]
-chematic = { version = "1.3", features = ["smiles", "chem", "threed"] }
+chematic = { version = "1.4", features = ["smiles", "chem", "threed"] }
 ```
 
 chematic needs Rust 1.88 or newer.
@@ -44,7 +44,7 @@ Also since 0.4.29:
 | `match` on a public error enum | add a `_ =>` arm (all error enums are `#[non_exhaustive]`) |
 | `total_hcount`, `Chirality::is_allene`, `generate_and_minimize_uff`, feature `compress-patterns` | removed (`implicit_hcount`, `Chirality` variants, `minimize_uff`) |
 
-The SDS, GHS, regulatory and mixture entry points move to
+The SDS, GHS, regulatory and mixture entry points moved to
 [Chemilva](../chemilva/README.md) (see the changelog).
 
 ## Values that changed
@@ -61,7 +61,7 @@ stored values again after upgrading.
 
 The 1.3 values equal RDKit 2026.09.3.
 
-Canonical SMILES after 1.3.17 does not start at a stereocentre with a lone pair
+Canonical SMILES from 1.4.0 does not start at a stereocentre with a lone pair
 (`[S@](=O)(c1ccccc1)C`), because other toolkits read that as the mirror image.
 Recompute stored canonical strings of molecules with chiral S, Se, P or As
 centres, and any keys derived from them, before comparing them with new output.
