@@ -130,3 +130,15 @@ def test_descriptors_df_keep_invalid():
     assert len(df) == 3
     assert df["mw"].isna().tolist() == [False, True, False]
     assert len(chematic.descriptors_df(["CCO", "???", "CCN"])) == 2
+
+
+@pytest.mark.parametrize("n_threads", [1, None])
+def test_bulk_rdkit_ecfp4_matches_per_molecule(n_threads):
+    smiles = [*SMILES_LIST, "INVALID"]
+    matrix = chematic.bulk.rdkit_ecfp4(smiles, keep_invalid=True, n_threads=n_threads)
+    assert matrix.shape == (len(smiles), 2048)
+    for row, text in zip(matrix, SMILES_LIST):
+        assert (row == chematic.from_smiles(text).rdkit_ecfp4_numpy()).all()
+    assert not matrix[-1].any()
+    assert chematic.bulk.rdkit_ecfp4(smiles).shape == (len(SMILES_LIST), 2048)
+    assert chematic.bulk.rdkit_ecfp4([]).shape == (0, 2048)

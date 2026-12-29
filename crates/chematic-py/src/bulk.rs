@@ -9,7 +9,7 @@ use crate::bulk_rdkit::rdkit_descriptors;
 
 #[path = "bulk/rdkit_parity.rs"]
 mod rdkit_parity;
-use rdkit_parity::{rdkit_morgan, rdkit_tpsa};
+use rdkit_parity::{rdkit_ecfp4, rdkit_morgan, rdkit_tpsa};
 #[path = "bulk/identifiers.rs"]
 mod identifiers;
 use identifiers::{
@@ -586,6 +586,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         rdkit_descriptors,
         rdkit_tpsa,
         rdkit_morgan,
+        rdkit_ecfp4,
         canonical_smiles,
         rdkit_smiles,
         inchi,

@@ -6,6 +6,8 @@
 //! fingerprint refuses). Values are exactly those of the per-molecule
 //! methods (`Mol.rdkit_tpsa`, `Mol.rdkit_ecfp_config`).
 
+use ndarray::Array2;
+use numpy::{IntoPyArray, PyArray2};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use rayon::prelude::*;
@@ -64,4 +66,39 @@ pub fn rdkit_morgan<'py>(
         .into_iter()
         .map(|row| row.map(|bytes| PyBytes::new(py, &bytes)))
         .collect())
+}
+
+/// RDKit-compatible ECFP4 (``Mol.rdkit_ecfp4_numpy``: radius 2, 2048 bits, no
+/// chirality) for a list of SMILES, as a NumPy array of shape ``(N, 2048)``
+/// with ``dtype=uint8`` (0/1). A SMILES that does not parse, or a molecule the
+/// fingerprint refuses, is skipped; with ``keep_invalid=True`` its row is all
+/// zeros, so rows stay aligned with the input. Runs with the GIL released;
+/// ``n_threads=None`` uses all cores, ``n_threads=1`` one thread.
+///
+///     fps = chematic.bulk.rdkit_ecfp4(smiles_list, keep_invalid=True)
+#[pyfunction]
+#[pyo3(signature = (smiles, keep_invalid = false, n_threads = None))]
+pub fn rdkit_ecfp4<'py>(
+    py: Python<'py>,
+    smiles: Vec<String>,
+    keep_invalid: bool,
+    n_threads: Option<usize>,
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
+    let rows = map_smiles(py, &smiles, n_threads, |mol| {
+        chematic_fp::rdkit_morgan_ecfp4_bitvec(mol).ok()
+    })?;
+    let n = rows.iter().filter(|r| keep_invalid || r.is_some()).count();
+    let mut matrix = Array2::<u8>::zeros((n, 2048));
+    let kept = rows.iter().filter(|r| keep_invalid || r.is_some());
+    let cells = matrix.as_slice_mut().expect("a new array is contiguous");
+    for (out, row) in cells.chunks_exact_mut(2048).zip(kept) {
+        if let Some(fp) = row {
+            for (bits, byte) in out.chunks_exact_mut(8).zip(fp.to_le_bytes()) {
+                for (k, bit) in bits.iter_mut().enumerate() {
+                    *bit = (byte >> k) & 1;
+                }
+            }
+        }
+    }
+    Ok(matrix.into_pyarray(py))
 }
