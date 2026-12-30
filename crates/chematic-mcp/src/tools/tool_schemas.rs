@@ -563,7 +563,7 @@ fn generate_3d_schema() -> Value {
     json!(
         {
                     "name": "generate_3d",
-                    "description": "Generate 3D coordinates for a molecule using rule-based placement and DREIDING force-field minimization. Returns XYZ format.",
+                    "description": "Generate 3D coordinates for a molecule using RDKit-compatible ETKDG (seed 42), with the stereo of the molecule; DREIDING-minimized coordinates when embedding fails. Returns XYZ format.",
                     "inputSchema": {
                         "type": "object",
                         "additionalProperties": false,

@@ -497,13 +497,7 @@ pub fn autocorr_3d_json(mol: &MolHandle) -> String {
     )
 }
 
-/// Generate 3D coordinates as raw JSON array [[x,y,z], ...].
-///
-/// Unlike `generate_3d_pdb`, this returns coordinates that can be passed
-/// to descriptor functions like `whim_descriptors_json` or `shape_descriptors_json`.
-#[wasm_bindgen]
-pub fn generate_3d_coords_json(mol: &MolHandle) -> String {
-    let coords = chematic_3d::generate_and_minimize_dreiding(&mol.inner);
+fn coords_json(coords: &chematic_3d::Coords3D) -> String {
     let parts: Vec<String> = coords
         .points
         .iter()
@@ -512,16 +506,30 @@ pub fn generate_3d_coords_json(mol: &MolHandle) -> String {
     format!("[{}]", parts.join(","))
 }
 
+/// Generate 3D coordinates as raw JSON array [[x,y,z], ...].
+///
+/// RDKit-compatible ETKDG (seed 42), the same as `generate_3d_etkdg_coords_json`:
+/// the coordinates have the stereo of the molecule. DREIDING-minimised
+/// coordinates are returned when embedding fails.
+///
+/// Unlike `generate_3d_pdb`, this returns coordinates that can be passed
+/// to descriptor functions like `whim_descriptors_json` or `shape_descriptors_json`.
+#[wasm_bindgen]
+pub fn generate_3d_coords_json(mol: &MolHandle) -> String {
+    coords_json(&embedded_coords(&mol.inner))
+}
+
+/// Rough 3D coordinates from rule-based placement and DREIDING minimization
+/// (`generate_3d_coords_json` up to 1.4). Faster, but the stereo may be wrong.
+#[wasm_bindgen]
+pub fn generate_3d_dreiding_coords_json(mol: &MolHandle) -> String {
+    coords_json(&chematic_3d::generate_and_minimize_dreiding(&mol.inner))
+}
+
 /// Generate 3D coordinates using ETKDG as raw JSON array [[x,y,z], ...].
 #[wasm_bindgen]
 pub fn generate_3d_etkdg_coords_json(mol: &MolHandle) -> String {
-    let coords = embedded_coords(&mol.inner);
-    let parts: Vec<String> = coords
-        .points
-        .iter()
-        .map(|p| format!("[{:.4},{:.4},{:.4}]", p.x, p.y, p.z))
-        .collect();
-    format!("[{}]", parts.join(","))
+    coords_json(&embedded_coords(&mol.inner))
 }
 
 /// Generate multiple conformers with RMSD-based pruning.

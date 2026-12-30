@@ -49,7 +49,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `generate_3d_etkdg`. The coordinates now have the stereo of the molecule: among
   21 drug-like molecules with stereocentres, the old ones had it for 4. It takes
   about 15 ms per molecule instead of 1.4 ms. The old method is
-  `generate_3d_dreiding()`.
+  `generate_3d_dreiding()`. The MCP tool `generate_3d` and WASM
+  `generate_3d_coords_json` and `generate_3d_pdb` use ETKDG too; the old WASM
+  coordinates are `generate_3d_dreiding_coords_json`.
 - **`canonical_tautomer`, `fragment_parent` and `charge_parent` return RDKit's
   molecules** (`TautomerEnumerator.Canonicalize`, `FragmentParent` and
   `ChargeParent`), in Rust, Python and WASM. The tautomer keeps the atom order

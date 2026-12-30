@@ -204,7 +204,7 @@ validated: on 299 PDB ligands not used in development, they gave RDKit
 2026.09.3's coordinates on Linux and Windows
 ([record](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
 This covers those functions with a fixed seed and the molecules tested. The
-other 3D paths (ETKDGv4 all-in-one, the legacy `generate_3d`, DREIDING and
+other 3D paths (ETKDGv4 all-in-one, DREIDING and
 molecular dynamics) are experimental.
 
 Trajectories, volumetric surfaces, pKa/ADMET, IUPAC name generation,

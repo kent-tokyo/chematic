@@ -211,7 +211,7 @@ The reproducible CLI regression gate is
   MMFF94 optimization gave RDKit 2026.09.3's coordinates on 299 unseen PDB
   ligands on Linux and Windows
   ([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
-  `generate_3d`, `embed_pipeline_v2` and ETKDGv4 are separate paths and remain
+  `generate_3d_dreiding`, `embed_pipeline_v2` and ETKDGv4 are separate paths and remain
   experimental. A match on tested molecules does not cover every seed,
   topology or platform.
 - **Rich formats and reactions:** CDXML presentation editing and

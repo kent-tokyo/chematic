@@ -1086,6 +1086,15 @@ fn generate_3d_pdb_benzene_has_6_hetatm_lines() {
 }
 
 #[test]
+fn generate_3d_defaults_are_etkdg() {
+    let mol = parse("C[C@H](O)[C@@H](F)Cl");
+    let coords = generate_3d_coords_json(&mol);
+    assert_eq!(coords, generate_3d_etkdg_coords_json(&mol));
+    assert_ne!(coords, generate_3d_dreiding_coords_json(&mol));
+    assert_eq!(generate_3d_pdb(&mol), generate_3d_etkdg_pdb(&mol));
+}
+
+#[test]
 fn generate_3d_pdb_aspirin_no_nan() {
     let mol = parse("CC(=O)Oc1ccccc1C(=O)O");
     let pdb = generate_3d_pdb(&mol);

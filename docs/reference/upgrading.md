@@ -41,6 +41,7 @@ Also since 0.4.29:
 | Rust `find_mcs*`: bonds of equal order, atoms first | RDKit's defaults; the old search is `find_mcs_order_exact_checked` |
 | WASM `standardize_smiles` returns the neutralized largest fragment | Same as Python `Mol.standardize()`: all fragments, canonical tautomer; for the old steps use `standardize_smiles_report_json(smiles, true, true, false, false)` |
 | Python `Mol.generate_3d()` returns DREIDING coordinates | ETKDG coordinates with the right stereo; the old method is `generate_3d_dreiding()` |
+| MCP `generate_3d`, WASM `generate_3d_coords_json` and `generate_3d_pdb` use rough placement | ETKDG as well; the old WASM coordinates are `generate_3d_dreiding_coords_json` |
 | `canonical_tautomer`, `fragment_parent`, `charge_parent` use chematic's own rules | RDKit's results; the old ones are `native_canonical_tautomer`, `native_fragment_parent`, `native_charge_parent` |
 | `mw` ignores isotope labels | Uses the mass of the labelled isotope |
 | `C/C(\F)=C/F` (both substituents on one side) is read as Z | Parse error |

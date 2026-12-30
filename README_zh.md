@@ -184,7 +184,7 @@ Rust/Python/Node/WASM 绑定属于稳定范围。
 3D 方面，与 RDKit 兼容的 ETKDGv3 嵌入和 MMFF94 优化已经过验证：在开发中未使用的 299 个 PDB 配体上，
 Linux 和 Windows 的坐标与 RDKit 2026.09.3 相同（[记录](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
 该结论仅适用于这些函数在固定随机种子下、针对测试过的分子。其他 3D 路径
-（ETKDGv4 all-in-one、旧版 `generate_3d`、DREIDING 和分子动力学）仍为实验性功能。
+（ETKDGv4 all-in-one、DREIDING 和分子动力学）仍为实验性功能。
 
 轨迹、体积表面、pKa/ADMET、IUPAC 名称生成、Markush/polymer、复杂 CDXML 编辑和 RDKit 风格 API
 为实验性功能，或只支持文档说明的子集。

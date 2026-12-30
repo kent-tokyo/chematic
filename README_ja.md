@@ -185,7 +185,7 @@ SMILES/SMARTS、記述子、フィンガープリント、類似度・部分構�
 3Dでは、RDKit互換のETKDGv3埋め込みとMMFF94最適化を検証済みです。開発に使っていないPDBリガンド299件で、
 LinuxとWindowsではRDKit 2026.09.3と同じ座標になりました（[記録](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)）。
 対象は、これらの関数を固定シードで使った場合と、試験した分子の範囲です。そのほかの3D経路
-（ETKDGv4 all-in-one、旧来の`generate_3d`、DREIDING、分子動力学）は実験的です。
+（ETKDGv4 all-in-one、DREIDING、分子動力学）は実験的です。
 
 トラジェクトリ、体積表面、pKa/ADMET、IUPAC名の生成、Markush/polymer、CDXML編集、RDKit型APIは、
 実験的または文書化された一部の範囲に対応します。
