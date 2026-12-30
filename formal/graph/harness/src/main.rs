@@ -33,7 +33,6 @@ mod screen;
 mod screen_bonds;
 mod smarts_match;
 
-use std::borrow::Cow;
 use std::io::{BufWriter, Write};
 
 use chematic_core::{
@@ -631,7 +630,7 @@ fn renumbered(rng: &mut Rng, mol: &Molecule) -> (Molecule, Vec<usize>) {
 /// Whether MCS sees the labels of `mol` as they are. MCS perceives aromaticity
 /// first; the exported graphs must carry the labels it compares.
 fn labels_are_final(mol: &Molecule) -> bool {
-    matches!(with_perceived_aromaticity(mol), Cow::Borrowed(_))
+    std::ptr::eq(&*with_perceived_aromaticity(mol), mol)
 }
 
 /// A random connected induced subgraph of `mol`, in random atom order, and
