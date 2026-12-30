@@ -43,6 +43,23 @@ const old = JSON.parse(mcs_smiles_json_with_config(json, JSON.stringify(
 If you stored MCS results or SMARTS made by 1.3.7 or earlier, either pin the old
 options or regenerate and review them; do not mix the two in one dataset.
 
+## Change the import line
+
+For programs that stay within `chematic.rdkit_compat`, only the imports change:
+
+```python
+# from rdkit import Chem, DataStructs
+# from rdkit.Chem import AllChem, Descriptors
+from chematic.rdkit_compat import Chem, DataStructs
+from chematic.rdkit_compat.Chem import AllChem, Descriptors
+```
+
+[`rdkit_workflows.py`](https://github.com/kent-tokyo/chematic/blob/main/scripts/checks/rdkit_workflows.py)
+holds the programs that CI runs both ways and compares. What is provided is
+listed in [the API page](rdkit-compat-api.md); anything else raises rather than
+approximating. Ring order, and the order of atoms inside a ring from
+`GetRingInfo`, can differ from RDKit's.
+
 ## Core calls in Python, Rust and JavaScript
 
 The same operations in the three bindings. JavaScript names are the

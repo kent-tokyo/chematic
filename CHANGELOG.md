@@ -22,7 +22,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `maxmin_picks` and `butina_cluster` compare fingerprints in parallel in
   Python and use less memory for Butina's neighbour lists. Results are
   unchanged.
-
+- `rdkit_compat` atoms and bonds now answer as after RDKit's sanitization:
+  `GetHybridization`, `GetChiralTag`, `GetNumExplicitHs`, `GetNumImplicitHs`,
+  `GetTotalValence`, `GetIsotope`, `GetAtomMapNum`, `GetNeighbors`,
+  `GetBonds`, `GetBondBetweenAtoms`, `GetIsConjugated`, `GetStereo` and
+  `GetStereoAtoms`. A molecule with hydrogen graph atoms raises
+  `NotImplementedError` for these.
+- `rdkit_compat` has `RDKFingerprint`, `MACCSkeys.GenMACCSKeys`, the atom-pair, topological-torsion and RDKit
+  fingerprint generators (2048 bits, default parameters), and the other
+  `DataStructs` similarities.
+- `rdkit_compat`: RDKit's import paths, so that replacing `from rdkit` with
+  `from chematic.rdkit_compat` is the only edit for supported programs; all 217
+  `Descriptors` functions with `descList` and `CalcMolDescriptors`; the
+  `Crippen`, `Lipinski`, `GraphDescriptors`, `MolSurf`, `Fragments` and `QED`
+  modules; more `rdMolDescriptors` functions; `Chem.Atom(number)` for `RWMol`.
+  76 programs run unchanged against RDKit in CI.
 - `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
@@ -32,8 +46,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `examples/upgrade_to_1_4.py`: report the stored SA scores and canonical SMILES
   that 1.4.0 computes differently.
 
+### Changed
+
+- `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
+  weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
+  (symmetrized SSSR), and the bond indices of molecules read from SMILES.
+
 ### Fixed
 
+- The RDKit-compatible ring count (`RingCount` and `CalcNumRings`) was too low
+  for some small bridged cages, such as `C12CCC(=O)C3C1CCC(=O)C23` (3, RDKit
+  gives 5).
 - `normalize_groups`, `cleanup` and the RDKit parent functions no longer invert
   a chiral ring sulfoxide whose sulfur is written with one ring-closure digit,
   such as `C[C@H]1CC[S@]1=O`. The results now match RDKit's.

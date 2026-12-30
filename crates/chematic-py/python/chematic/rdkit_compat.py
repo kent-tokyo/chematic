@@ -37,7 +37,11 @@ Known differences vs RDKit:
 
 from __future__ import annotations
 
+import math
+import sys
 from typing import TYPE_CHECKING
+
+from . import _compat_descriptor_names as _descriptor_names
 
 if TYPE_CHECKING:
     import numpy as np
@@ -55,6 +59,7 @@ __all__ = [
     "MolFromMrvBlock", "MolFromMrvFile", "MolToMrvBlock", "MolToMrvFile",
     "SDMolSupplier", "SDWriter", "SmilesMolSupplier", "SmilesWriter",
     "TDTMolSupplier", "TDTWriter",
+    "Chem", "Crippen", "Lipinski", "GraphDescriptors", "MolSurf", "Fragments", "QED",
     "Descriptors", "rdMolDescriptors", "DataStructs", "pyAvalonTools", "rdAlignment", "rdInfoTheory", "rdMetricMatrixCalc", "MetricBitVector", "Scoring", "RankedScoreRow",
 ]
 
@@ -278,18 +283,80 @@ class BondType:
     OTHER    = "OTHER"
 
 
+class HybridizationType:
+    """RDKit-compatible hybridization constants."""
+    UNSPECIFIED = "UNSPECIFIED"
+    S = "S"
+    SP = "SP"
+    SP2 = "SP2"
+    SP3 = "SP3"
+    SP2D = "SP2D"
+    SP3D = "SP3D"
+    SP3D2 = "SP3D2"
+
+
+class ChiralType:
+    """RDKit-compatible chiral tag constants."""
+    CHI_UNSPECIFIED = "CHI_UNSPECIFIED"
+    CHI_TETRAHEDRAL_CW = "CHI_TETRAHEDRAL_CW"
+    CHI_TETRAHEDRAL_CCW = "CHI_TETRAHEDRAL_CCW"
+    CHI_SQUAREPLANAR = "CHI_SQUAREPLANAR"
+    CHI_TRIGONALBIPYRAMIDAL = "CHI_TRIGONALBIPYRAMIDAL"
+    CHI_OCTAHEDRAL = "CHI_OCTAHEDRAL"
+
+
+class BondStereo:
+    """RDKit-compatible double-bond stereo constants."""
+    STEREONONE = "STEREONONE"
+    STEREOANY = "STEREOANY"
+    STEREOZ = "STEREOZ"
+    STEREOE = "STEREOE"
+
+
+_HYBRIDIZATION = {
+    0: HybridizationType.UNSPECIFIED, 1: HybridizationType.S, 2: HybridizationType.SP,
+    3: HybridizationType.SP2, 4: HybridizationType.SP3, 5: HybridizationType.SP3D,
+    6: HybridizationType.SP3D2, 7: HybridizationType.SP2D,
+}
+_CHIRAL_TAG = {
+    0: ChiralType.CHI_UNSPECIFIED, 1: ChiralType.CHI_TETRAHEDRAL_CW,
+    2: ChiralType.CHI_TETRAHEDRAL_CCW, 6: ChiralType.CHI_SQUAREPLANAR,
+    7: ChiralType.CHI_TRIGONALBIPYRAMIDAL, 8: ChiralType.CHI_OCTAHEDRAL,
+}
+_BOND_STEREO = {
+    0: BondStereo.STEREONONE, 1: BondStereo.STEREOANY,
+    2: BondStereo.STEREOZ, 3: BondStereo.STEREOE,
+}
+
+# RDKit's allowed valences of the elements that can be aromatic.
+_AROMATIC_VALENCES = {
+    5: (3,), 6: (4,), 7: (3,), 8: (2,), 14: (4,), 15: (3, 5), 16: (2, 4, 6),
+    33: (3, 5), 34: (2, 4, 6), 52: (2, 4, 6),
+}
+
+
 # ---------------------------------------------------------------------------
 # Atom wrapper
 # ---------------------------------------------------------------------------
 
 class Atom:
-    """Read-only wrapper around a chematic atom (RDKit-compatible)."""
+    """Read-only wrapper around a chematic atom (RDKit-compatible).
+
+    ``Atom(8)`` or ``Atom("O")`` makes a new atom to give to ``RWMol.AddAtom``.
+    Only ``GetAtomicNum`` works on such an atom.
+    """
 
     __slots__ = ("_mol", "_idx")
 
-    def __init__(self, mol: "Mol", idx: int) -> None:
-        self._mol = mol
-        self._idx = idx
+    def __init__(self, mol: "Mol | int | str", idx: int | None = None) -> None:
+        if idx is None:
+            number = _ch.element_atomic_number(mol) if isinstance(mol, str) else mol
+            if not isinstance(number, int) or isinstance(number, bool):
+                raise TypeError(f"invalid atom spec: {mol!r}")
+            self._mol, self._idx = None, -number
+        else:
+            self._mol = mol
+            self._idx = idx
 
     def _d(self):
         # (symbol, atomic_num, formal_charge, is_aromatic, non_node_h, degree, is_in_ring)
@@ -297,13 +364,46 @@ class Atom:
 
     def GetIdx(self) -> int:           return self._idx
     def GetSymbol(self) -> str:        return self._d()[0]
-    def GetAtomicNum(self) -> int:     return self._d()[1]
+    def GetAtomicNum(self) -> int:
+        return -self._idx if self._mol is None else self._d()[1]
+
     def GetFormalCharge(self) -> int:  return self._d()[2]
     def GetIsAromatic(self) -> bool:   return self._d()[3]
     def GetTotalNumHs(self) -> int:    return self._d()[4]
     def GetDegree(self) -> int:        return self._d()[5]
     def GetTotalDegree(self) -> int:   return self._d()[5] + self._d()[4]
     def IsInRing(self) -> bool:        return self._d()[6]
+
+    def _info(self):
+        return self._mol._get_perception()[0][self._idx]
+
+    def GetHybridization(self) -> str:    return _HYBRIDIZATION[self._info()[0]]
+    def GetChiralTag(self) -> str:        return _CHIRAL_TAG[self._info()[1]]
+    def GetNumExplicitHs(self) -> int:    return self._info()[3]
+    def GetNumImplicitHs(self) -> int:    return self._info()[2] - self._info()[3]
+    def GetIsotope(self) -> int:          return self._info()[4]
+    def GetAtomMapNum(self) -> int:       return self._info()[5]
+
+    def GetBonds(self) -> tuple:
+        return tuple(Bond(self._mol, i) for i in self._mol._get_adjacency()[self._idx])
+
+    def GetNeighbors(self) -> tuple:
+        return tuple(b.GetOtherAtom(self) for b in self.GetBonds())
+
+    def GetTotalValence(self) -> int:
+        total_hs = self._info()[2]
+        valence = float(total_hs)
+        for bond in self.GetBonds():
+            if bond.GetBondType() == BondType.OTHER:  # dative: counts for the acceptor
+                valence += 1.0 if bond.GetEndAtomIdx() == self._idx else 0.0
+            else:
+                valence += bond.GetBondTypeAsDouble()
+        allowed = _AROMATIC_VALENCES.get(self.GetAtomicNum() - self.GetFormalCharge())
+        if self.GetIsAromatic() and allowed and valence > allowed[0]:
+            lower = max(v for v in allowed if v <= valence)
+            if valence - lower <= 1.5:
+                valence = float(lower)
+        return int(valence + 0.1)
 
     def IsInRingSize(self, n: int) -> bool:
         ri = self._mol._get_ring_info()
@@ -353,6 +453,18 @@ class Bond:
     def IsInRing(self) -> bool:
         return self._mol._get_ring_info().NumBondRings(self._idx) > 0
 
+    def GetOtherAtom(self, atom: Atom) -> Atom:
+        return Atom(self._mol, self.GetOtherAtomIdx(atom.GetIdx()))
+
+    def _info(self):
+        # (conjugated, stereo, stereo atoms), by the bond's two atoms
+        a1, a2 = self._d()[0], self._d()[1]
+        return self._mol._get_perception()[1][frozenset((a1, a2))]
+
+    def GetIsConjugated(self) -> bool:  return self._info()[0]
+    def GetStereo(self) -> str:         return _BOND_STEREO[self._info()[1]]
+    def GetStereoAtoms(self) -> list:   return list(self._info()[2])
+
     def __repr__(self) -> str:
         d = self._d()
         return f"Bond({d[0]}-{d[1]}, {d[2]})"
@@ -365,15 +477,14 @@ class Bond:
 class RingInfo:
     """RDKit-compatible ring information wrapper.
 
-    .. note::
-       Uses SSSR. Fused-ring SSSR decomposition may differ from RDKit's
-       in degenerate cases (e.g. indolizine).
+    Rings are the symmetrized SSSR, as after RDKit's sanitization. The order of
+    the rings and of the atoms inside one can differ from RDKit's.
     """
 
     __slots__ = ("_atom_rings", "_bond_rings", "_atom_rc", "_bond_rc")
 
     def __init__(self, mol: "Mol") -> None:
-        atom_rings_raw = mol._mol.sssr_atom_rings
+        atom_rings_raw = mol._mol._rdkit_ring_atoms()
         self._atom_rings = tuple(tuple(r) for r in atom_rings_raw)
 
         bond_cache = mol._get_bond_cache()
@@ -427,6 +538,29 @@ class RingInfo:
         return self._bond_rc[i]
 
 
+def _rdkit_bond_table(mol) -> list:
+    """The bonds of a molecule read from SMILES, indexed and directed as RDKit does."""
+    table = mol.bond_table
+    try:
+        parsed = mol.rdkit_parsed()
+    except ValueError:  # RDKit's reading rejects it: keep chematic's order
+        return table
+    reordered = parsed.bond_table
+    return reordered if len(reordered) == len(table) else table
+
+
+def _rdkit_atom_table(mol) -> list:
+    """``atom_table`` with the charges RDKit's sanitization leaves (as in perchlorate)."""
+    table = mol.atom_table
+    try:
+        parsed = mol.rdkit_parsed().atom_table
+    except ValueError:
+        return table
+    if len(parsed) != len(table) or any(a[1] != b[1] for a, b in zip(table, parsed)):
+        return table
+    return [a[:2] + (b[2],) + a[3:] for a, b in zip(table, parsed)]
+
+
 # ---------------------------------------------------------------------------
 # Mol wrapper
 # ---------------------------------------------------------------------------
@@ -434,25 +568,71 @@ class RingInfo:
 class Mol:
     """Thin wrapper around ``chematic.Mol`` with RDKit-compatible methods."""
 
-    __slots__ = ("_mol", "_atom_cache", "_bond_cache", "_ring_info_cache")
+    __slots__ = ("_mol", "_atom_cache", "_bond_cache", "_ring_info_cache", "_descriptor_cache",
+                 "_from_smiles", "_perception_cache", "_adjacency_cache")
 
     def __init__(self, mol: _ch.Mol) -> None:
         self._mol = mol
         self._atom_cache = None
         self._bond_cache = None
         self._ring_info_cache = None
+        self._descriptor_cache = None
+        self._perception_cache = None
+        self._adjacency_cache = None
+        self._from_smiles = False
+
+    def _descriptors(self) -> dict:
+        """RDKit's 217 descriptors, computed once per molecule."""
+        if self._descriptor_cache is None:
+            self._descriptor_cache = self._mol.rdkit_descriptors()
+        return self._descriptor_cache
 
     # -- lazy caches for atom/bond tables ------------------------------------
 
     def _get_atom_cache(self):
         if self._atom_cache is None:
-            self._atom_cache = self._mol.atom_table
+            mol = self._mol
+            self._atom_cache = _rdkit_atom_table(mol) if self._from_smiles else mol.atom_table
         return self._atom_cache
 
     def _get_bond_cache(self):
         if self._bond_cache is None:
-            self._bond_cache = self._mol.bond_table
+            mol = self._mol
+            self._bond_cache = _rdkit_bond_table(mol) if self._from_smiles else mol.bond_table
         return self._bond_cache
+
+    def _get_perception(self):
+        """``(atoms, bonds)`` as RDKit perceives them, bonds keyed by atom pair."""
+        if self._perception_cache is None:
+            info = self._mol._rdkit_atom_bond_info()
+            if info is None:
+                raise NotImplementedError(
+                    "atom and bond perception is not available for a molecule with "
+                    "hydrogen graph atoms or one that RDKit's reading rejects"
+                )
+            atoms, bonds = info
+            table = self._mol.bond_table
+            self._perception_cache = (atoms, {
+                frozenset(table[i][:2]): (conjugated, stereo, stereo_atoms)
+                for i, conjugated, stereo, stereo_atoms in bonds
+            })
+        return self._perception_cache
+
+    def _get_adjacency(self):
+        if self._adjacency_cache is None:
+            adjacency = [[] for _ in range(self.GetNumAtoms())]
+            for i, bond in enumerate(self._get_bond_cache()):
+                adjacency[bond[0]].append(i)
+                adjacency[bond[1]].append(i)
+            self._adjacency_cache = adjacency
+        return self._adjacency_cache
+
+    def GetBondBetweenAtoms(self, i: int, j: int):
+        for b in self._get_adjacency()[i]:
+            bond = self._get_bond_cache()[b]
+            if j in (bond[0], bond[1]):
+                return Bond(self, b)
+        return None
 
     def _get_ring_info(self) -> "RingInfo":
         if self._ring_info_cache is None:
@@ -712,7 +892,9 @@ def MolFromSmiles(smi: str, sanitize: bool = True) -> Mol | None:
         mol = _ch.from_smiles(smi)
         if sanitize:
             mol = mol.apply_aromaticity("rdkit_like")
-        return Mol(mol)
+        wrapped = Mol(mol)
+        wrapped._from_smiles = True
+        return wrapped
     except Exception:
         return None
 
@@ -1389,7 +1571,7 @@ class Descriptors:
 
     @staticmethod
     def MolWt(mol: Mol) -> float:
-        return mol._mol.mw
+        return mol._descriptors()["MolWt"]
 
     @staticmethod
     def ExactMolWt(mol: Mol) -> float:
@@ -1469,11 +1651,11 @@ class rdMolDescriptors:
 
     @staticmethod
     def CalcNumAromaticRings(mol: Mol) -> int:
-        return mol._mol.aromatic_ring_count
+        return int(mol._descriptors()["NumAromaticRings"])
 
     @staticmethod
     def CalcNumRings(mol: Mol) -> int:
-        return mol._mol.aromatic_ring_count + mol._mol.num_aliphatic_rings
+        return int(mol._descriptors()["RingCount"])
 
     @staticmethod
     def CalcNumSpiroAtoms(mol: Mol) -> int:
@@ -1583,9 +1765,91 @@ class _MorganGenerator:
             useChirality=self._includeChirality, useFeatures=self._useFeatures,
         )
 
+    def GetFingerprintAsNumPy(self, mol: Mol) -> "np.ndarray":
+        return DataStructs.ConvertToNumpyArray(self.GetFingerprint(mol))
+
+
+def _packed(mol: Mol, method: str) -> ExplicitBitVect:
+    raw = getattr(mol._mol, method)()
+    return ExplicitBitVect._from_bytes(bytes(raw), len(raw) * 8)
+
+
+def _from_array(mol: Mol, method: str) -> ExplicitBitVect:
+    array = getattr(mol._mol, method)()
+    vector = ExplicitBitVect(len(array))
+    for bit in array.nonzero()[0]:
+        vector.SetBit(int(bit))
+    return vector
+
+
+def _only_2048(name: str, value: int) -> None:
+    if value != 2048:
+        raise NotImplementedError(f"only {name}=2048 is supported")
+
+
+def RDKFingerprint(mol: Mol, fpSize: int = 2048) -> ExplicitBitVect:
+    """RDKit's topological (RDK) fingerprint with default parameters."""
+    _only_2048("fpSize", fpSize)
+    return _packed(mol, "rdkit_rdk_fp")
+
+
+def _maccs_keys(mol: Mol) -> ExplicitBitVect:
+    """RDKit's 167-bit MACCS keys (bit 0 is never set)."""
+    packed = mol._mol.maccs()
+    bits = int.from_bytes(bytes(packed), "little") << 1
+    return ExplicitBitVect._from_bytes(bits.to_bytes(21, "little"), 167)
+
+
+class MACCSkeys:
+    """Mirrors ``rdkit.Chem.MACCSkeys``."""
+
+    GenMACCSKeys = staticmethod(_maccs_keys)
+
+
+def _atom_pair_bits(mol: Mol, nBits: int = 2048) -> ExplicitBitVect:
+    _only_2048("nBits", nBits)
+    return _from_array(mol, "rdkit_atom_pair_fp_numpy")
+
+
+def _torsion_bits(mol: Mol, nBits: int = 2048) -> ExplicitBitVect:
+    _only_2048("nBits", nBits)
+    return _from_array(mol, "rdkit_torsion_fp_numpy")
+
+
+class _FixedGenerator:
+    """A generator for one of RDKit's fingerprints with its default parameters."""
+
+    __slots__ = ("_fingerprint",)
+
+    def __init__(self, fingerprint, fpSize: int, kwargs: dict) -> None:
+        if kwargs:
+            raise TypeError(f"Unsupported keyword arguments: {sorted(kwargs)}")
+        _only_2048("fpSize", fpSize)
+        self._fingerprint = fingerprint
+
+    def GetFingerprint(self, mol: Mol, additionalOutput=None) -> ExplicitBitVect:
+        if additionalOutput is not None:
+            raise NotImplementedError("AdditionalOutput is not supported")
+        return self._fingerprint(mol)
+
+    def GetFingerprintAsNumPy(self, mol: Mol) -> "np.ndarray":
+        return DataStructs.ConvertToNumpyArray(self.GetFingerprint(mol))
+
 
 class rdFingerprintGenerator:
-    """Common ``rdkit.Chem.rdFingerprintGenerator`` Morgan entry point."""
+    """Mirrors ``rdkit.Chem.rdFingerprintGenerator``'s bit-vector generators."""
+
+    @staticmethod
+    def GetAtomPairGenerator(fpSize: int = 2048, **kwargs):
+        return _FixedGenerator(_atom_pair_bits, fpSize, kwargs)
+
+    @staticmethod
+    def GetTopologicalTorsionGenerator(fpSize: int = 2048, **kwargs):
+        return _FixedGenerator(_torsion_bits, fpSize, kwargs)
+
+    @staticmethod
+    def GetRDKitFPGenerator(fpSize: int = 2048, **kwargs):
+        return _FixedGenerator(RDKFingerprint, fpSize, kwargs)
 
     @staticmethod
     def GetMorganGenerator(radius: int = 3, countSimulation: bool = False,
@@ -1640,6 +1904,22 @@ class pyAvalonTools:
         return ExplicitBitVect._from_bytes(raw, nBits)
 
 
+def _tanimoto(a: bytes, b: bytes) -> float:
+    """``chematic.tanimoto``, but 0 for two empty vectors, as in RDKit."""
+    if not any(a) and not any(b):
+        return 0.0
+    return _ch.tanimoto(a, b)
+
+
+def _on_counts(fp1, fp2) -> tuple:
+    """``(on bits of fp1, on bits of fp2, common on bits)`` of equal-width vectors."""
+    if fp1.GetNumBits() != fp2.GetNumBits():
+        raise ValueError("fingerprints must have the same number of bits")
+    x = int.from_bytes(_fp_bytes(fp1), "little")
+    y = int.from_bytes(_fp_bytes(fp2), "little")
+    return x.bit_count(), y.bit_count(), (x & y).bit_count()
+
+
 # ---------------------------------------------------------------------------
 # DataStructs namespace
 # ---------------------------------------------------------------------------
@@ -1665,8 +1945,40 @@ class DataStructs:
         return ExplicitBitVect._from_bytes(result["fingerprint"], result["bit_width"])
 
     @staticmethod
+    def CosineSimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        return common / math.sqrt(a * b) if a and b else 0.0
+
+    @staticmethod
+    def SokalSimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        total = 2 * a + 2 * b - 3 * common
+        return common / total if total else 0.0
+
+    @staticmethod
+    def RusselSimilarity(fp1, fp2) -> float:
+        _, _, common = _on_counts(fp1, fp2)
+        return common / fp1.GetNumBits()
+
+    @staticmethod
+    def KulczynskiSimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        return common * (a + b) / (2.0 * a * b) if a and b else 0.0
+
+    @staticmethod
+    def McConnaugheySimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        return (common * (a + b) - a * b) / (a * b) if a and b else 0.0
+
+    @staticmethod
+    def TverskySimilarity(fp1, fp2, a: float, b: float) -> float:
+        n1, n2, common = _on_counts(fp1, fp2)
+        total = a * n1 + b * n2 + (1.0 - a - b) * common
+        return common / total if total else 0.0
+
+    @staticmethod
     def TanimotoSimilarity(fp1, fp2) -> float:
-        return _ch.tanimoto(_fp_bytes(fp1), _fp_bytes(fp2))
+        return _tanimoto(_fp_bytes(fp1), _fp_bytes(fp2))
 
     @staticmethod
     def DiceSimilarity(fp1, fp2) -> float:
@@ -1676,7 +1988,36 @@ class DataStructs:
     def BulkTanimotoSimilarity(fp, fps) -> list:
         """Return Tanimoto similarity of *fp* against each fingerprint in *fps*."""
         b = _fp_bytes(fp)
-        return [_ch.tanimoto(b, _fp_bytes(f)) for f in fps]
+        return [_tanimoto(b, _fp_bytes(f)) for f in fps]
+
+    @staticmethod
+    def BulkDiceSimilarity(fp, fps) -> list:
+        b = _fp_bytes(fp)
+        return [_ch.dice_similarity(b, _fp_bytes(f)) for f in fps]
+
+    @staticmethod
+    def BulkCosineSimilarity(fp, fps) -> list:
+        return [DataStructs.CosineSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkSokalSimilarity(fp, fps) -> list:
+        return [DataStructs.SokalSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkRusselSimilarity(fp, fps) -> list:
+        return [DataStructs.RusselSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkKulczynskiSimilarity(fp, fps) -> list:
+        return [DataStructs.KulczynskiSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkMcConnaugheySimilarity(fp, fps) -> list:
+        return [DataStructs.McConnaugheySimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkTverskySimilarity(fp, fps, a: float, b: float) -> list:
+        return [DataStructs.TverskySimilarity(fp, f, a, b) for f in fps]
 
     @staticmethod
     def ConvertToNumpyArray(
@@ -1688,7 +2029,8 @@ class DataStructs:
         RDKit vectors. A supplied dest must be a plain writable 1D NumPy array
         of exactly that width, with boolean/integer/float dtype and disjoint
         elements. Strided/reversed and non-native byte-order arrays are allowed.
-        No resizing occurs. Validation/source errors leave dest unchanged.
+        Only an empty array
+        (RDKit's ``np.zeros((0,))`` idiom) is resized. Validation/source errors leave dest unchanged.
 
         Width and raw on-bit IDs are each limited to 1048576; duplicate IDs are
         idempotent. Invalid shapes/ranges/limits raise ValueError; wrong types
@@ -1703,7 +2045,9 @@ class DataStructs:
         """
         from ._numpy_fingerprint import _convert
 
-        return _convert(fp, dest)
+        # RDKit resizes the destination; only its ``np.zeros((0,))`` idiom is taken.
+        if dest is not None and type(dest).__name__ == "ndarray" and dest.shape == (0,):
+            dest.resize(int(fp.GetNumBits()), refcheck=False)
         return _convert(fp, dest)
 
 
@@ -1712,3 +2056,124 @@ class rdMIF:
 
     Coulomb = _Coulomb
     CoulombDielectric = _CoulombDielectric
+
+
+# ---------------------------------------------------------------------------
+# RDKit's descriptor list, and the modules that define parts of it
+# ---------------------------------------------------------------------------
+
+def _descriptor(name: str):
+    """A function of one molecule returning RDKit's descriptor ``name``."""
+    integer = name in _descriptor_names.INTEGER
+
+    def function(mol: Mol):
+        value = mol._descriptors()[name]
+        return int(value) if integer else value
+
+    function.__name__ = function.__qualname__ = name
+    function.__doc__ = f"RDKit's ``{name}``."
+    return function
+
+
+def _namespace(name: str, members: dict) -> type:
+    body = {key: staticmethod(value) for key, value in members.items()}
+    body["__doc__"] = f"Mirrors ``rdkit.Chem.{name}``."
+    return type(name, (), body)
+
+
+for _name in _ch.RDKIT_DESCRIPTOR_NAMES:
+    if _name not in vars(Descriptors):
+        setattr(Descriptors, _name, staticmethod(_descriptor(_name)))
+
+#: RDKit's ``Descriptors.descList``: ``(name, function)`` in RDKit's order.
+Descriptors.descList = [
+    (name, getattr(Descriptors, name)) for name in _ch.RDKIT_DESCRIPTOR_NAMES
+]
+
+
+def _calc_mol_descriptors(mol: Mol) -> dict:
+    """RDKit's ``CalcMolDescriptors``: all 217 values, NaN where RDKit raises."""
+    return {name: function(mol) for name, function in Descriptors.descList}
+
+
+Descriptors.CalcMolDescriptors = staticmethod(_calc_mol_descriptors)
+
+Crippen, Lipinski, GraphDescriptors, MolSurf, Fragments = (
+    _namespace(module, {name: _descriptor(name) for name in names})
+    for module, names in _descriptor_names.MODULES.items()
+)
+QED = _namespace("QED", {"qed": _descriptor("qed")})
+
+# rdMolDescriptors name -> the descriptor that is the same quantity.
+_CALC_NAMES = {
+    "CalcBalabanJ": "BalabanJ",
+    "CalcChi0n": "Chi0n",
+    "CalcChi0v": "Chi0v",
+    "CalcChi1n": "Chi1n",
+    "CalcChi1v": "Chi1v",
+    "CalcChi2n": "Chi2n",
+    "CalcChi2v": "Chi2v",
+    "CalcChi3n": "Chi3n",
+    "CalcChi3v": "Chi3v",
+    "CalcChi4n": "Chi4n",
+    "CalcChi4v": "Chi4v",
+    "CalcHallKierAlpha": "HallKierAlpha",
+    "CalcKappa1": "Kappa1",
+    "CalcKappa2": "Kappa2",
+    "CalcKappa3": "Kappa3",
+    "CalcLabuteASA": "LabuteASA",
+    "CalcNumAliphaticCarbocycles": "NumAliphaticCarbocycles",
+    "CalcNumAliphaticHeterocycles": "NumAliphaticHeterocycles",
+    "CalcNumAliphaticRings": "NumAliphaticRings",
+    "CalcNumAromaticCarbocycles": "NumAromaticCarbocycles",
+    "CalcNumAromaticHeterocycles": "NumAromaticHeterocycles",
+    "CalcNumHeterocycles": "NumHeterocycles",
+    "CalcNumLipinskiHBA": "NOCount",
+    "CalcNumLipinskiHBD": "NHOHCount",
+    "CalcNumRadicalElectrons": "NumRadicalElectrons",
+    "CalcNumSaturatedCarbocycles": "NumSaturatedCarbocycles",
+    "CalcNumSaturatedHeterocycles": "NumSaturatedHeterocycles",
+    "CalcNumSaturatedRings": "NumSaturatedRings",
+    "CalcNumUnspecifiedAtomStereoCenters": "NumUnspecifiedAtomStereoCenters",
+    "CalcNumValenceElectrons": "NumValenceElectrons",
+    "CalcPhi": "Phi",
+    "CalcSPS": "SPS",
+}
+for _name, _source in _CALC_NAMES.items():
+    setattr(rdMolDescriptors, _name, staticmethod(_descriptor(_source)))
+
+
+def _calc_crippen(mol: Mol) -> tuple:
+    """RDKit's ``CalcCrippenDescriptors``: ``(logP, molar refractivity)``."""
+    values = mol._descriptors()
+    return values["MolLogP"], values["MolMR"]
+
+
+def _calc_formula(mol: Mol) -> str:
+    """RDKit's ``CalcMolFormula``."""
+    return mol._mol.formula
+
+
+rdMolDescriptors.GetMACCSKeysFingerprint = staticmethod(_maccs_keys)
+rdMolDescriptors.GetHashedAtomPairFingerprintAsBitVect = staticmethod(_atom_pair_bits)
+rdMolDescriptors.GetHashedTopologicalTorsionFingerprintAsBitVect = staticmethod(_torsion_bits)
+rdMolDescriptors.CalcCrippenDescriptors = staticmethod(_calc_crippen)
+rdMolDescriptors.CalcMolFormula = staticmethod(_calc_formula)
+del _name, _source
+
+
+# ---------------------------------------------------------------------------
+# Import paths: change ``rdkit`` to ``chematic.rdkit_compat`` and keep the rest
+# ---------------------------------------------------------------------------
+
+#: ``from chematic.rdkit_compat import Chem`` is this module.
+Chem = sys.modules[__name__]
+sys.modules[f"{__name__}.Chem"] = Chem
+for _name in (
+    "AllChem", "Crippen", "Descriptors", "Fragments", "GraphDescriptors", "Lipinski",
+    "MACCSkeys", "MolSurf", "QED", "rdFingerprintGenerator", "rdMolDescriptors",
+):
+    sys.modules[f"{__name__}.{_name}"] = getattr(Chem, _name)
+    sys.modules[f"{__name__}.Chem.{_name}"] = getattr(Chem, _name)
+sys.modules[f"{__name__}.DataStructs"] = DataStructs
+del _name

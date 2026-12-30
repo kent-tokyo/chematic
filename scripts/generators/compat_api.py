@@ -17,7 +17,10 @@ from pathlib import Path
 
 from chematic import rdkit_compat as compat
 from rdkit import Chem, DataStructs
-from rdkit.Chem import AllChem, Descriptors, rdFingerprintGenerator, rdMolDescriptors
+from rdkit.Chem import (
+    AllChem, Crippen, Descriptors, Fragments, GraphDescriptors, Lipinski, MolSurf,
+    MACCSkeys, QED, rdFingerprintGenerator, rdMolDescriptors,
+)
 
 PAGE = Path(__file__).resolve().parents[2] / "docs/reference/rdkit-compat-api.md"
 # (name shown, RDKit object, chematic object). Only RDKit's own names are listed.
@@ -30,6 +33,13 @@ NAMESPACES = [
     ("Chem.RingInfo", Chem.RingInfo, compat.RingInfo),
     ("Chem.rdMolDescriptors", rdMolDescriptors, compat.rdMolDescriptors),
     ("Chem.Descriptors", Descriptors, compat.Descriptors),
+    ("Chem.Crippen", Crippen, compat.Crippen),
+    ("Chem.Lipinski", Lipinski, compat.Lipinski),
+    ("Chem.GraphDescriptors", GraphDescriptors, compat.GraphDescriptors),
+    ("Chem.MolSurf", MolSurf, compat.MolSurf),
+    ("Chem.Fragments", Fragments, compat.Fragments),
+    ("Chem.QED", QED, compat.QED),
+    ("Chem.MACCSkeys", MACCSkeys, compat.MACCSkeys),
     ("Chem.AllChem", AllChem, compat.AllChem),
     ("Chem.rdFingerprintGenerator", rdFingerprintGenerator, compat.rdFingerprintGenerator),
     ("DataStructs", DataStructs, compat.DataStructs),
