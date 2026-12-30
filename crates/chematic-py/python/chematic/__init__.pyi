@@ -7510,6 +7510,20 @@ class bulk:
         ...
 
     @staticmethod
+    def rdkit_ecfp4(
+        smiles: list[str],
+        keep_invalid: bool = False,
+        n_threads: Optional[int] = None,
+    ) -> ndarray:
+        """RDKit-compatible ECFP4 (``Mol.rdkit_ecfp4_numpy``) as a ``(N, 2048)`` uint8 array.
+
+        A SMILES that does not parse or a molecule the fingerprint refuses is
+        skipped; with ``keep_invalid=True`` its row is all zeros. Runs with the
+        GIL released; ``n_threads=None`` uses all cores.
+        """
+        ...
+
+    @staticmethod
     def canonical_smiles(
         smiles: list[str], n_threads: Optional[int] = None
     ) -> list[Optional[str]]:
