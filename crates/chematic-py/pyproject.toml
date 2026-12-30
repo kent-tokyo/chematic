@@ -11,7 +11,7 @@ license = "MIT OR Apache-2.0"
 license-files = ["licenses/*"]
 authors = [{ name = "Kentaro Tanabe (kent-tokyo)", email = "kent-tokyo@users.noreply.github.com" }]
 requires-python = ">=3.9"
-keywords = ["cheminformatics", "smiles", "chemistry", "rdkit", "fingerprints", "drug-discovery", "molecular-descriptors", "wasm", "admet", "qed"]
+keywords = ["cheminformatics", "smiles", "chemistry", "rdkit", "fingerprints", "drug-discovery", "molecular-descriptors", "wasm", "admet", "qed", "smarts", "substructure-search", "morgan-fingerprint", "mcp", "rust"]
 dependencies = ["numpy>=1.20"]
 
 classifiers = [
@@ -42,7 +42,8 @@ test = ["pytest<9", "pytest-asyncio>=0.23,<1"]
 [project.urls]
 Homepage = "https://kent-tokyo.github.io/chematic/"
 Repository = "https://github.com/kent-tokyo/chematic"
-Documentation = "https://docs.rs/chematic"
+Documentation = "https://kent-tokyo.github.io/chematic/"
+"Rust API" = "https://docs.rs/chematic"
 
 [tool.maturin]
 module-name = "chematic"

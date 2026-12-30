@@ -1,4 +1,4 @@
-# Use case: Browser-first chemistry app with WASM
+# SMILES and SMARTS in the browser with WebAssembly
 
 ## Problem
 

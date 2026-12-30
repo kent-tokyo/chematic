@@ -1,4 +1,4 @@
-# Embed bounded chemistry in a Rust service
+# Cheminformatics in a Rust service: embed chematic
 
 ## Problem
 

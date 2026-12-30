@@ -1,4 +1,4 @@
-# AI-assisted molecular analysis with MCP
+# Cheminformatics MCP server for AI agents
 
 `chematic-mcp` is a local MCP server that lets an agent call named
 cheminformatics operations on SMILES. It uses stdio by default and can expose
