@@ -5700,12 +5700,16 @@ def butina_cluster(smiles: list[str], cutoff: float = 0.65) -> list[list[int]]:
     """
     ...
 
-def maxmin_picks(smiles: list[str], n: int) -> list[int]:
+def maxmin_picks(smiles: list[str], n: int, first: Optional[int] = None) -> list[int]:
     """MaxMin diversity picking — select ``n`` maximally diverse molecules.
 
     Returns a list of indices into ``smiles``, in selection order.
     Uses ECFP4 Tanimoto distance. Invalid SMILES are silently skipped without
     renumbering valid entries.
+
+    ``first`` is the index of the first pick. Without it, the entry with the
+    largest total distance is taken, which compares every pair; with it, the
+    selection takes about ``n * len(smiles)`` comparisons.
 
     Example::
 

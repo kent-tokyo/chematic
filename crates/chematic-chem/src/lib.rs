@@ -151,7 +151,8 @@ pub use cache::{DescriptorCache, DescriptorEntry};
 pub use canonical::{CanonicalMode, canonical_smiles_mode};
 pub use condensed::{CondensedError, parse_condensed};
 pub use diversity::{
-    butina_cluster, butina_cluster_by, butina_cluster_distances, maxmin_picks, maxmin_picks_by,
+    butina_cluster, butina_cluster_by, butina_cluster_distances, butina_cluster_neighbors,
+    maxmin_picks, maxmin_picks_by, maxmin_picks_from_by,
 };
 pub use drug_score::drug_score;
 pub use esol::esol_solubility;

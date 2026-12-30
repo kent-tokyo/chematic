@@ -16,6 +16,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `maxmin_picks(smiles, n, first=None)` takes the first pick, which skips the
+  all-pairs seed scan. Rust: `maxmin_picks_from_by` and
+  `butina_cluster_neighbors`.
+- `maxmin_picks` and `butina_cluster` compare fingerprints in parallel in
+  Python and use less memory for Butina's neighbour lists. Results are
+  unchanged.
+
 - `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic.fingerprint_spec(name, ...)`: every setting of a fingerprint, to
