@@ -80,15 +80,19 @@ tag that was released without it, run the Release workflow manually from
 `main` with `names_cjk_tag` set to that tag; nothing else is published.
 
 macOS x86_64 wheels are built on `macos-15-intel`, where they are also run
-before anything is published; only the arm64 job waits for a `macos-latest`
+before anything is published; only the arm64 jobs wait for a `macos-latest`
 runner. (The v1.3.17 release waited six times for that runner for x86_64.)
+
+Two jobs per macOS target share the Python versions, and the upload of their
+wheels is tried twice: in v1.4.0 one job built all seven for an hour and then
+lost them to a network error.
 
 If GitHub never gives a macOS wheel job a runner, `release-rerun.yml` runs it
 again, up to three attempts in all; after that, re-run the failed jobs by hand.
 If it still cannot start, finish the release without moving the tag: run the
 Release workflow manually from `main` with `recover_tag` set to the tag and
-`recover_run_id` to its Release run. It builds only the macOS wheels that run
-lacks, from the tag, on an Intel runner, reuses the other files of that run and
+`recover_run_id` to its Release run. It builds only the macOS targets that run
+did not finish, from the tag, on an Intel runner, reuses the other files of that run and
 then publishes, verifies and creates the GitHub Release as usual. An arm64
 wheel built this way cannot run before publication; the published-wheel checks
 run it afterwards.

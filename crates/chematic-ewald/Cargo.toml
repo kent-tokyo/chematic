@@ -17,9 +17,3 @@ documentation = "https://docs.rs/chematic-ewald"
 rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
-
-# Breaking changes intended for 1.4.0. The CI job compares against v1.3.16 as a
-# patch release, so each lint this crate breaks is allowed here, and only these.
-# Remove this table once the baseline is v1.4.0.
-[package.metadata.cargo-semver-checks.lints]
-enum_marked_non_exhaustive = "allow"

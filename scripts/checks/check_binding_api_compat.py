@@ -102,10 +102,10 @@ def check_python_dependencies(baseline: str) -> None:
         raise SystemExit("\n".join(errors))
 
 
-# Removals intended for 1.4.0 (listed in the changelog under "Removed"). Empty this
-# set once the baseline is v1.4.0.
+# WASM removals intended for 1.4.0. The v1.4.0 tag still holds the 1.3.x copy of
+# WASM_BASELINE, so this stays until a tag with a regenerated copy is the baseline.
 INTENDED_REMOVALS = {
-    "sa_score",  # WASM: use approximate_sa_score
+    "sa_score",  # use approximate_sa_score
 }
 
 

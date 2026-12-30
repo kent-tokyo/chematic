@@ -60,12 +60,3 @@ chematic-surface    = { path = "../chematic-surface",    version = "1.4.0", opti
 chematic-inchi      = { path = "../chematic-inchi",      version = "1.4.0" }
 chematic-iupac      = { path = "../chematic-iupac",      version = "1.4.0" }
 chematic-ff         = { path = "../chematic-ff",         version = "1.4.0" }
-
-# 1.4.0 removes the opt-in `sds`, `ghs` and `regulatory` features and their
-# exports, which moved to Chemilva. Delete this once the semver baseline is
-# 1.4.0 or later. Removed JS exports are still caught by
-# scripts/checks/check_binding_api_compat.py.
-[package.metadata.cargo-semver-checks.lints]
-feature_missing = "allow"
-function_missing = "allow"
-struct_missing = "allow"
