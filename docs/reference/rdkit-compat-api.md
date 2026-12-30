@@ -12,7 +12,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `Chem.Atom` | 8 | 2 | 57 |
 | `Chem.Bond` | 9 | 1 | 34 |
 | `Chem.RingInfo` | 3 | 2 | 21 |
-| `Chem.rdMolDescriptors` | 9 | 6 | 120 |
+| `Chem.rdMolDescriptors` | 10 | 5 | 120 |
 | `Chem.Descriptors` | 3 | 6 | 403 |
 | `Chem.AllChem` | 3 | 1 | 715 |
 | `Chem.rdFingerprintGenerator` | 0 | 1 | 24 |
@@ -131,7 +131,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.rdMolDescriptors
 
-**Has all arguments:** `CalcFractionCSP3`, `CalcNumAmideBonds`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumRings`
+**Has all arguments:** `CalcFractionCSP3`, `CalcNumAmideBonds`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumRings`, `CalcTPSA`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
@@ -139,7 +139,6 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `CalcNumBridgeheadAtoms` | `atoms` |
 | `CalcNumRotatableBonds` | `strict` |
 | `CalcNumSpiroAtoms` | `atoms` |
-| `CalcTPSA` | `force` |
 | `GetMorganFingerprintAsBitVect` | `invariants`, `fromAtoms`, `includeRedundantEnvironments` |
 
 <details><summary>Not provided</summary>
