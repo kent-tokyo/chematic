@@ -72,8 +72,8 @@ further causes was cut off.
 
 The explanation uses the same matcher as `Mol.has_substructure` and
 `Mol.find_matches` (perceived aromaticity of the target, implicit bond =
-single or aromatic, isotopes enforced, chirality only with
-`use_chirality=True`). Asking for an explanation does not change ordinary
+single or aromatic, isotopes enforced, stereo enforced unless
+`use_chirality=False`). Asking for an explanation does not change ordinary
 matching or its speed: the explainer is separate code that only runs when
 called.
 
@@ -81,7 +81,7 @@ called.
 
 ```python
 report = mol.explain_substructure(
-    smarts, use_chirality=False,
+    smarts, use_chirality=True,
     max_relaxed_conditions=3, max_attempts=4096, visit_budget=1_000_000,
 )
 report.status, report.summary, report.causes, report.limit

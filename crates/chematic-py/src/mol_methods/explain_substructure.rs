@@ -44,7 +44,7 @@ impl Mol {
     /// work per search; when either runs out the status is
     /// ``"limit_exceeded"`` and ``report.limit`` says which.
     /// Raises ``ValueError`` for invalid SMARTS.
-    #[pyo3(signature = (smarts, use_chirality = false, *, max_relaxed_conditions = 3, max_attempts = 4096, visit_budget = 1_000_000))]
+    #[pyo3(signature = (smarts, use_chirality = true, *, max_relaxed_conditions = 3, max_attempts = 4096, visit_budget = 1_000_000))]
     fn explain_substructure(
         &self,
         py: Python<'_>,
@@ -69,7 +69,7 @@ impl Mol {
     /// SVG of this molecule for :meth:`explain_substructure`: atoms and
     /// bonds where a dropped condition failed are red, the rest of the
     /// embedding (or of the match) green; atom indices are shown.
-    #[pyo3(signature = (smarts, use_chirality = false, *, max_relaxed_conditions = 3, max_attempts = 4096, visit_budget = 1_000_000))]
+    #[pyo3(signature = (smarts, use_chirality = true, *, max_relaxed_conditions = 3, max_attempts = 4096, visit_budget = 1_000_000))]
     fn explain_substructure_svg(
         &self,
         py: Python<'_>,

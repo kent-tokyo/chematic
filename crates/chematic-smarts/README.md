@@ -101,7 +101,7 @@ use chematic_smarts::{MatchConfig, find_matches_with_config, parse_smarts};
 let query = parse_smarts("C[C@H](N)O").expect("query");
 let mol = chematic_smiles::parse("C[C@H](N)O").expect("target");
 let config = MatchConfig {
-    use_chirality: true,   // enforce [@] / [@@]
+    use_chirality: true,   // the default: match `@` and `/`
     max_matches: Some(1000),
     ..Default::default()
 };

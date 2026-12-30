@@ -9,7 +9,7 @@ use chematic_core::{Atom, AtomIdx, BondOrder, Element, Molecule, MoleculeBuilder
 use chematic_fp::{atom_pair_fp, ecfp4, maccs};
 use chematic_smarts::{
     AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, McsConfig, QueryMolecule,
-    find_mcs_with_config,
+    find_mcs_order_exact_checked,
 };
 
 use crate::{
@@ -343,7 +343,7 @@ pub fn compare_molecules_with_options(
     }
 
     let mol_refs = mols.iter().collect::<Vec<_>>();
-    let qmol = find_mcs_with_config(&mol_refs, &options.mcs_config);
+    let qmol = find_mcs_order_exact_checked(&mol_refs, &options.mcs_config).into_query();
     let mcs_smiles = query_molecule_to_smiles(&qmol);
 
     Ok(MoleculeComparison {

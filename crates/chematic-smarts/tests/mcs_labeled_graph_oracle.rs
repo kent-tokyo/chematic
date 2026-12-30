@@ -1,7 +1,7 @@
 //! Independent bounded enumeration for labeled, non-induced MCS candidates.
 use chematic_core::{Atom, BondOrder, Element, Molecule, MoleculeBuilder};
 use chematic_perception::with_perceived_aromaticity;
-use chematic_smarts::{McsConfig, McsOutcome, find_mcs_with_config_checked};
+use chematic_smarts::{McsConfig, McsOutcome, find_mcs_order_exact_checked};
 
 const EDGES: [(usize, usize); 6] = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)];
 #[derive(Clone, Copy, Debug)]
@@ -147,7 +147,7 @@ fn seeded_labeled_graphs_match_exhaustive_mapping_oracle() {
         let expected = oracle(a, b);
         let left = build(a, [0, 1, 2, 3]);
         let right = build(b, [3, 1, 0, 2]);
-        match find_mcs_with_config_checked(&[&left, &right], &McsConfig::default()) {
+        match find_mcs_order_exact_checked(&[&left, &right], &McsConfig::default()) {
             McsOutcome::Exhaustive(query) => assert_eq!(
                 (query.atoms.len(), query.bonds.len()),
                 expected,

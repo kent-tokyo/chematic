@@ -570,7 +570,7 @@ mod tests {
                     max_search_nodes: Some(100),
                     ..Default::default()
                 };
-                let _ = super::super::find_mcs_with_config_checked(&[&source, &target], &config);
+                let _ = super::super::find_mcs_order_exact_checked(&[&source, &target], &config);
             }
         }
     }

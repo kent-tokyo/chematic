@@ -139,7 +139,7 @@ mod tests {
     fn traced(a: &str, b: &str) -> (McsOutcome, Vec<String>) {
         CAPTURED.with(|c| *c.borrow_mut() = Some(Vec::new()));
         let (x, y) = (parse(a).unwrap(), parse(b).unwrap());
-        let outcome = find_mcs_with_config_checked(&[&x, &y], &McsConfig::default());
+        let outcome = find_mcs_order_exact_checked(&[&x, &y], &McsConfig::default());
         (outcome, CAPTURED.with(|c| c.borrow_mut().take().unwrap()))
     }
 

@@ -896,7 +896,8 @@ mod mcs_projection_tests {
                 bond_compare,
                 ..Default::default()
             };
-            let query = chematic_smarts::find_mcs_with_config(&[&left, &right], &config);
+            let query = chematic_smarts::find_mcs_order_exact_checked(&[&left, &right], &config)
+                .into_query();
             let projected = qmol_to_mol(&query).unwrap();
             assert_eq!(
                 chematic_smiles::canonical_smiles(projected.inner.as_ref()),

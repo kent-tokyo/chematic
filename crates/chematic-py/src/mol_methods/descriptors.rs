@@ -676,7 +676,8 @@ impl Mol {
 
         // MCS size as common-core reference
         let config = chematic_smarts::McsConfig::default();
-        let qmol = chematic_smarts::find_mcs_with_config(&[mol1, mol2], &config);
+        let qmol =
+            chematic_smarts::find_mcs_order_exact_checked(&[mol1, mol2], &config).into_query();
         let common_atoms = qmol.atoms.len();
 
         // Count heavy-atom elements in each molecule

@@ -43,7 +43,7 @@ use chematic_perception::with_perceived_aromaticity;
 use chematic_smarts::{
     AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, McsAtomComparison, McsBondComparison,
     McsConfig, McsObjective, McsOutcome, McsRdkitOptions, QueryMolecule, find_matches_with_config,
-    find_mcs_with_config_checked, find_mcs_with_options_checked, match_vf2::MatchConfig,
+    find_mcs_order_exact_checked, find_mcs_with_options_checked, match_vf2::MatchConfig,
     mcs_query_to_smarts, parse_smarts,
 };
 
@@ -575,7 +575,7 @@ fn run_mcs(
     (n2, m2): (&str, &Molecule),
     config: &McsConfig,
 ) -> std::io::Result<()> {
-    let outcome = find_mcs_with_config_checked(&[m1, m2], config);
+    let outcome = find_mcs_order_exact_checked(&[m1, m2], config);
     emit_run(out, name, (n1, m1), (n2, m2), outcome)
 }
 

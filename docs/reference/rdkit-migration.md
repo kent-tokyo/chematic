@@ -14,14 +14,14 @@ single bond may match an aromatic bond) and bond-first optimisation
 (`maximizeBonds`). Through 1.3.7 they were `CompareOrderExact` and
 atom-first, so the same call can now return a different, usually larger,
 substructure. The default search-node limit also rose from 1,000,000 to
-20,000,000. Rust's `find_mcs*` functions keep their old defaults.
+20,000,000. Rust's `find_mcs*` functions follow since 1.5.
 
 | | Default since 1.3.8 (RDKit) | Keep the 1.3.7 result |
 |---|---|---|
 | Python `find_mcs`, `find_mcs_checked`, `find_mcs_smarts_checked` | `bond_compare="order"`, `bond_count_first=True` | `bond_compare="order_or_aromatic", bond_count_first=False, max_search_nodes=1_000_000` |
 | JavaScript `mcs_smiles_json_with_config` (`mcs_smiles_json` and `mcs_smiles_json_with_ring_config` always use the new defaults) | `{"bondCompare": "order", "bondCountFirst": true}` | `{"bondCompare": "order_or_aromatic", "bondCountFirst": false, "maxSearchNodes": 1000000}` |
 | MCP `find_mcs`, `find_mcs_checked` | RDKit defaults | Not configurable; call the Python or Rust API |
-| Rust | `chematic_smarts::find_mcs_rdkit_default_checked` | `find_mcs*` (unchanged) |
+| Rust | `chematic_smarts::find_mcs_rdkit_default_checked`; `find_mcs*` since 1.5 | `find_mcs_order_exact_checked` |
 
 ```python
 import chematic
@@ -94,7 +94,7 @@ Atom indices then follow RDKit's order.
 |---|---|---|---|
 | Parse SMILES | `Chem.MolFromSmiles(s)` | `chematic.from_smiles(s)`; Rust `chematic_smiles::parse` | Invalid inputs and error text need not match. |
 | Write SMILES | `Chem.MolToSmiles(m)` | `mol.smiles`; Rust `canonical_smiles` | Text equality is not a general identity test. |
-| Match SMARTS | `mol.HasSubstructMatch(q)` | `mol.has_substructure(q)` / `mol.find_matches(q)`; opt-in `mol.find_matches_rdkit_parity(q)` | Native query interpretation has recorded residuals. With chirality on, `[C@](C)(O)N` reads its omitted ligand like `[C@H](C)(O)N`; RDKit reads the mirror image. The opt-in result distinguishes no-match from typed refusal; match atom order can differ. |
+| Match SMARTS | `mol.HasSubstructMatch(q)` | `mol.has_substructure(q)` / `mol.find_matches(q)`; opt-in `mol.find_matches_rdkit_parity(q)` | Native query interpretation has recorded residuals. `@` and `/` are matched by default; RDKit ignores them unless `useChirality=True` (here `use_chirality=False` ignores them). In that mode, `[C@](C)(O)N` reads its omitted ligand like `[C@H](C)(O)N`; RDKit reads the mirror image. The opt-in result distinguishes no-match from typed refusal; match atom order can differ. |
 | Molecule queries and edits | `m.GetSubstructMatches(qmol)`, `DeleteSubstructs`, `ReplaceSubstructs`, `ReplaceSidechains` | `chematic.mol_substruct_matches`, `delete_substructs`, `replace_substructs`, `replace_sidechains` | No `useChirality`; a replaced stereocentre neighbour keeps its configuration. See [scope](substructure-edits.md). |
 | Salt stripping | `SaltRemover().StripMol(m)`, `StripMolWithDeleted` | `chematic.SaltRemover().strip_mol(m)`, `strip_mol_with_deleted` | Same default `Salts.txt` list; also returns removed-fragment counts; result not re-sanitized. See [salt remover](salt-remover.md). |
 | Renumber / delete / insert with metadata | `Chem.RenumberAtoms`, `RWMol.RemoveAtom`, `Chem.CombineMols` | `chematic.AnnotatedMol`; WASM `AnnotatedMolHandle`; Rust `chematic_core::annotated::AnnotatedMolecule` | Molecule/atom/bond properties, conformers, S-groups and source indices survive every edit, including identity permutations where RDKit drops properties and S-groups. See [contract](metadata-preserving-edits.md). |

@@ -30,6 +30,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   3/75 rule use the new value. `tpsa_per_atom` returns 0 for S and P. The previous
   value is `tpsa_including_s_and_p`.
 
+- **SMARTS `@` and `/` are matched by default.** A pattern such as
+  `N[C@@H](C)C(=O)O` now matches only molecules with that stereo, in Rust
+  (`MatchConfig::default()`), Python, WASM, the CLI and the MCP server. Before,
+  the marks were ignored, as RDKit does. Patterns without stereo marks give the
+  same matches. Turn it off with `use_chirality=False` (Python),
+  `{"useChirality": false}` (WASM), `--ignore-stereo` (CLI) or
+  `MatchConfig::ignoring_stereo()` (Rust). `rdkit_compat`,
+  `find_matches_rdkit_parity` and `--rdkit-parity` still follow RDKit.
+- **Rust `find_mcs*` use RDKit's defaults**, as Python, WASM and MCP already do: a
+  single bond may match an aromatic one, and bonds are maximized before atoms.
+  The previous search is `find_mcs_order_exact_checked`.
+
 ### Performance
 
 - The Linux x86-64 and AArch64 wheels are built with profile-guided
@@ -63,6 +75,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
   restricted to carbon centres.
+- Python `smarts_match`, `smarts_find`, `bulk.substructure_search` and
+  `bulk.substructure_match` accept `use_chirality`.
 - `chematic_perception::with_perceived_aromaticity`: a molecule with the
   aromatic flags RDKit's model adds, or the molecule itself if there are none.
 - `chematic.fingerprint_spec(name, ...)`: every setting of a fingerprint, to
