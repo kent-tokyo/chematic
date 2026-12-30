@@ -32,6 +32,9 @@ theme:
     - search.highlight
     - content.code.copy
 
+hooks:
+  - scripts/docs/seo_hooks.py
+
 plugins:
   - search
   - mkdocstrings:

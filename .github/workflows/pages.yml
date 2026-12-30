@@ -10,6 +10,8 @@ on:
       - 'crates/chematic-py/python/chematic/**'
       - 'scripts/checks/check_parent_api_docs.py'
       - 'mkdocs.yml'
+      - 'scripts/docs/**'
+      - 'scripts/checks/check_docs_discoverability.py'
       - 'requirements-docs.txt'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -79,6 +81,9 @@ jobs:
       - name: Verify generated Parent reference
         run: python scripts/checks/check_parent_api_docs.py --site-dir _site
 
+      - name: Verify search and AI-tool metadata
+        run: python scripts/checks/check_docs_discoverability.py --site-dir _site
+
       - name: Verify homepage release marker
         run: |
           VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
@@ -106,3 +111,21 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  # Ask Bing and the other IndexNow engines to recrawl what changed. A failure
+  # here never fails the deployment.
+  notify-search:
+    runs-on: ubuntu-latest
+    needs: deploy
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Submit changed pages to IndexNow
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/docs/indexnow.py --since "$BEFORE"

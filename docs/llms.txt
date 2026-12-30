@@ -18,6 +18,26 @@ Current series: chematic = "1.4" (Rust 1.88 or newer). Do not copy APIs from 0.x
 - `generate_coords` or `generate_coords_etkdg` output as a structure (unoptimized start coordinates)
 - `approximate_inchi` / `approximate_inchi_key` (or the deprecated `inchi` / `inchi_key`) for database lookup
 
+## Install
+
+- Python: `pip install chematic` (also conda-forge)
+- Rust: `cargo add chematic --features "smiles,perception,chem,threed,fp"`
+- Node and browsers: `npm install @kent-tokyo/chematic`
+- MCP server for AI agents: `cargo install chematic-mcp --locked`
+
+## Docs
+
+Each page also has a Markdown copy at the same URL plus `index.md`.
+
+- [Python quick start](https://kent-tokyo.github.io/chematic/getting_started/quickstart/index.md)
+- [Installation](https://kent-tokyo.github.io/chematic/getting_started/installation/index.md)
+- [When to choose chematic](https://kent-tokyo.github.io/chematic/reference/choosing-chematic/index.md)
+- [Migrate from RDKit](https://kent-tokyo.github.io/chematic/reference/rdkit-migration/index.md)
+- [Cookbook](https://kent-tokyo.github.io/chematic/reference/cookbook/index.md)
+- [SMARTS in the browser](https://kent-tokyo.github.io/chematic/use-cases/browser-app/index.md)
+- [Rust server](https://kent-tokyo.github.io/chematic/use-cases/rust-server/index.md)
+- [MCP server for agents](https://kent-tokyo.github.io/chematic/use-cases/ai-drug-discovery/index.md)
+
 ## Examples
 
 - [What is proved and what is not](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
