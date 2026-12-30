@@ -53,7 +53,14 @@ pub fn rdkit_largest_fragment(mol: &Molecule) -> Molecule {
 }
 
 fn largest_fragment_index(fragments: &[Molecule]) -> usize {
-    let mut best: Option<(usize, u32, f64, String)> = None;
+    if fragments.len() <= 1 {
+        return 0;
+    }
+    // Atoms, weight and, once a tie has asked for it, the SMILES of the best.
+    let mut best: Option<(usize, u32, f64, Option<String>)> = None;
+    let smiles = |index: usize| {
+        chematic_smiles::rdkit_canonical_smiles(&fragments[index]).unwrap_or_default()
+    };
     for (index, fragment) in fragments.iter().enumerate() {
         let mut atoms = 0u32;
         let mut weight = 0.0f64;
@@ -67,18 +74,21 @@ fn largest_fragment_index(fragments: &[Molecule]) -> usize {
                 - f64::from(atom.charge) * 0.1
                 + f64::from(hydrogens);
         }
-        let smiles = chematic_smiles::rdkit_canonical_smiles(fragment).unwrap_or_default();
-        let better = match &best {
+        let mut own_smiles = None;
+        let better = match &mut best {
             None => true,
-            Some((_, best_atoms, best_weight, best_smiles)) => {
+            Some((best_index, best_atoms, best_weight, best_smiles)) => {
                 atoms > *best_atoms
                     || (atoms == *best_atoms
                         && (weight > *best_weight
-                            || (weight == *best_weight && smiles <= *best_smiles)))
+                            || (weight == *best_weight && {
+                                let own = own_smiles.insert(smiles(index));
+                                *own <= *best_smiles.get_or_insert_with(|| smiles(*best_index))
+                            })))
             }
         };
         if better {
-            best = Some((index, atoms, weight, smiles));
+            best = Some((index, atoms, weight, own_smiles));
         }
     }
     best.map_or(0, |(index, ..)| index)
@@ -136,6 +146,14 @@ fn parent_record(
     cleaned: &Molecule,
     output: &Molecule,
 ) -> TransformationRecord {
+    // Molecules with the same record have the same canonical SMILES, which is
+    // the costly part of a snapshot, so each is written once.
+    let after = MoleculeSnapshot::from_mol(output);
+    let before = if input.is_same_record(output) {
+        after.clone()
+    } else {
+        MoleculeSnapshot::from_mol(input)
+    };
     let fragments = cleaned.fragments();
     let kept = largest_fragment_index(&fragments);
     let fragments = fragments
@@ -164,7 +182,13 @@ fn parent_record(
                         .filter(|(_, atom)| atom.element != chematic_core::Element::H)
                         .count(),
                     formula: fragment.formula(),
-                    canonical_smiles: chematic_smiles::canonical_smiles(fragment),
+                    canonical_smiles: chematic_smiles::canonical_smiles(
+                        if fragment.is_same_record(output) {
+                            output
+                        } else {
+                            fragment
+                        },
+                    ),
                 },
                 decision,
             }
@@ -175,8 +199,8 @@ fn parent_record(
         rule_version: 1,
         fragments,
         abstained: None,
-        before: MoleculeSnapshot::from_mol(input),
-        after: MoleculeSnapshot::from_mol(output),
+        before,
+        after,
         warnings: Vec::new(),
     }
 }
@@ -296,6 +320,23 @@ mod tests {
             rdkit(&rdkit_stereo_parent(&stereo).unwrap()),
             "CC(N)O.CC=CC"
         );
+    }
+
+    #[test]
+    fn largest_fragment_compares_smiles_only_on_ties() {
+        for (input, kept) in [
+            ("CCO.COC", "CCO"),
+            ("COC.CCO", "CCO"),
+            ("C.CCO.COC.OCC", "CCO"),
+            ("CCCC.CCO.COC", "CCCC"),
+        ] {
+            let mol = chematic_smiles::parse(input).unwrap();
+            assert_eq!(
+                chematic_smiles::rdkit_canonical_smiles(&rdkit_largest_fragment(&mol)).unwrap(),
+                kept,
+                "{input}"
+            );
+        }
     }
 
     #[test]

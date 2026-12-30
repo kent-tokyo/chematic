@@ -684,11 +684,22 @@ impl Mol {
         a: usize,
         strict: bool,
     ) -> Result<i32, RdkitSmilesError> {
+        self.implicit_valence_from(a, self.atoms[a].explicit_valence, strict)
+    }
+
+    /// [`Self::calc_implicit_valence_value`] with `stored` in place of the
+    /// atom's `explicit_valence` (-1: not computed).
+    pub(crate) fn implicit_valence_from(
+        &self,
+        a: usize,
+        stored: i32,
+        strict: bool,
+    ) -> Result<i32, RdkitSmilesError> {
         let atom = &self.atoms[a];
         if atom.no_implicit {
             return Ok(0);
         }
-        let mut explicit_valence = atom.explicit_valence;
+        let mut explicit_valence = stored;
         if explicit_valence == -1 {
             explicit_valence = self.calc_explicit_valence_value(a, strict)?;
         }
@@ -704,7 +715,7 @@ impl Mol {
             return result;
         }
         // RDKit reads the stored explicit valence here.
-        let mut explicit_plus_rad = atom.explicit_valence + radicals;
+        let mut explicit_plus_rad = stored + radicals;
         let ovalens = periodic::valence_list(anum);
         let mut eff = anum;
         if ovalens.len() > 1 || ovalens[0] != -1 {

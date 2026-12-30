@@ -100,9 +100,12 @@ pub enum DerivedSlot {
     PainsOutcomes = 29,
     /// Outcome of every Brenk alert (`chematic-chem`).
     BrenkOutcomes = 30,
+    /// The molecule with its Kekulé rings flagged aromatic, `None` when there
+    /// is nothing to add; `chematic-perception`.
+    PerceivedAromatic = 31,
 }
 
-const SLOT_COUNT: usize = 31;
+const SLOT_COUNT: usize = 32;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure
@@ -215,6 +218,26 @@ impl DerivedCache {
         // A concurrent writer may have won; either value is identical.
         let _ = cell.set(erased);
         value
+    }
+
+    /// [`Self::get_or_compute`], borrowing the stored value, so that what the
+    /// value memoizes itself is kept with it.
+    pub(crate) fn get_or_compute_ref<T, F>(&self, slot: DerivedSlot, compute: F) -> &T
+    where
+        T: Any + Send + Sync + RefUnwindSafe + UnwindSafe,
+        F: FnOnce() -> T,
+    {
+        let cell = &self.slots()[slot as usize];
+        if cell.get().is_none() {
+            let value: Arc<Erased> = Arc::new(compute());
+            // A concurrent writer may have won; either value is identical.
+            let _ = cell.set(value);
+        }
+        let stored: &Erased = &**cell.get().expect("slot was just filled");
+        // A slot is owned by exactly one type.
+        (stored as &dyn Any)
+            .downcast_ref::<T>()
+            .expect("derived-cache slot type mismatch")
     }
 
     /// Publish `value` for `slot` unless the slot is already filled.
