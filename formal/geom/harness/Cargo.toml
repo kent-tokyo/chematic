@@ -14,3 +14,4 @@ chematic-smiles = { path = "../../../crates/chematic-smiles" }
 chematic-ff = { path = "../../../crates/chematic-ff" }
 chematic-chem = { path = "../../../crates/chematic-chem" }
 chematic-core = { path = "../../../crates/chematic-core" }
+chematic-crystal = { path = "../../../crates/chematic-crystal" }

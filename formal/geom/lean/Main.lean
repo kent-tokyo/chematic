@@ -3,9 +3,27 @@ import Geom.Smooth
 import Geom.Mmff
 import Geom.Angular
 import Geom.Chiral
+import Geom.Periodic
 
 /-!
 # Differential checker for 3D geometry
+
+## `periodic`
+
+Blocks written by `geom-diff-harness periodic` (all inputs dyadic, so the
+printed decimals are exact):
+
+    case <id>
+    M <a: 3> <b: 3> <c: 3>          lattice rows
+    c <cutoff>
+    s <x> <y> <z>                   fractional site
+    r <i> <j> <n: 3> <distance>     Rust `neighbors_within` entry
+    m <i> <j> <n: 3> <distance>     Rust `minimum_image` from site i to j
+    end
+
+The images within the cutoff are enumerated exactly (`images`, proved
+complete by `mem_images`). Verdicts: `MISSING`, `EXTRA`, `DUPLICATE`,
+`WRONG_DISTANCE`, `NOT_MINIMAL`, `MIN_WRONG_DISTANCE`, `BAD_INPUT`.
 
 ## `rmsd`
 
@@ -701,6 +719,153 @@ def runChiral (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if cases == 0 || bugs > 0 then 1 else 0
 
+/-! ### periodic -/
+
+open Geom.Periodic in
+/-- Cross product, for the reciprocal rows. -/
+def crossV (u v : V3) : V3 :=
+  ⟨u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x⟩
+
+open Geom.Periodic in
+def recipOf (a : Lattice) : Option Lattice :=
+  let det := V3.dot a.a1 (crossV a.a2 a.a3)
+  if det == 0 then none
+  else some ⟨V3.smul (1 / det) (crossV a.a2 a.a3), V3.smul (1 / det) (crossV a.a3 a.a1),
+    V3.smul (1 / det) (crossV a.a1 a.a2)⟩
+
+open Geom.Periodic in
+def recipB (a b : Lattice) : Bool :=
+  [V3.dot a.a1 b.a1, V3.dot a.a2 b.a2, V3.dot a.a3 b.a3].all (· == 1) &&
+    [V3.dot a.a1 b.a2, V3.dot a.a1 b.a3, V3.dot a.a2 b.a1, V3.dot a.a2 b.a3,
+      V3.dot a.a3 b.a1, V3.dot a.a3 b.a2].all (· == 0)
+
+/-- An integer `H ≥ 0` with `q ≤ H²` (`q ≥ 0`). -/
+partial def upperSqrt (q : Rat) (h : Nat := 1) : Rat :=
+  if q ≤ (h : Rat) * (h : Rat) then (h : Rat) else upperSqrt q (h + 1)
+
+open Geom.Periodic in
+/-- The box for one pair, checked against the hypotheses of `Box`. -/
+def boxOf (b : Lattice) (c2 : Rat) (raw : V3) : Option ((Int × Int × Int) × (Int × Int × Int)) :=
+  let h1 := upperSqrt (c2 * V3.nsq b.a1)
+  let h2 := upperSqrt (c2 * V3.nsq b.a2)
+  let h3 := upperSqrt (c2 * V3.nsq b.a3)
+  let lo := ((-h1 - raw.x).floor, (-h2 - raw.y).floor, (-h3 - raw.z).floor)
+  let hi := ((h1 - raw.x).ceil, (h2 - raw.y).ceil, (h3 - raw.z).ceil)
+  let ok (h q raw : Rat) (lo hi : Int) : Bool :=
+    decide (0 ≤ h) && decide (q ≤ h * h) && decide ((lo : Rat) ≤ -h - raw) &&
+      decide (h - raw ≤ (hi : Rat))
+  if ok h1 (c2 * V3.nsq b.a1) raw.x lo.1 hi.1 && ok h2 (c2 * V3.nsq b.a2) raw.y lo.2.1 hi.2.1 &&
+      ok h3 (c2 * V3.nsq b.a3) raw.z lo.2.2 hi.2.2 then some (lo, hi) else none
+
+structure NEntry where
+  i : Nat
+  j : Nat
+  n : Int × Int × Int
+  d : Rat
+
+def parseEntry : List String → Option NEntry
+  | [i, j, x, y, z, d] => do
+    some ⟨← i.toNat?, ← j.toNat?, (← x.toInt?, ← y.toInt?, ← z.toInt?), ← parseRat d⟩
+  | _ => none
+
+/-- `x` is within a relative `1e-9` of `y` (squared lengths). -/
+def closeSq (x y : Rat) : Bool := decide (absQ (x - y) ≤ (1 + absQ y) / 1000000000)
+
+open Geom.Periodic in
+def judgePeriodic (blk : List (List String)) : List String × Nat × Nat := Id.run do
+  let id := match blk.head? with
+    | some ["case", id] => id
+    | _ => "?"
+  let bad := ([s!"BAD_INPUT {id}"], 0, 0)
+  let mut matrix : Option Lattice := none
+  let mut cutoff : Rat := 0
+  let mut sites : Array V3 := #[]
+  let mut found : Array NEntry := #[]
+  let mut mins : Array NEntry := #[]
+  for ws in blk.drop 1 do
+    match ws with
+    | "M" :: rest =>
+      match rats rest with
+      | some [a, b, c, d, e, f, g, h, i] =>
+        matrix := some ⟨⟨a, b, c⟩, ⟨d, e, f⟩, ⟨g, h, i⟩⟩
+      | _ => return bad
+    | ["c", c] =>
+      match parseRat c with
+      | some c => cutoff := c
+      | none => return bad
+    | "s" :: rest =>
+      match rats rest with
+      | some [x, y, z] => sites := sites.push ⟨x, y, z⟩
+      | _ => return bad
+    | "r" :: rest =>
+      match parseEntry rest with
+      | some e => found := found.push e
+      | none => return bad
+    | "m" :: rest =>
+      match parseEntry rest with
+      | some e => mins := mins.push e
+      | none => return bad
+    | _ => return bad
+  let some a := matrix | return bad
+  let some b := recipOf a | return bad
+  if !recipB a b || cutoff ≤ 0 then return bad
+  let c2 := cutoff * cutoff
+  let slack := c2 / 1000000000
+  let zero : Int × Int × Int := (0, 0, 0)
+  let mut out : List String := []
+  let mut total := 0
+  for i in [0:sites.size] do
+    for j in [0:sites.size] do
+      let raw := (sites[j]!).sub (sites[i]!)
+      let some (lo, hi) := boxOf b (c2 + slack) raw | return bad
+      let dist2 (n : Int × Int × Int) := V3.nsq (cart a (shift raw n))
+      let rust := found.toList.filter fun e => e.i == i && e.j == j
+      for n in images a raw (c2 - slack) lo hi do
+        if i == j && n == zero then continue
+        total := total + 1
+        if !rust.any (·.n == n) then out := s!"MISSING {id} {i} {j} {n}" :: out
+      for e in rust do
+        if (i == j && e.n == zero) || dist2 e.n > c2 + slack then
+          out := s!"EXTRA {id} {i} {j} {e.n}" :: out
+        if !closeSq (e.d * e.d) (dist2 e.n) then
+          out := s!"WRONG_DISTANCE {id} {i} {j} {e.n}" :: out
+      if (rust.map (·.n)).eraseDups.length != rust.length then
+        out := s!"DUPLICATE {id} {i} {j}" :: out
+      for e in mins.toList.filter fun e => e.i == i && e.j == j do
+        if !closeSq (e.d * e.d) (dist2 e.n) then
+          out := s!"MIN_WRONG_DISTANCE {id} {i} {j} {e.n}" :: out
+        -- Every image at least as short as Rust's is in this box.
+        let some (lo', hi') := boxOf b (dist2 e.n) raw | return bad
+        if (images a raw (dist2 e.n) lo' hi').any
+            (fun n => !closeSq (dist2 n) (dist2 e.n) && dist2 n < dist2 e.n) then
+          out := s!"NOT_MINIMAL {id} {i} {j} {e.n}" :: out
+  if found.any (fun e => e.i ≥ sites.size || e.j ≥ sites.size) then
+    out := s!"EXTRA {id} unknown site" :: out
+  return (out.reverse, total, mins.size)
+
+def runPeriodic (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut cases := 0
+  let mut neighbors := 0
+  let mut minima := 0
+  let mut block : List (List String) := []
+  for line in lines do
+    let ws := words line
+    if ws == ["end"] then
+      cases := cases + 1
+      let (verdicts, n, m) := judgePeriodic block.reverse
+      neighbors := neighbors + n
+      minima := minima + m
+      for verdict in verdicts.take 20 do
+        IO.println verdict
+      bugs := bugs + verdicts.length
+      block := []
+    else
+      block := ws :: block
+  IO.println s!"periodic_cases: {cases} exact_neighbors: {neighbors} minimum_images: {minima}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases == 0 || bugs > 0 then 1 else 0
+
 partial def readLines (stream : IO.FS.Stream) (acc : Array String) : IO (Array String) := do
   let line ← stream.getLine
   if line.isEmpty then return acc
@@ -715,4 +880,5 @@ def main (args : List String) : IO UInt32 := do
   | ["mmff"] => runMmff lines
   | ["angle"] => runAngle lines
   | ["chiral"] => runChiral lines
-  | _ => IO.eprintln "usage: geom-check rmsd|smooth|mmff|angle|chiral < cases"; return 2
+  | ["periodic"] => runPeriodic lines
+  | _ => IO.eprintln "usage: geom-check rmsd|smooth|mmff|angle|chiral|periodic < cases"; return 2

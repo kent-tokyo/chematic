@@ -10,7 +10,7 @@ depend on it.
 | [graph](graph/README.md) | Graph edits and renumbering, MCS certificates and pruning bounds, SMARTS screens and matching, ring atoms |
 | [fp](fp/README.md) | Tanimoto threshold and top-k search (pruning never drops a hit, ranking equals a full scan) and index delta replay |
 | [sdf](sdf/README.md) | SDF record splitting and resumed `validate` runs |
-| [geom](geom/README.md) | 3D geometry: RMSD pose invariance, DG bound smoothing, MMFF94 pair-term gradients, R/S and E/Z under rigid motions and mirror images |
+| [geom](geom/README.md) | 3D geometry: RMSD pose invariance, DG bound smoothing, MMFF94 pair-term gradients, R/S and E/Z under rigid motions and mirror images, periodic neighbor search |
 
 A separate experiment writes proofs in AnTT, the proof checker of Rattle, for
 fingerprint bit vectors, similarity, SMILES ring labels and building molecular

@@ -84,6 +84,19 @@ ranks depend only on the graph.
 | `vol_swap12`, `vol_swap23`, `vol_swap34` | Exchanging two neighbours negates the volume. |
 | `dihedral_dot_motion` | `n1·n2` is unchanged by any orthogonal map, proper or not, plus a translation, so E/Z is kept by rotations, translations and mirror images (via `binet_cauchy`). |
 
+### Periodic neighbors (`crates/chematic-crystal`, `Geom/Periodic.lean`)
+
+| Theorem | Statement |
+| --- | --- |
+| `mem_images` | The exact enumeration over a box built from the reciprocal rows lists exactly the images within the cutoff, out of all integer shifts. |
+| `image_range` | An image within the cutoff has its shift in that box (`axis_bound` and `padded_axis_range`). |
+| `min_image_global` | The minimum over a box covering one of its own candidate distances is the minimum over all images (`minimum_image`). |
+| `bins_adjacent` | Points within the cutoff are in the same or neighbouring bins, so the cell list's scan sees them. |
+| `shared_range` | Supporting: one image range from the extreme offsets covers every pair. |
+
+The floating-point arithmetic of Rust (reciprocal lengths, the one-step
+padding) is not proved; it is compared below.
+
 ## What is checked against the proof (Rust vs. Lean)
 
 `run.sh` builds the Lean project and the harness in `harness/` (standalone
@@ -95,6 +108,7 @@ Last local run, about 2.5 minutes without mutants:
 | `rmsd` | 2 × 2,000 random, mirrored and planted clouds; exact rational rotations from integer quaternions | 0 bugs |
 | `rmsd` (ChEMBL) | two conformers of each of 1,378 molecules (first 1,500 lines of `chembl_accuracy_corpus_4999.smi`) | 0 bugs |
 | `smooth` | 2 × 3,000 dyadic bounds matrices with integer-point witness metrics (L1, L∞), tolerances 0, 1/16, 1/4 | 0 bugs; Rust equals the Lean replay exactly |
+| `periodic` | 2 × 2,000 random lattices (cubic-like, skewed, permuted rows) with up to 4 sites; every neighbor list and minimum image against the exact enumeration | 0 bugs |
 | `mmff` | 1,038 molecules with hydrogens, embedded and jittered by up to 0.25 Å, both dielectric models; 1,309,294 pair terms | 0 bugs |
 | `angle` | 841 molecules (same lines; nearly straight or degenerate ones skipped); 260,046 angle, stretch-bend, out-of-plane and torsion terms | 0 bugs |
 | `chiral` | 1,378 molecules, exact rotations (half of them composed with a mirror) and translations up to 50 Å; 1,439 robust R/S centres, 335 robust E/Z bonds | 0 bugs |

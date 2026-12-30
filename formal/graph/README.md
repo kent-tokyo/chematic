@@ -25,7 +25,7 @@ judges.
 | `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
 | `lean/Graph/Prune.lean` | MCS branching: the include branch and the exclude state together cover every valid extension. |
 | `lean/Graph/AtomScreen.lean` | Soundness of the atom-label bits `PreparedQuery` requires (signature words 0..8) and the Rust hash. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check atom-screen`, `graph-check smarts-match`, `graph-check ring-atoms`, `graph-check cycle-basis` and `graph-check canon` judge Rust results read on stdin. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check atom-screen`, `graph-check smarts-match`, `graph-check ring-atoms`, `graph-check cycle-basis`, `graph-check canon` and `graph-check orbit` judge Rust results read on stdin. |
 | `lean/Challenges/` | Frozen statements of the main theorems and the check that the proofs match them (see [formal/README.md](../README.md)). |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
@@ -34,7 +34,8 @@ judges.
 | `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
 | `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2/primitives.rs`: an unspecified bond that also matches a double bond. |
 | `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
-| `mutate-canon.sh` | The same for `canon`, in `chematic-smiles`' canonical writer: ties left to input atom order, a +1 charge not written, chirality tags not corrected for the written neighbour order, `@` written as `@@`. |
+| `mutate-canon.sh` | The same for `canon`, in `chematic-smiles`' canonical writer: ties left to input atom order, a +1 charge not written, chirality tags not corrected for the written neighbour order, `@` written as `@@`, a marker that adds E/Z kept, no `/` `\` written. |
+| `mutate-orbit.sh` | The same for `orbit`: every cell treated as one orbit, a swap accepted without checking it. |
 | `mutate-cycle-basis.sh` | The same for `cycle-basis`, in `chematic-perception`'s SSSR: a dependent ring accepted, one ring short, ring atoms out of order. |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
@@ -141,8 +142,25 @@ and `Quot.sound`). No Mathlib.
   the map reverses) and `flips_perm` (that number does not depend on the
   listing order) give `stereo_trans`, and `sameCanonStereo_iso` extends
   `sameCanon_iso`: equal canonical strings with checked certificates mean
-  the same molecule with every tetrahedral configuration kept. E/Z (`/`
-  `\`), allene and non-tetrahedral stereo are not modelled yet.
+  the same molecule with every tetrahedral configuration kept.
+  `CanonEZ.lean` adds double bonds `(a, b, ra, rb, cis)`: whether one chosen
+  substituent on each end is on the same side. A match is required on every
+  pair of substituents, `ez_trans` composes it, `checkEZ_sound` covers the
+  executable check, and `sameCanonEZ_iso` extends `sameCanon_iso`: equal
+  canonical strings with checked certificates mean the same molecule with
+  every E/Z configuration kept, and none added. Allene and non-tetrahedral
+  stereo are not modelled.
+
+* Orbit pruning (`Orbit.lean`). The canonical search descends into one atom
+  per automorphism orbit of the target cell. In a tree model (`kids`, leaf
+  string `val`), a `Symmetry` carries children to children and keeps leaf
+  strings; `pruned_min` proves that representatives reaching every child by a
+  symmetry give the same smallest string as the full tree, and
+  `Symmetry.comp` covers orbits joined from several verified pairs. **Not**
+  proved: that the Rust automorphism test is right, and that refinement and
+  the writer do not depend on atom indices. `graph-check orbit` compares the
+  pruned search with every leaf of the unpruned tree (symmetric generated
+  molecules and the four corpora); `mutate-orbit.sh` plants two wrong prunes.
 
 * SMARTS matches with bonds (`BondMatch.lean`). A query is a list of atom
   predicates (as in `Screen.lean`) and bonds that are single (`-`), double
@@ -316,17 +334,21 @@ and `Quot.sound`). No Mathlib.
   Atom labels: element, charge, total hydrogens, isotope, aromatic flag;
   bond labels: order (dative bonds keep their direction). Centers are read
   from the chirality tag and the stored neighbour frame (with the SMILES
-  reader's trivalent-N ring-closure convention undone); molecules with
-  `/` `\`, allene or non-tetrahedral stereo are skipped. Stereo molecules
+  reader's trivalent-N ring-closure convention undone). The specified double
+  bonds of `G` and `P` go through `checkEZ` both ways (`NOT_EZ_G_TO_P`,
+  `NOT_EZ_P_TO_G`). Molecules with allene or non-tetrahedral stereo are
+  skipped. Stereo molecules
   are renumbered with `renumber_atoms` (which remaps the frames), others are
-  rebuilt with the bond list shuffled too. Inputs: 20 fixtures (6 with
-  tetrahedral centers, 14 tie-heavy: benzene, cubane,
+  rebuilt with the bond list shuffled too. Inputs: 30 fixtures (tetrahedral
+  centers, E/Z, and tie-heavy ones: benzene, cubane,
   adamantane, prism, two identical components, …), seeded random molecules
   of up to 9 atoms (C/N/O/S, some charges and double bonds; graphs that
   break valence rules are skipped, they have no SMILES that parses back),
-  and stereo-free molecules of up to 80 atoms from ChEMBL, the RDKit split,
+  seeded random
+  acyclic alkenes with `/` `\`, and molecules of up to 80 atoms from ChEMBL, the RDKit split,
   the stress corpus and the rdkit-js 10k set. `mutate-canon.sh` writes from
   plain Morgan ranks (ties then follow input order), drops `+1` charges,
+  keeps a marker that adds E/Z, writes no `/` `\`,
   writes stored chirality tags without correcting them for the written
   neighbour order, and writes `@` as `@@`; all four are caught.
 

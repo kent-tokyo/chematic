@@ -97,6 +97,7 @@ fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
     let ranks = morgan_ranks(mol);
     let writer = CanonicalWriter::new(mol, &ranks);
     let mut alternates = Vec::new();
+    let mut may_add_ez = false;
     for &end in &ends {
         let subs = CanonicalWriter::substituents(mol, end);
         if subs.len() != 2 {
@@ -130,11 +131,23 @@ fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
             );
             let sibling_direction =
                 CanonicalWriter::direction_for_up(writer.raw_direction_anchor(sibling.1), end, !up);
+            // Does the sibling lead to another double bond that could have
+            // E/Z? (`C=O` cannot: its far atom has nothing else.)
+            may_add_ez |= mol.neighbors(sibling.0).any(|(far, bond)| {
+                far != end && mol.bond(bond).order == BondOrder::Double && mol.degree(far) > 1
+            });
             alternates.push(
                 mol.with_bond_order(marked.1, BondOrder::Single)
                     .with_bond_order(sibling.1, sibling_direction),
             );
         }
+    }
+    // The sibling bond can also lead to a double bond without E/Z
+    // (`F/C=C/C=CC(/Cl)=C/Br`): a marker there states a geometry the input
+    // left open, so keep only spellings with the input's own E/Z.
+    if may_add_ez {
+        let expected = ez_semantic_signature(mol);
+        alternates.retain(|alternate| ez_semantic_signature(alternate) == expected);
     }
     alternates
 }
@@ -201,6 +214,31 @@ fn winning_ranks_by_component(mol: &Molecule) -> (Vec<u64>, String) {
     }
     let string = CanonicalWriter::new(mol, &ranks).write_all();
     (ranks, string)
+}
+
+/// For the differential check in `formal/graph`: the string of the
+/// orbit-pruned search and the smallest string over every leaf of the
+/// unpruned tree, both from the same Morgan ranks. `None` when the unpruned
+/// tree needs more than `max_nodes` branches or the search fails.
+#[doc(hidden)]
+pub fn orbit_search_and_exhaustive(mol: &Molecule, max_nodes: usize) -> Option<(String, String)> {
+    if mol.atom_count() == 0 {
+        return None;
+    }
+    let ranks = morgan_ranks(mol);
+    let mut budget = max_nodes;
+    let branches = enumerate_discrete_ranks(mol, ranks.clone(), &mut budget);
+    if budget == 0 {
+        return None;
+    }
+    let exhaustive = branches
+        .into_iter()
+        .map(|ranks| CanonicalWriter::new(mol, &ranks).write_all())
+        .min()?;
+    let limits = crate::canonical_search::CanonicalizationLimits::unbounded();
+    let (_, pruned) =
+        crate::canonical_search::search_from_ranks(mol, ranks, &limits, None).ok()?;
+    Some((pruned, exhaustive))
 }
 
 /// The original (pre-orbit-pruning) individualize-refine search: exhaustive,

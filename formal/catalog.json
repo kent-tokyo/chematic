@@ -38,6 +38,8 @@
         "Graph.CycleSpace",
         "Graph.Canon",
         "Graph.CanonStereo",
+        "Graph.CanonEZ",
+        "Graph.Orbit",
         "Graph.Remap",
         "Challenges.Check"
       ]
@@ -97,6 +99,7 @@
         "Geom.Deriv",
         "Geom.Mmff",
         "Geom.Chiral",
+        "Geom.Periodic",
         "Challenges.Check"
       ]
     },
@@ -130,6 +133,7 @@
     "dgbounds": "Distance-geometry bound smoothing",
     "forcefield": "MMFF94 energy and analytic gradient",
     "stereo3d": "R/S and E/Z from 3D coordinates",
+    "periodic": "Periodic neighbor search",
     "delta": "Fingerprint index delta write and replay",
     "sdfresume": "SDF record splitting and resumed runs"
   },
@@ -1473,6 +1477,144 @@
       ]
     },
     {
+      "id": "canon.same_canon_ez_iso",
+      "declaration": "Graph.CanonEZ.sameCanonEZ_iso",
+      "project": "graph",
+      "file": "Graph/CanonEZ.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates including double bonds, are isomorphic with every E/Z configuration kept.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs",
+        "crates/chematic-smiles/src/canonical/ez_planning.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ],
+      "comparator": "Challenges.Graph.sameCanonEZ_iso"
+    },
+    {
+      "id": "canon.ez_trans",
+      "declaration": "Graph.CanonEZ.ez_trans",
+      "project": "graph",
+      "file": "Graph/CanonEZ.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Double-bond configurations compose along isomorphisms.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs",
+        "crates/chematic-smiles/src/canonical/ez_planning.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.check_ez_sound",
+      "declaration": "Graph.CanonEZ.checkEZ_sound",
+      "project": "graph",
+      "file": "Graph/CanonEZ.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The executable double-bond check implies that every specified double bond maps to one with the same configuration.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs",
+        "crates/chematic-smiles/src/canonical/ez_planning.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.pruned_min",
+      "declaration": "Graph.Orbit.pruned_min",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "In an abstract individualization tree, descending only into representatives that reach every child by a symmetry gives the same smallest leaf string as the full tree. That refinement and the writer respect automorphisms is assumed.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
+      ],
+      "comparator": "Challenges.Graph.pruned_min"
+    },
+    {
+      "id": "canon.pruned_leaves",
+      "declaration": "Graph.Orbit.pruned_leaves",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The pruned tree has exactly the leaf values of the full tree.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
+      ]
+    },
+    {
+      "id": "canon.leaves_symm",
+      "declaration": "Graph.Orbit.leaves_symm",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "A state and its image under a symmetry have the same leaf values.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
+      ]
+    },
+    {
+      "id": "canon.symmetry_comp",
+      "declaration": "Graph.Orbit.Symmetry.comp",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Symmetries compose, so orbits joined from verified pairs stay covered.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
+      ]
+    },
+    {
       "id": "canon.same_canon_iso",
       "declaration": "Graph.Canon.sameCanon_iso",
       "project": "graph",
@@ -1624,6 +1766,120 @@
       "evidence": [
         "formal/graph/run.sh",
         "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "geom.mem_images",
+      "declaration": "Geom.Periodic.mem_images",
+      "project": "geom",
+      "file": "Geom/Periodic.lean",
+      "role": "main",
+      "area": "periodic",
+      "claim": "The exact enumeration over a search box built from the reciprocal rows lists exactly the periodic images within the cutoff, out of all integer shifts.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-crystal/src/periodic.rs",
+        "crates/chematic-crystal/src/neighbor.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh",
+        "formal/geom/mutate-periodic.sh"
+      ],
+      "comparator": "Challenges.Geom.mem_images"
+    },
+    {
+      "id": "geom.image_range",
+      "declaration": "Geom.Periodic.image_range",
+      "project": "geom",
+      "file": "Geom/Periodic.lean",
+      "role": "main",
+      "area": "periodic",
+      "claim": "Every periodic image within the cutoff has its shift inside the box built from cutoff times the reciprocal row lengths.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-crystal/src/periodic.rs",
+        "crates/chematic-crystal/src/neighbor.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh",
+        "formal/geom/mutate-periodic.sh"
+      ],
+      "comparator": "Challenges.Geom.image_range"
+    },
+    {
+      "id": "geom.min_image_global",
+      "declaration": "Geom.Periodic.min_image_global",
+      "project": "geom",
+      "file": "Geom/Periodic.lean",
+      "role": "main",
+      "area": "periodic",
+      "claim": "The shortest displacement over a box covering one of its own candidate distances is the shortest over all periodic images.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-crystal/src/periodic.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh",
+        "formal/geom/mutate-periodic.sh"
+      ],
+      "comparator": "Challenges.Geom.min_image_global"
+    },
+    {
+      "id": "geom.bins_adjacent",
+      "declaration": "Geom.Periodic.bins_adjacent",
+      "project": "geom",
+      "file": "Geom/Periodic.lean",
+      "role": "main",
+      "area": "periodic",
+      "claim": "Two points within the cutoff fall in the same or neighbouring Cartesian bins of width at least the cutoff.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-crystal/src/neighbor.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh",
+        "formal/geom/mutate-periodic.sh"
+      ],
+      "comparator": "Challenges.Geom.bins_adjacent"
+    },
+    {
+      "id": "geom.shared_range",
+      "declaration": "Geom.Periodic.shared_range",
+      "project": "geom",
+      "file": "Geom/Periodic.lean",
+      "role": "supporting",
+      "area": "periodic",
+      "claim": "One image range built from the extreme site offsets covers the range of every pair.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-crystal/src/neighbor.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh",
+        "formal/geom/mutate-periodic.sh"
+      ]
+    },
+    {
+      "id": "geom.cauchy_schwarz",
+      "declaration": "Geom.Periodic.cauchy_schwarz",
+      "project": "geom",
+      "file": "Geom/Periodic.lean",
+      "role": "supporting",
+      "area": "periodic",
+      "claim": "Cauchy-Schwarz in three dimensions over the rationals.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-crystal/src/periodic.rs"
+      ],
+      "evidence": [
+        "formal/geom/run.sh",
+        "formal/geom/mutate-periodic.sh"
       ]
     },
     {

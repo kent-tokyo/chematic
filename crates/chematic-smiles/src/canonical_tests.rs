@@ -1682,6 +1682,23 @@ mod tests {
         );
     }
 
+    /// A double bond without E/Z must not get it from a marker moved onto a
+    /// neighbouring single bond.
+    #[test]
+    fn canonical_keeps_unspecified_double_bond_between_specified_ones() {
+        for smiles in ["F/C=C/C=CC(/Cl)=C/Br", "F/C=C/C=NC(/Cl)=C/Br"] {
+            let mol = parse(smiles).unwrap();
+            let out = canonical_smiles(&mol);
+            let reread = parse(&out).unwrap();
+            assert_eq!(
+                ez_semantic_signature(&reread),
+                ez_semantic_signature(&mol),
+                "{smiles} -> {out}"
+            );
+            assert_eq!(canonical_smiles(&reread), out, "{smiles}");
+        }
+    }
+
     /// The pre-existing "E/Z direction stashed on an aromatic bond" fixtures
     /// (`parser::tests::direction_stash_*`) all involve a real exocyclic
     /// double bond and must keep round-tripping unaffected by this fix --
