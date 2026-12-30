@@ -4,6 +4,7 @@
 //! geom-diff-harness rmsd <seed> <count>          # random clouds, planted fits
 //! geom-diff-harness rmsd-smiles <limit> <file>... # two conformers per molecule
 //! geom-diff-harness smooth <seed> <count>        # triangle smoothing, dyadic bounds
+//! geom-diff-harness periodic <seed> <count>      # periodic neighbors, minimum images
 //! geom-diff-harness mmff-smiles <limit> <file>... # MMFF94 pair terms, energy, gradient
 //! geom-diff-harness angle-smiles <limit> <file>... # MMFF94 angle and torsion terms
 //! geom-diff-harness chiral-smiles <limit> <file>... # R/S, E/Z before and after a motion
@@ -14,6 +15,7 @@
 mod angles;
 mod chiral;
 mod mmff;
+mod periodic;
 mod rmsd;
 mod smooth;
 
@@ -69,6 +71,7 @@ fn main() -> std::io::Result<()> {
     match args.get(1).map(String::as_str) {
         Some("rmsd") => rmsd::run(&mut out, seed, count)?,
         Some("smooth") => smooth::run(&mut out, seed, count)?,
+        Some("periodic") => periodic::run(&mut out, seed, count)?,
         Some("rmsd-smiles") => {
             let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(200);
             rmsd::run_smiles(&mut out, limit, &read_smiles(&args[3..]))?

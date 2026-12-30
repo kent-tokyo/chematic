@@ -1,7 +1,7 @@
 name: Formal 3D geometry
 
 # Experimental Lean 4 proofs and differential checks for 3D geometry:
-# RMSD, DG bound smoothing, MMFF94 gradients, R/S and E/Z. See formal/geom/README.md.
+# RMSD, DG bound smoothing, MMFF94 gradients, R/S and E/Z, periodic neighbors. See formal/geom/README.md.
 on:
   workflow_dispatch:
   pull_request:
@@ -9,6 +9,9 @@ on:
       - crates/chematic-3d/src/align.rs
       - crates/chematic-3d/src/rdkit_embed/dg.rs
       - crates/chematic-3d/src/stereo3d.rs
+      - crates/chematic-crystal/src/periodic.rs
+      - crates/chematic-crystal/src/neighbor.rs
+      - crates/chematic-crystal/src/lattice.rs
       - crates/chematic-ff/src/rdkit_fp.rs
       - crates/chematic-ff/src/rdkit_mmff.rs
       - crates/chematic-ff/src/rdkit_mmff/**

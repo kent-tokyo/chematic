@@ -28,5 +28,10 @@ theorem torsion_chain : Challenges.Geom.torsion_chain := @_root_.Geom.Angular.to
 theorem vol_affine : Challenges.Geom.vol_affine := @_root_.Geom.vol_affine
 theorem dihedral_dot_motion : Challenges.Geom.dihedral_dot_motion :=
   @_root_.Geom.dihedral_dot_motion
+theorem mem_images : Challenges.Geom.mem_images := @_root_.Geom.Periodic.mem_images
+theorem image_range : Challenges.Geom.image_range := @_root_.Geom.Periodic.image_range
+theorem min_image_global : Challenges.Geom.min_image_global :=
+  @_root_.Geom.Periodic.min_image_global
+theorem bins_adjacent : Challenges.Geom.bins_adjacent := @_root_.Geom.Periodic.bins_adjacent
 
 end Challenges.Geom.Check

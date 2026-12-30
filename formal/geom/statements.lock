@@ -1,6 +1,12 @@
 # Statement hashes for formal/catalog.json (see formal/README.md).
 # <declaration> <hash of statement + project definitions it uses> <number of definitions>
 # Regenerate with: AUDIT_UPDATE=1 formal/audit.sh geom
+Geom.Periodic.mem_images 5ade8a5892ced4e0 23
+Geom.Periodic.image_range be4e5210669cd817 21
+Geom.Periodic.min_image_global 171c38cf85191d6b 21
+Geom.Periodic.bins_adjacent 759d9d1aaff519f7 1
+Geom.Periodic.shared_range 0000000078f0c711 0
+Geom.Periodic.cauchy_schwarz f3188e1c7bb5ebef 7
 Geom.fits_invariant ffda5ca6809e4901 31
 Geom.translate_bound 02faeb92d30a754e 13
 Geom.translate_attained 0fb52ca1e36904de 14

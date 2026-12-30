@@ -105,4 +105,27 @@ def dihedral_dot_motion : Prop :=
     dihedralDot (motion A t a1) (motion A t a2) (motion A t h1) (motion A t h2) =
       dihedralDot a1 a2 h1 h2
 
+def mem_images : Prop :=
+  ∀ {a b : Periodic.Lattice}, Periodic.Recip a b → ∀ {c2 : Rat} {raw : V3}
+    {lo hi : Int × Int × Int}, Periodic.Box b c2 raw lo hi → ∀ (n : Int × Int × Int),
+    n ∈ Periodic.images a raw c2 lo hi ↔
+      V3.nsq (Periodic.cart a (Periodic.shift raw n)) ≤ c2
+
+def image_range : Prop :=
+  ∀ {a b : Periodic.Lattice}, Periodic.Recip a b → ∀ {c2 : Rat} {raw : V3}
+    {lo hi : Int × Int × Int}, Periodic.Box b c2 raw lo hi → ∀ (n : Int × Int × Int),
+    V3.nsq (Periodic.cart a (Periodic.shift raw n)) ≤ c2 → Periodic.Within lo hi n
+
+def min_image_global : Prop :=
+  ∀ {a b : Periodic.Lattice}, Periodic.Recip a b → ∀ {c2 : Rat} {raw : V3}
+    {lo hi : Int × Int × Int}, Periodic.Box b c2 raw lo hi →
+    ∀ (best : Rat) (n0 : Int × Int × Int),
+    V3.nsq (Periodic.cart a (Periodic.shift raw n0)) ≤ c2 →
+    (∀ n, Periodic.Within lo hi n → best ≤ V3.nsq (Periodic.cart a (Periodic.shift raw n))) →
+    ∀ (n : Int × Int × Int), best ≤ V3.nsq (Periodic.cart a (Periodic.shift raw n))
+
+def bins_adjacent : Prop :=
+  ∀ {s c x y : Rat} {k l : Int}, 0 < s → c ≤ s → -c ≤ x - y ∧ x - y ≤ c →
+    Periodic.InBin s x k → Periodic.InBin s y l → k - 1 ≤ l ∧ l ≤ k + 1
+
 end Challenges.Geom

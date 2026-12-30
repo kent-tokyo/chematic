@@ -49,7 +49,7 @@ The figures below are from the projects' `run.sh` runs, as of 2026-12-16 (index 
 | Fingerprint similarity search | The population range, intersection cutoff and fold screen never drop a hit. The pruned top-k search returns the full-scan ranking. This assumes monotone IEEE division, which is checked for denominators up to 4,096. | 3.84 million query/fingerprint pairs. |
 | Fingerprint index deltas | A written delta replays to exactly the target index. Any accepted delta keeps IDs ordered, changes no fingerprint and revives no deleted entry. A delta can be written exactly for deletions, compaction and appends. Byte format and checksums are not modelled. | 60,000 base/target pairs and 260,000 tampered deltas. |
 | SDF records and resume | The records of an input, joined, are the input. Resuming at any checkpoint yields exactly the remaining records. Record parsing and output files are not modelled. | 150,000 random inputs. |
-| 3D geometry | The optimal RMSD does not depend on the input poses. DG bound smoothing never excludes a valid geometry. The MMFF94 bond, vdW, electrostatic, angle, stretch-bend, out-of-plane and torsion derivatives are derivatives of the energy terms. Rotations keep R/S, mirror images swap it, and both keep E/Z. All of this is over exact rationals. | 4,000 random clouds and 1,378 conformer pairs; 6,000 bound matrices; 1.31 million MMFF pair terms and 260,046 angular terms; 1,378 molecules for R/S and E/Z. |
+| 3D geometry | The optimal RMSD does not depend on the input poses. DG bound smoothing never excludes a valid geometry. The MMFF94 bond, vdW, electrostatic, angle, stretch-bend, out-of-plane and torsion derivatives are derivatives of the energy terms. Rotations keep R/S, mirror images swap it, and both keep E/Z. The periodic neighbor search box of crystal structures misses no image within the cutoff. All of this is over exact rationals. | 4,000 random clouds and 1,378 conformer pairs; 6,000 bound matrices; 1.31 million MMFF pair terms and 260,046 angular terms; 1,378 molecules for R/S and E/Z; 4,000 random crystal lattices. |
 
 Every check found 0 failures on its latest run.
 
@@ -343,6 +343,19 @@ frozen statement; `supporting` marks a step towards one.
 | [`vol_swap12`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Chiral.lean) | supporting | Exchanging the first two neighbours negates the signed volume. | [`stereo3d.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-3d/src/stereo3d.rs) |
 | [`vol_swap23`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Chiral.lean) | supporting | Exchanging the second and third neighbours negates the signed volume. | [`stereo3d.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-3d/src/stereo3d.rs) |
 | [`vol_swap34`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Chiral.lean) | supporting | Exchanging the third and fourth neighbours negates the signed volume. | [`stereo3d.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-3d/src/stereo3d.rs) |
+
+### Periodic neighbor search
+
+6 theorems, 4 main.
+
+| Theorem | Role | Statement (about the Lean model) | Rust code it describes |
+| --- | --- | --- | --- |
+| [`bins_adjacent`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Periodic.lean) | main | Two points within the cutoff fall in the same or neighbouring Cartesian bins of width at least the cutoff. | [`neighbor.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/neighbor.rs) |
+| [`image_range`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Periodic.lean) | main | Every periodic image within the cutoff has its shift inside the box built from cutoff times the reciprocal row lengths. | [`periodic.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/periodic.rs), [`neighbor.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/neighbor.rs) |
+| [`mem_images`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Periodic.lean) | main | The exact enumeration over a search box built from the reciprocal rows lists exactly the periodic images within the cutoff, out of all integer shifts. | [`periodic.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/periodic.rs), [`neighbor.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/neighbor.rs) |
+| [`min_image_global`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Periodic.lean) | main | The shortest displacement over a box covering one of its own candidate distances is the shortest over all periodic images. | [`periodic.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/periodic.rs) |
+| [`cauchy_schwarz`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Periodic.lean) | supporting | Cauchy-Schwarz in three dimensions over the rationals. | [`periodic.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/periodic.rs) |
+| [`shared_range`](https://github.com/kent-tokyo/chematic/blob/main/formal/geom/lean/Geom/Periodic.lean) | supporting | One image range built from the extreme site offsets covers the range of every pair. | [`neighbor.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-crystal/src/neighbor.rs) |
 
 ### Fingerprint index delta write and replay
 
