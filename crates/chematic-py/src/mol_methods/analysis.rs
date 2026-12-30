@@ -412,16 +412,13 @@ impl Mol {
             .collect()
     }
 
-    /// Rings as RDKit's ``SanitizeMol`` stores them, in RDKit's order and
-    /// starting atom; ``None`` where RDKit would fall back to its approximate
-    /// ring finder. Used by ``rdkit_compat``.
-    fn _rdkit_ring_atoms(&self) -> Option<Vec<Vec<usize>>> {
-        chematic_perception::rdkit_sssr_ring_order(&self.inner).map(|rings| {
-            rings
-                .iter()
-                .map(|r| r.iter().map(|idx| idx.0 as usize).collect())
-                .collect()
-        })
+    /// Rings as RDKit 2026.09's ``SanitizeMol`` stores them; the order can
+    /// differ from RDKit's for bridged systems. Used by ``rdkit_compat``.
+    fn _rdkit_ring_atoms(&self) -> Vec<Vec<usize>> {
+        chematic_perception::rdkit_2026_09_ring_list(&self.inner)
+            .iter()
+            .map(|r| r.iter().map(|idx| idx.0 as usize).collect())
+            .collect()
     }
 
     /// RDKit's per-atom and per-bond perception for ``rdkit_compat``:

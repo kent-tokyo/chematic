@@ -54,6 +54,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The RDKit-compatible ring count (`RingCount` and `CalcNumRings`) was too low
+  for some small bridged cages, such as `C12CCC(=O)C3C1CCC(=O)C23` (3, RDKit
+  gives 5).
 - `normalize_groups`, `cleanup` and the RDKit parent functions no longer invert
   a chiral ring sulfoxide whose sulfur is written with one ring-closure digit,
   such as `C[C@H]1CC[S@]1=O`. The results now match RDKit's.

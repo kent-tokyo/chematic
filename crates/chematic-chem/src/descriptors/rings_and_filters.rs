@@ -61,7 +61,8 @@ fn rdkit_num_rings_uncached(mol: &Molecule) -> usize {
                     let legacy = rdkit_legacy_ring_list(mol);
                     let may_need = legacy
                         .iter()
-                        .any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE);
+                        .any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE)
+                        || has_bridged_pair(&legacy);
                     (legacy.len(), may_need)
                 }
             };
@@ -226,6 +227,16 @@ fn simple_ring_system_count(mol: &Molecule) -> Option<RingCountDecision> {
     })
 }
 
+/// Whether two rings share more than two atoms, so that a ring system has
+/// equally short alternative paths which the legacy list can leave out.
+fn has_bridged_pair<T: PartialEq>(rings: &[Vec<T>]) -> bool {
+    rings.iter().enumerate().any(|(i, ring)| {
+        rings[..i]
+            .iter()
+            .any(|other| ring.iter().filter(|a| other.contains(a)).count() > 2)
+    })
+}
+
 /// Legacy symmetrized-SSSR count for one ring system, plus whether that
 /// result contains a ring large enough to require RDKit 2026.09's relevant
 /// cycle families.
@@ -261,7 +272,8 @@ fn system_rings_rdkit(
     const RELEVANT_FAMILY_MIN_SIZE: usize = 11;
     let may_need_relevant_family = rings
         .iter()
-        .any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE);
+        .any(|ring| ring.len() >= RELEVANT_FAMILY_MIN_SIZE)
+        || has_bridged_pair(&rings);
     Some((rings.len(), may_need_relevant_family))
 }
 

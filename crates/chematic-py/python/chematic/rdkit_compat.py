@@ -485,8 +485,6 @@ class RingInfo:
 
     def __init__(self, mol: "Mol") -> None:
         atom_rings_raw = mol._mol._rdkit_ring_atoms()
-        if atom_rings_raw is None:
-            atom_rings_raw = mol._mol.symmetrized_sssr_atom_rings()
         self._atom_rings = tuple(tuple(r) for r in atom_rings_raw)
 
         bond_cache = mol._get_bond_cache()

@@ -56,3 +56,9 @@ def test_new_atom_and_empty_numpy_destination():
     dest = np.zeros((0,), dtype=np.int8)
     DataStructs.ConvertToNumpyArray(bits, dest)
     assert dest.shape == (2048,) and dest.sum() == bits.GetNumOnBits()
+
+
+def test_ring_count_of_a_small_bridged_cage_is_rdkits():
+    mol = Chem.MolFromSmiles("C[C@]12CCC(=O)C3[C@H]1CCC(=O)C23")
+    assert mol.GetRingInfo().NumRings() == 5
+    assert Chem.rdMolDescriptors.CalcNumRings(mol) == 5
