@@ -45,6 +45,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   every fragment, neutralizes charges, removes explicit hydrogens and picks the
   canonical tautomer. Before, it returned the neutralized largest fragment; for
   that, call `standardize_smiles_report_json(smiles, true, true, false, false)`.
+- **Python `Mol.generate_3d()` uses ETKDG**, like `bulk.generate_3d` and
+  `generate_3d_etkdg`. The coordinates now have the stereo of the molecule: among
+  21 drug-like molecules with stereocentres, the old ones had it for 4. It takes
+  about 15 ms per molecule instead of 1.4 ms. The old method is
+  `generate_3d_dreiding()`.
 - `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
   weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
   (symmetrized SSSR), and the bond indices of molecules read from SMILES.

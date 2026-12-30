@@ -40,6 +40,7 @@ Also since 0.4.29:
 | `@` and `/` in a SMARTS query are ignored | They must agree with the molecule; `use_chirality=False` or `MatchConfig::ignoring_stereo()` ignores them |
 | Rust `find_mcs*`: bonds of equal order, atoms first | RDKit's defaults; the old search is `find_mcs_order_exact_checked` |
 | WASM `standardize_smiles` returns the neutralized largest fragment | Same as Python `Mol.standardize()`: all fragments, canonical tautomer; for the old steps use `standardize_smiles_report_json(smiles, true, true, false, false)` |
+| Python `Mol.generate_3d()` returns DREIDING coordinates | ETKDG coordinates with the right stereo; the old method is `generate_3d_dreiding()` |
 
 ## 1.3 to 1.4
 

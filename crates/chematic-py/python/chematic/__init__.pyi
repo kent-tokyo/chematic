@@ -2992,7 +2992,12 @@ class Mol:
     # -- 3D generation -------------------------------------------------------
 
     def generate_3d(self) -> list[list[float]]:
-        """Generate 3D coordinates (distance geometry + DREIDING minimization).
+        """Generate 3D coordinates with RDKit-compatible ETKDG (seed 42).
+
+        The same coordinates as :meth:`generate_3d_etkdg` and
+        :func:`chematic.bulk.generate_3d`: they keep the stereo of the molecule,
+        and DREIDING-minimised coordinates are returned when embedding fails.
+        :meth:`generate_3d_dreiding` is the faster method used up to 1.4.
 
         Returns a list of ``[x, y, z]`` lists (Å), one per heavy atom.
         Use the returned coords with :meth:`whim`, :meth:`getaway`,
@@ -3002,6 +3007,14 @@ class Mol:
 
             coords = mol.generate_3d()
             pdb = mol.to_pdb(coords)
+        """
+        ...
+
+    def generate_3d_dreiding(self) -> list[list[float]]:
+        """Generate rough 3D coordinates (distance geometry + DREIDING minimization).
+
+        About ten times as fast as :meth:`generate_3d`, but the coordinates often
+        do not have the configuration of the molecule's stereocentres.
         """
         ...
 
