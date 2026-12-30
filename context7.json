@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "chematic",
+  "description": "Pure-Rust cheminformatics for Python, Rust, Node and the browser: SMILES, SMARTS, fingerprints, descriptors, 2D and 3D. RDKit-compatible by default.",
+  "folders": ["docs", "crates/chematic-wasm", "crates/chematic-wasm-lite", "crates/chematic-mcp", "crates/chematic-py"],
+  "excludeFolders": ["docs/archive", "docs/plans", "docs/benchmarks", "docs/security-review", "crates/*/src", "crates/*/tests"],
+  "rules": [
+    "Use the current 1.x APIs; do not copy examples written for 0.x releases.",
+    "Mol.ecfp4() is chematic's own fingerprint; use Mol.rdkit_ecfp4() for RDKit's Morgan bits.",
+    "Treat rdkit_compat as a documented subset of RDKit, not a full replacement.",
+    "Use standard InChI APIs, not the approximate_inchi functions, for database lookup."
+  ]
+}

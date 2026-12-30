@@ -29,6 +29,7 @@ Current series: chematic = "1.4" (Rust 1.88 or newer). Do not copy APIs from 0.x
 
 Each page also has a Markdown copy at the same URL plus `index.md`.
 
+- [FAQ](https://kent-tokyo.github.io/chematic/reference/faq/index.md)
 - [Python quick start](https://kent-tokyo.github.io/chematic/getting_started/quickstart/index.md)
 - [Installation](https://kent-tokyo.github.io/chematic/getting_started/installation/index.md)
 - [When to choose chematic](https://kent-tokyo.github.io/chematic/reference/choosing-chematic/index.md)
