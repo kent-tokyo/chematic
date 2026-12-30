@@ -723,8 +723,17 @@ def MolToSmiles(
     kekuleSmiles: bool = False,
     canonical: bool = True,
 ) -> str:
-    """Return canonical SMILES for *mol*."""
-    return mol._mol.smiles
+    """Return canonical SMILES for *mol*.
+
+    The default call returns chematic's own canonical spelling. Any non-default
+    option returns RDKit's string for that option, and raises ``ValueError``
+    for a molecule RDKit's sanitization rejects.
+    """
+    if isomericSmiles and not kekuleSmiles and canonical:
+        return mol._mol.smiles
+    return mol._mol.rdkit_smiles_with(
+        isomeric=bool(isomericSmiles), kekule=bool(kekuleSmiles), canonical=bool(canonical)
+    )
 
 
 def CanonSmiles(smiles: str, **kwargs) -> str:
@@ -1391,8 +1400,8 @@ class Descriptors:
         return mol._mol.logp
 
     @staticmethod
-    def TPSA(mol: Mol) -> float:
-        return mol._mol.tpsa
+    def TPSA(mol: Mol, force: bool = False, includeSandP: bool = False) -> float:
+        return mol._mol.tpsa if includeSandP else mol._mol.rdkit_tpsa
 
     @staticmethod
     def NumHDonors(mol: Mol) -> int:
@@ -1427,8 +1436,8 @@ class rdMolDescriptors:
     """Mirrors ``rdkit.Chem.rdMolDescriptors``."""
 
     @staticmethod
-    def CalcTPSA(mol: Mol, includeSandP: bool = True) -> float:
-        return mol._mol.tpsa
+    def CalcTPSA(mol: Mol, force: bool = False, includeSandP: bool = False) -> float:
+        return mol._mol.tpsa if includeSandP else mol._mol.rdkit_tpsa
 
     @staticmethod
     def CalcNumHBA(mol: Mol) -> int:

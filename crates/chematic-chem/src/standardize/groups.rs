@@ -1,7 +1,8 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use chematic_core::{
-    Atom, AtomIdx, BondEntry, BondIdx, BondOrder, Molecule, MoleculeBuilder, implicit_hcount,
+    Atom, AtomIdx, BondEntry, BondIdx, BondOrder, Chirality, Molecule, MoleculeBuilder,
+    STEREO_H_SENTINEL, implicit_hcount,
 };
 
 #[derive(Default)]
@@ -41,7 +42,40 @@ pub fn normalize_groups(mol: &Molecule) -> Molecule {
     builder.copy_stereo_from(mol);
     builder.copy_bond_directions_from(mol);
     builder.copy_stereo_groups_from(mol);
-    normalize_charge_patterns(builder.build())
+    let mut normalized = builder.build();
+    record_sulfoxide_lone_pairs(&mut normalized, &groups);
+    normalize_charge_patterns(normalized)
+}
+
+/// Give a chiral S=O written as S+-O- the stereo record the SMILES parser
+/// gives a charged sulfoxide. With one ring-closure digit the charged spelling
+/// (`CC1CC[S@+]1[O-]`) means the opposite of the neutral one
+/// (`CC1CC[S@]1=O`), as in RDKit, so the tag is flipped there.
+fn record_sulfoxide_lone_pairs(mol: &mut Molecule, groups: &NormalizedGroups) {
+    for &idx in &groups.sulfoxide {
+        let atom = mol.atom(idx);
+        if atom.element.atomic_number() != 16 || !atom.chirality.is_tetrahedral() {
+            continue;
+        }
+        let Some(order) = mol.stereo_neighbor_order(idx) else {
+            continue;
+        };
+        if order.len() != 3 || order.contains(&STEREO_H_SENTINEL) {
+            continue;
+        }
+        let mut order = order.to_vec();
+        if mol.smiles_ring_closure_count(idx) == 1 {
+            order.insert(0, STEREO_H_SENTINEL);
+            let flipped = match atom.chirality {
+                Chirality::Clockwise => Chirality::CounterClockwise,
+                _ => Chirality::Clockwise,
+            };
+            mol.set_chirality(idx, flipped);
+        } else {
+            order.insert(1, STEREO_H_SENTINEL);
+        }
+        mol.set_stereo_neighbor_order(idx, order);
+    }
 }
 
 /// Apply three RDKit Normalize charge rules after the existing group rewrites.

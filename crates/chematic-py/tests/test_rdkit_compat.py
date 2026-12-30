@@ -422,6 +422,24 @@ def test_rdmoldescriptors_tpsa():
     assert rdMolDescriptors.CalcTPSA(mol) >= 0
 
 
+def test_tpsa_excludes_s_and_p_unless_asked():
+    # RDKit 2026.09.3: 17.07 by default, 36.28 with includeSandP=True.
+    mol = Chem.MolFromSmiles("CS(C)=O")
+    for function in (rdMolDescriptors.CalcTPSA, Descriptors.TPSA):
+        assert function(mol) == pytest.approx(17.07)
+        assert function(mol, includeSandP=False) == pytest.approx(17.07)
+        assert function(mol, includeSandP=True) == pytest.approx(36.28)
+
+
+def test_mol_to_smiles_honours_its_options():
+    # Expected strings are RDKit 2026.09.3's.
+    mol = Chem.MolFromSmiles("C[C@H](F)c1cc[13cH]cc1")
+    assert Chem.MolToSmiles(mol) == mol._mol.smiles
+    assert Chem.MolToSmiles(mol, isomericSmiles=False) == "CC(F)c1ccccc1"
+    assert Chem.MolToSmiles(mol, kekuleSmiles=True) == "C[C@H](F)C1=CC=[13CH]C=C1"
+    assert Chem.MolToSmiles(mol, canonical=False) == "C[C@H](F)c1cc[13cH]cc1"
+
+
 def test_tanimoto_self():
     mol = Chem.MolFromSmiles("c1ccccc1")
     fp = rdMolDescriptors.GetMorganFingerprintAsBitVect(mol, 2)
