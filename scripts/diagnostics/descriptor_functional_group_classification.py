@@ -63,9 +63,7 @@ FIELDS = {
         "comparison": "numeric",
     },
     "tpsa": {
-        "rdkit": lambda mol, modules: modules["rdMolDescriptors"].CalcTPSA(
-            mol, includeSandP=True
-        ),
+        "rdkit": lambda mol, modules: modules["rdMolDescriptors"].CalcTPSA(mol),
         "tolerance": 1e-6,
         "comparison": "numeric",
     },

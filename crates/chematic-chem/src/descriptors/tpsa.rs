@@ -308,24 +308,24 @@ fn tpsa_contributions(mol: &Molecule) -> Vec<f64> {
     contributions
 }
 
-/// Topological Polar Surface Area (Ertl 2000).
+/// Topological Polar Surface Area (Ertl 2000): the N and O contributions.
 ///
-/// Sum of Ertl atom-type contributions for N, O, S, and P atoms.
-/// Hydrogen atoms are implicit (not computed). Values match RDKit defaults with calibrations
-/// for secondary amide N (12.03 Å²), aromatic N (15.79 Å²), and phosphorus atoms.
-///
-/// **Note on S/P:** S and P contributions are **included by default** (equivalent to
-/// RDKit `Descriptors.TPSA(mol, includeSandP=True)`). RDKit's default
-/// `Descriptors.TPSA(mol)` excludes S and P; results will differ for molecules
-/// containing these elements.
+/// The value of RDKit's `Descriptors.TPSA(mol)`; the same as [`rdkit_tpsa`].
+/// [`tpsa_including_s_and_p`] adds S and P.
 pub fn tpsa(mol: &Molecule) -> f64 {
+    rdkit_tpsa(mol)
+}
+
+/// TPSA with the S and P contributions as well, like RDKit's
+/// `Descriptors.TPSA(mol, includeSandP=True)`. Up to 1.4 this was [`tpsa`].
+pub fn tpsa_including_s_and_p(mol: &Molecule) -> f64 {
     mol.derived_scalar(chematic_core::derived_cache::DerivedScalar::Tpsa, || {
         tpsa_contributions(mol).into_iter().sum::<f64>()
     })
 }
 
 /// RDKit-default TPSA: `rdMolDescriptors.CalcTPSA(mol)` / `Descriptors.TPSA(mol)`
-/// with `includeSandP=False`, i.e. the N and O contributions of [`tpsa`] only.
+/// with `includeSandP=False`, i.e. the N and O contributions only.
 pub fn rdkit_tpsa(mol: &Molecule) -> f64 {
     chematic_smiles::with_rdkit_model_scalar_shortcut(
         mol,
@@ -418,7 +418,7 @@ mod nitro_tests {
         ] {
             let a = chematic_smiles::parse(pentavalent).unwrap();
             let b = chematic_smiles::parse(charged).unwrap();
-            assert!((tpsa(&a) - tpsa(&b)).abs() < 1e-9, "{pentavalent}");
+            assert!((tpsa_including_s_and_p(&a) - tpsa_including_s_and_p(&b)).abs() < 1e-9, "{pentavalent}");
             assert!((rdkit_tpsa(&a) - rdkit_tpsa(&b)).abs() < 1e-9, "{pentavalent}");
         }
     }

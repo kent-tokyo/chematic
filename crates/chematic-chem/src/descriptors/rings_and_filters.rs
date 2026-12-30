@@ -1128,11 +1128,17 @@ pub fn implicit_hcount_per_atom(mol: &Molecule) -> Vec<u8> {
 ///
 /// Returns a `Vec<f64>` of length `mol.atom_count()` where index `i` holds the
 /// TPSA contribution of `AtomIdx(i as u32)`.  Atoms that contribute nothing
-/// (C, halogens, metals, …) have value `0.0`.  The sum equals `tpsa(mol)`.
+/// (C, S, P, halogens, metals, …) have value `0.0`.  The sum equals [`tpsa`].
 ///
 /// Mirrors the pattern of [`logp_crippen_per_atom`].
 pub fn tpsa_per_atom(mol: &Molecule) -> Vec<f64> {
-    tpsa_contributions(mol)
+    let mut contributions = tpsa_contributions(mol);
+    for (idx, atom) in mol.atoms() {
+        if matches!(atom.element.atomic_number(), 15 | 16) {
+            contributions[idx.0 as usize] = 0.0;
+        }
+    }
+    contributions
 }
 
 #[cfg(test)]

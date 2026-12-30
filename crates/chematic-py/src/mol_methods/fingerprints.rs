@@ -1180,7 +1180,7 @@ impl Mol {
 
     /// 2D SVG depiction with atoms coloured by TPSA contribution.
     ///
-    /// Atoms contributing to TPSA (N, O, S, P) are coloured blue; zero-contribution
+    /// Atoms contributing to TPSA (N, O) are coloured blue; zero-contribution
     /// atoms (C, halogens, …) remain white.  Uses :meth:`tpsa_per_atom` as weights.
     fn tpsa_map_svg(&self) -> String {
         let weights = chematic_chem::tpsa_per_atom(&self.inner);

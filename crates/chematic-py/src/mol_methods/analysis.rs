@@ -283,7 +283,7 @@ impl Mol {
 
     /// Per-atom TPSA contributions (Ertl 2000) — one float per heavy atom, in atom order.
     ///
-    /// Only N, O, S, P atoms can have non-zero contributions. Sums to :attr:`tpsa`.
+    /// Only N and O atoms can have non-zero contributions. Sums to :attr:`tpsa`.
     fn tpsa_per_atom(&self) -> Vec<f64> {
         chematic_chem::tpsa_per_atom(&self.inner)
     }

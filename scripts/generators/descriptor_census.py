@@ -315,7 +315,7 @@ def main():
     A("hbd_count", "int", "depends-on-aromaticity", "rdMolDescriptors.CalcNumHBD")
     A("hba_count", "int", "depends-on-aromaticity", "rdMolDescriptors.CalcNumHBA")
     A("rotatable_bond_count", "int", "depends-on-ring-perception", "rdMolDescriptors.CalcNumRotatableBonds")
-    A("tpsa", "float", "depends-on-aromaticity", "rdMolDescriptors.CalcTPSA(includeSandP=True)")
+    A("tpsa", "float", "depends-on-aromaticity", "rdMolDescriptors.CalcTPSA")
     A("logp_crippen", "float", "independent", "Crippen.MolLogP")
     A("lipinski_passes", "bool", "independent", "derived: MW<=500 and HBD<=5 and HBA<=10 and LogP<=5.0 (formula reproduction on RDKit inputs)")
     A("fsp3", "float", "depends-on-aromaticity", "rdMolDescriptors.CalcFractionCSP3")
@@ -437,7 +437,7 @@ def main():
     A("hybridization_per_atom", "int", "independent", "atom.GetHybridization() (SP/SP2/SP3 mapped to 1/2/3)")
     A("formal_charge_per_atom", "int", "independent", "atom.GetFormalCharge()")
     A("implicit_hcount_per_atom", "int", "independent", "atom.GetTotalNumHs()")
-    A("tpsa_per_atom", "float", "depends-on-aromaticity", "rdMolDescriptors._CalcTPSAContribs(includeSandP=True)")
+    A("tpsa_per_atom", "float", "depends-on-aromaticity", "rdMolDescriptors._CalcTPSAContribs")
     A("logp_crippen_per_atom", "float", "independent", "rdMolDescriptors._CalcCrippenContribs()[i][0] (see note)",
       note="attribution-convention difference, NOT a numeric divergence: RDKit's "
            "_CalcCrippenContribs() returns contributions for HEAVY atoms only -- each attached "
@@ -532,7 +532,7 @@ def main():
         rd_HBD = rdMolDescriptors.CalcNumHBD(rd_mol)
         rd_HBA = rdMolDescriptors.CalcNumHBA(rd_mol)
         rd_RotB = rdMolDescriptors.CalcNumRotatableBonds(rd_mol)
-        rd_TPSA = rdMolDescriptors.CalcTPSA(rd_mol, includeSandP=True)
+        rd_TPSA = rdMolDescriptors.CalcTPSA(rd_mol)
         rd_LogP = Crippen.MolLogP(rd_mol)
         rd_MR = Crippen.MolMR(rd_mol)
         rd_Fsp3 = rdMolDescriptors.CalcFractionCSP3(rd_mol)
@@ -666,7 +666,7 @@ def main():
         ch_ih_pa = ch_mol.implicit_hcount_per_atom()
         rd_ih_pa = [a.GetTotalNumHs() for a in rd_mol.GetAtoms()]
         ch_tpsa_pa = ch_mol.tpsa_per_atom()
-        rd_tpsa_pa = rdMolDescriptors._CalcTPSAContribs(rd_mol, False, True)
+        rd_tpsa_pa = rdMolDescriptors._CalcTPSAContribs(rd_mol)
         ch_logp_pa = ch_mol.logp_per_atom()
         ch_mr_pa = ch_mol.mr_per_atom()
         rd_crippen_pa = rdMolDescriptors._CalcCrippenContribs(rd_mol)

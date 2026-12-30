@@ -1583,7 +1583,7 @@ class Descriptors:
 
     @staticmethod
     def TPSA(mol: Mol, force: bool = False, includeSandP: bool = False) -> float:
-        return mol._mol.tpsa if includeSandP else mol._mol.rdkit_tpsa
+        return mol._mol.tpsa_including_s_and_p if includeSandP else mol._mol.tpsa
 
     @staticmethod
     def NumHDonors(mol: Mol) -> int:
@@ -1619,7 +1619,7 @@ class rdMolDescriptors:
 
     @staticmethod
     def CalcTPSA(mol: Mol, force: bool = False, includeSandP: bool = False) -> float:
-        return mol._mol.tpsa if includeSandP else mol._mol.rdkit_tpsa
+        return mol._mol.tpsa_including_s_and_p if includeSandP else mol._mol.tpsa
 
     @staticmethod
     def CalcNumHBA(mol: Mol) -> int:

@@ -178,7 +178,7 @@ def main():
             if all(rd_mol.GetAtomWithIdx(i).GetIsAromatic() for i in ring)
         )
         rd_has_nh = rd_mol.HasSubstructMatch(rd_nh_query)
-        rd_tpsa = rdMolDescriptors.CalcTPSA(rd_mol, includeSandP=True)
+        rd_tpsa = rdMolDescriptors.CalcTPSA(rd_mol)
         rd_logp = Crippen.MolLogP(rd_mol)
         rd_mr   = Crippen.MolMR(rd_mol)
         rd_fsp3 = rdMolDescriptors.CalcFractionCSP3(rd_mol)

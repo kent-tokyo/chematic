@@ -1825,12 +1825,17 @@ class Mol:
 
     @property
     def tpsa(self) -> float:
-        """Topological polar surface area (Å²)."""
+        """Topological polar surface area (Å²): N and O, like RDKit's ``Descriptors.TPSA(mol)``."""
+        ...
+
+    @property
+    def tpsa_including_s_and_p(self) -> float:
+        """TPSA (Å²) with S and P, like RDKit's ``includeSandP=True``. Up to 1.4 this was ``tpsa``."""
         ...
 
     @property
     def rdkit_tpsa(self) -> float:
-        """RDKit-default TPSA (Å²): N and O only, like ``rdMolDescriptors.CalcTPSA``."""
+        """The same value as ``tpsa``."""
         ...
 
     @property
@@ -2900,7 +2905,7 @@ class Mol:
     def tpsa_per_atom(self) -> list[float]:
         """Per-atom TPSA contributions (Ertl 2000) — one float per heavy atom, in atom order.
 
-        Only N, O, S, P atoms have non-zero contributions. ``sum(mol.tpsa_per_atom()) == mol.tpsa``.
+        Only N and O atoms have non-zero contributions. ``sum(mol.tpsa_per_atom()) == mol.tpsa``.
 
         Example::
 
@@ -2927,7 +2932,7 @@ class Mol:
     def tpsa_map_svg(self) -> str:
         """2D SVG with atoms coloured by their TPSA contribution.
 
-        TPSA-contributing atoms (N, O, S, P) → blue; carbon and halogens → white.
+        TPSA-contributing atoms (N, O) → blue; carbon and halogens → white.
 
         Example::
 

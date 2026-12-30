@@ -368,9 +368,16 @@ impl MolHandle {
         chematic_chem::molecular_weight(&self.inner)
     }
 
-    /// Topological polar surface area (Å²).
+    /// Topological polar surface area (Å²): the N and O contributions, like
+    /// RDKit's default.
     pub fn tpsa(&self) -> f64 {
         chematic_chem::tpsa(&self.inner)
+    }
+
+    /// TPSA (Å²) with the S and P contributions as well (RDKit's
+    /// `includeSandP=True`). Up to 1.4 this was `tpsa`.
+    pub fn tpsa_including_s_and_p(&self) -> f64 {
+        chematic_chem::tpsa_including_s_and_p(&self.inner)
     }
 
     /// Returns `true` if the molecule satisfies Lipinski's Rule of Five.

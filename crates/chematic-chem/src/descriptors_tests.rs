@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn perchlorate_descriptors_use_rdkit_cleanup() {
         let m = mol("OCl(=O)(=O)=O");
-        assert!((tpsa(&m) - 89.41).abs() < 1e-9);
+        assert!((tpsa_including_s_and_p(&m) - 89.41).abs() < 1e-9);
         assert_eq!(hba_count(&m), 4);
         assert!((logp_crippen(&m) - -4.124).abs() < 1e-9);
         assert_eq!(rotatable_bond_count(&m), 0);
@@ -524,7 +524,7 @@ mod tests {
     fn test_tpsa_water() {
         let m = mol("O");
         // H₂O: isolated O with no heavy-atom neighbors → 31.50 (Ertl water type)
-        let t = tpsa(&m);
+        let t = tpsa_including_s_and_p(&m);
         assert!(approx(t, 31.50, 0.1), "water TPSA = {t}");
     }
 
@@ -533,7 +533,7 @@ mod tests {
         // Isotopic graph-H and implicit protium represent the same O-H
         // descriptor atom type. RDKit CalcTPSA is 20.23 for both CCO and
         // CCO[2H].
-        assert!(approx(tpsa(&mol("CCO[2H]")), 20.23, 1e-6));
+        assert!(approx(tpsa_including_s_and_p(&mol("CCO[2H]")), 20.23, 1e-6));
         assert_eq!(hbd_count(&mol("CCO[2H]")), 1);
     }
 
@@ -543,14 +543,14 @@ mod tests {
         // is consequently an aromatic descriptor atom, unlike a two-carbonyl
         // imide such as phthalimide.
         let pyridone = mol("O=C1C=CC=CN1");
-        assert!(approx(tpsa(&pyridone), 32.86, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&pyridone), 32.86, 1e-12));
         assert!(approx(logp_crippen(&pyridone), 0.3749, 1e-12));
         assert!(approx(molar_refractivity(&pyridone), 27.0627, 1e-12));
         assert!(approx(logp_and_mr(&pyridone).0, 0.3749, 1e-12));
         assert!(approx(logp_and_mr(&pyridone).1, 27.0627, 1e-12));
 
         let phthalimide = mol("O=C1NC(=O)c2ccccc12");
-        assert!(approx(tpsa(&phthalimide), 46.17, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&phthalimide), 46.17, 1e-12));
         assert!(approx(logp_crippen(&phthalimide), 0.5702, 1e-12));
         assert!(approx(molar_refractivity(&phthalimide), 38.2387, 1e-12));
     }
@@ -570,7 +570,7 @@ mod tests {
             ("C[N+]#C", 4.36),       // nitrilium
             ("[nH+]1ccccc1", 14.14), // aromatic protonated N
         ] {
-            let observed = tpsa(&mol(smiles));
+            let observed = tpsa_including_s_and_p(&mol(smiles));
             assert!(
                 approx(observed, expected, 1e-12),
                 "{smiles}: TPSA {observed}, expected {expected}"
@@ -580,14 +580,14 @@ mod tests {
 
     #[test]
     fn tpsa_kekule_nitrogen_uses_sanitized_aromatic_environment() {
-        assert!(approx(tpsa(&mol("N1=CC=CC=C1")), 12.89, 1e-12));
-        assert!(approx(tpsa(&mol("O=C1C=CC=CN1C")), 22.00, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&mol("N1=CC=CC=C1")), 12.89, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&mol("O=C1C=CC=CN1C")), 22.00, 1e-12));
         // The shared contribution path guarantees that the public total and
         // per-atom API cannot silently use different atom typing rules.
         for smiles in ["N1=CC=CC=C1", "O=C1C=CC=CN1C", "O=C1NC(=O)c2ccccc12"] {
             let molecule = mol(smiles);
             let sum: f64 = tpsa_per_atom(&molecule).into_iter().sum();
-            assert!(approx(sum, tpsa(&molecule), 1e-12), "{smiles}");
+            assert!(approx(sum, tpsa_including_s_and_p(&molecule), 1e-12), "{smiles}");
         }
     }
 
@@ -596,7 +596,7 @@ mod tests {
     fn test_tpsa_aniline() {
         let m = mol("Nc1ccccc1");
         // NH2 (aliphatic) → 26.02
-        let t = tpsa(&m);
+        let t = tpsa_including_s_and_p(&m);
         assert!(approx(t, 26.02, 5.0), "aniline TPSA = {t}");
     }
 
@@ -604,51 +604,51 @@ mod tests {
     fn test_tpsa_rdkit_environment_boundaries() {
         // P=S is a single RDKit include-S/P environment (41.90); sulfur must
         // not also receive the ordinary thioether contribution.
-        assert!(approx(tpsa(&mol("P(=S)(C)(C)C")), 41.90, 1e-12));
-        let hypervalent_s = tpsa(&mol("S(C)(C)(=O)=S"));
+        assert!(approx(tpsa_including_s_and_p(&mol("P(=S)(C)(C)C")), 41.90, 1e-12));
+        let hypervalent_s = tpsa_including_s_and_p(&mol("S(C)(C)(=O)=S"));
         assert!(
             approx(hypervalent_s, 57.54, 1e-12),
             "S(=O)(=S) TPSA = {hypervalent_s}"
         );
-        let phosphine_amino = tpsa(&mol("NC(N)=NCCCC(N)[PH](=O)O"));
+        let phosphine_amino = tpsa_including_s_and_p(&mol("NC(N)=NCCCC(N)[PH](=O)O"));
         assert!(
             approx(phosphine_amino, 151.19, 1e-12),
             "P-H P=O TPSA = {phosphine_amino}"
         );
-        let phosphine_methyl = tpsa(&mol("CNC(=N)NCCCC(N)[PH](=O)O"));
+        let phosphine_methyl = tpsa_including_s_and_p(&mol("CNC(=N)NCCCC(N)[PH](=O)O"));
         assert!(
             approx(phosphine_methyl, 134.70, 1e-12),
             "methyl P-H P=O TPSA = {phosphine_methyl}"
         );
-        let phosphine_nitro = tpsa(&mol("N/C(=N/CCCC(N)[PH](=O)O)N[N+](=O)[O-]"));
+        let phosphine_nitro = tpsa_including_s_and_p(&mol("N/C(=N/CCCC(N)[PH](=O)O)N[N+](=O)[O-]"));
         assert!(
             approx(phosphine_nitro, 180.34, 1e-12),
             "nitro P-H P=O TPSA = {phosphine_nitro}"
         );
-        let thiol = tpsa(&mol(
+        let thiol = tpsa_including_s_and_p(&mol(
             "COc1cc2nc(N3CCN(/C(S)=N/c4ccc(NC(=S)N5CC5)cc4)CC3)nc(N)c2cc1OC",
         ));
         assert!(approx(thiol, 175.03, 1e-12), "C(=N)-SH TPSA = {thiol}");
-        let charged_sulfur = tpsa(&mol("[S-]c1nc2ccccc2c2cccc[n+]12"));
+        let charged_sulfur = tpsa_including_s_and_p(&mol("[S-]c1nc2ccccc2c2cccc[n+]12"));
         assert!(
             approx(charged_sulfur, 16.99, 1e-12),
             "charged sulfur TPSA = {charged_sulfur}"
         );
         // N+ in N+–O-–N environments is not the central azide N+ type.
-        assert!(approx(tpsa(&mol("C[N+]([O-])=[N+]([O-])C")), 52.14, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&mol("C[N+]([O-])=[N+]([O-])C")), 52.14, 1e-12));
         // P=N TPSA uses three distinct RDKit atom types: implicit-H,
         // fully-substituted, and explicitly bracketed P-H.
-        let implicit_phosphazene = tpsa(&mol("CP(=N)C"));
+        let implicit_phosphazene = tpsa_including_s_and_p(&mol("CP(=N)C"));
         assert!(
             approx(implicit_phosphazene, 47.32, 1e-12),
             "implicit-H phosphazene TPSA = {implicit_phosphazene}"
         );
-        assert!(approx(tpsa(&mol("CP(=N)(C)C")), 33.66, 1e-12));
-        assert!(approx(tpsa(&mol("[PH](=N)C")), 23.85, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&mol("CP(=N)(C)C")), 33.66, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&mol("[PH](=N)C")), 23.85, 1e-12));
         // An exocyclic C=C must not promote a cyclic ether to RDKit's [o]
         // Crippen/TPSA type merely because one neighbor is aromatic.
         let bridged = mol("COc1cc2c(cc1OC)C1C(=O)c3ccc4c(c3OC1CO2)C(C)(C)C=CO4");
-        assert!(approx(tpsa(&bridged), 63.22, 1e-12));
+        assert!(approx(tpsa_including_s_and_p(&bridged), 63.22, 1e-12));
         assert!(approx(logp_crippen(&bridged), 4.0074, 1e-12));
         assert!(approx(molar_refractivity(&bridged), 105.7645, 1e-12));
     }
@@ -700,7 +700,7 @@ mod tests {
 
         for (smiles, expected_tpsa, expected_logp, expected_mr) in cases {
             let molecule = mol(smiles);
-            assert!(approx(tpsa(&molecule), expected_tpsa, 1e-12), "{smiles}");
+            assert!(approx(tpsa_including_s_and_p(&molecule), expected_tpsa, 1e-12), "{smiles}");
             assert!(
                 approx(logp_crippen(&molecule), expected_logp, 1e-12),
                 "{smiles}"
@@ -839,7 +839,7 @@ mod tests {
     #[test]
     fn test_tpsa_aspirin_positive() {
         let m = mol("CC(=O)Oc1ccccc1C(=O)O");
-        let t = tpsa(&m);
+        let t = tpsa_including_s_and_p(&m);
         assert!(t > 0.0, "aspirin TPSA = {t}");
     }
 
@@ -848,12 +848,12 @@ mod tests {
     fn test_tpsa_quaternary_n_zero() {
         // Trimethylphenylammonium: N+ with no lone pair → 0.00
         let m = mol("c1csc([N+]2(C3CCCCC3)CCCCC2)c1");
-        let t = tpsa(&m);
+        let t = tpsa_including_s_and_p(&m);
         // N+ contributes 0; thiophene S contributes ~38.8 → total ~38.8
         assert!(t < 50.0, "N+ quaternary TPSA should be small, got {t}");
         // Specifically, N+ should NOT add 3.01 on top
         let m2 = mol("c1ccsc1");
-        let t_base = tpsa(&m2); // thiophene TPSA without N+
+        let t_base = tpsa_including_s_and_p(&m2); // thiophene TPSA without N+
         assert!(
             (t - t_base).abs() < 1.0,
             "N+ adds ~0 to TPSA, got delta {}",
@@ -867,7 +867,7 @@ mod tests {
         // [N+]1([O-])CCOCC1 — morpholine N-oxide
         // O- and ring O contribute; N+ should be 0
         let m = mol("O=C1CC[N+]2([O-])CCCC[C@@H]12"); // representative N-oxide ring
-        let t = tpsa(&m);
+        let t = tpsa_including_s_and_p(&m);
         assert!(t > 0.0 && t < 150.0, "N-oxide TPSA in range, got {t}");
     }
 
@@ -2103,7 +2103,7 @@ mod tests {
             let per_atom = tpsa_per_atom(&m);
             assert_eq!(per_atom.len(), m.atom_count());
             let sum: f64 = per_atom.iter().sum();
-            let direct = tpsa(&m);
+            let direct = tpsa_including_s_and_p(&m);
             assert!(
                 (sum - direct).abs() < 1e-9,
                 "tpsa_per_atom sum {sum} ≠ tpsa {direct} for {smi}"

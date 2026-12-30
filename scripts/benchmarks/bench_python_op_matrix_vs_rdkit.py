@@ -351,7 +351,7 @@ def main() -> int:
     op("logp", lambda m: m.logp, Crippen.MolLogP, eq="checked", compare=tol(1e-6))
     op("mr", lambda m: m.molar_refractivity, Crippen.MolMR, eq="checked", compare=tol(1e-2))
     op("tpsa", lambda m: m.tpsa, rdMolDescriptors.CalcTPSA, eq="checked", compare=tol(0.1),
-       note="chematic default includes S/P (RDKit includeSandP=False default); agreement shows the gap")
+       note="N and O only since 1.5; earlier releases include S/P")
     if hasattr(CM[0], "rdkit_tpsa"):
         op("rdkit_tpsa", lambda m: m.rdkit_tpsa, rdMolDescriptors.CalcTPSA, eq="checked", compare=tol(0.1),
            note="N/O-only TPSA (RDKit default); present from the post-1.0.22 accuracy branch")

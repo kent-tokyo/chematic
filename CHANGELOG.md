@@ -24,6 +24,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   long on Kekulé input (12.6 to 30.1 µs). See
   [stored fingerprints](docs/reference/fingerprint-compatibility.md).
 
+- **`tpsa` leaves out S and P**, like RDKit's `Descriptors.TPSA(mol)`, in Rust,
+  Python, WASM, the CLI and the MCP server. The value differs for about a quarter
+  of drug-like molecules. Veber, Egan, BBB, Caco-2, CNS MPO, BOILED-Egg and the
+  3/75 rule use the new value. `tpsa_per_atom` returns 0 for S and P. The previous
+  value is `tpsa_including_s_and_p`.
+
 ### Performance
 
 - The Linux x86-64 and AArch64 wheels are built with profile-guided
