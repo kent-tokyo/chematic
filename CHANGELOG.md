@@ -95,6 +95,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Forked processes no longer read each other's records.** `SdfDataset`,
+  `TrajectoryReader` indexing (`reader[i]`), the SMILES of a loaded fingerprint
+  index and the Rust `VerifiedSnapshot` moved the file position and then read.
+  Processes made by `fork` share that position, so a parallel job could get
+  another record or frame without an error, or a spurious read error. In a test
+  with released 1.4.0, 8 processes got a wrong SDF record in 6.5% of reads and
+  4 processes a wrong TRR frame in 33%. These readers now keep their own
+  position. Sequential readers and `for frame in reader` still share it, like
+  Python files: open those inside each process.
+
 - The RDKit-compatible ring count (`RingCount` and `CalcNumRings`) was too low
   for some small bridged cages, such as `C12CCC(=O)C3C1CCC(=O)C23` (3, RDKit
   gives 5).

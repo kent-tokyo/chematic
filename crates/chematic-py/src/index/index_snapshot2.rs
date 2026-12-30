@@ -1,7 +1,7 @@
 //! Split Python snapshot with separately verified, lazily loaded SMILES.
 use super::*;
 use std::fs::File;
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 
 /// Written now: CHFPIDX3 fingerprints, and no row mapping when nothing was
 /// rejected. CHPYIDX2 and CHPYIDX3 (deduplicated SMILES) are still read.
@@ -340,7 +340,7 @@ pub(super) fn load(
         original_indices,
         failed_indices: metadata.failed_indices,
         smiles: SmilesStorage::Lazy {
-            file: Mutex::new(file),
+            file,
             offset: smiles_offset,
             size: metadata.smiles_bytes,
             count,

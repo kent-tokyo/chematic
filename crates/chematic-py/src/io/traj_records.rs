@@ -8,6 +8,8 @@ use std::fs::File;
 use std::io::{BufReader, Read, Seek};
 use std::path::PathBuf;
 
+use chematic_core::positional_file::PositionalFile;
+
 use ndarray::{Array1, Array2, ArrayD, IxDyn};
 use numpy::IntoPyArray;
 use pyo3::exceptions::PyOSError;
@@ -17,7 +19,7 @@ use serde_json::{Map, Value};
 
 #[pyclass(name = "_TrajRecords", module = "chematic")]
 pub struct TrajRecords {
-    file: BufReader<File>,
+    file: BufReader<PositionalFile>,
     size: u64,
     position: u64,
 }
@@ -216,7 +218,7 @@ impl TrajRecords {
         let file = File::open(&path).map_err(error)?;
         let size = file.metadata().map_err(error)?.len();
         Ok(Self {
-            file: BufReader::with_capacity(1 << 16, file),
+            file: BufReader::with_capacity(1 << 16, PositionalFile::new(file)),
             size,
             position: 0,
         })
