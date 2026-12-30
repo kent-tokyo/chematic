@@ -94,6 +94,17 @@ pub fn invert_stereocenter(mol: &Molecule, idx: AtomIdx) -> Molecule {
 /// old outgoing wedges at newly assigned centres when they do not carry
 /// alkene direction. Deduplicates by canonical SMILES.
 pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
+    enumerate_candidates(mol, false)
+}
+
+/// [`enumerate_stereoisomers`] restricted to carbon centres: unspecified
+/// phosphorus and sulfur centres and double bonds stay unspecified and do not
+/// count towards the limit of 6.
+pub fn enumerate_carbon_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
+    enumerate_candidates(mol, true)
+}
+
+fn enumerate_candidates(mol: &Molecule, carbon_only: bool) -> Vec<Molecule> {
     use chematic_smiles::canonical_smiles;
 
     // Retain graph-symmetric ring candidates: assigning the surrounding
@@ -104,7 +115,11 @@ pub fn enumerate_stereoisomers(mol: &Molecule) -> Vec<Molecule> {
         .filter(|(idx, _)| enumeration_candidate(mol, *idx))
         .map(|(idx, _)| idx)
         .collect();
-    let (atoms, double_bonds) = chematic_smiles::rdkit_unassigned_stereo(mol).unwrap_or_default();
+    let (atoms, double_bonds) = if carbon_only {
+        Default::default()
+    } else {
+        chematic_smiles::rdkit_unassigned_stereo(mol).unwrap_or_default()
+    };
     unspecified.extend(atoms.into_iter().filter(|&idx| {
         let a = mol.atom(idx);
         matches!(a.element.atomic_number(), 7 | 15 | 16) && a.chirality == Chirality::None

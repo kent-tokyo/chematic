@@ -2467,6 +2467,31 @@ fn enumerate_stereo_isomers_already_specified_gives_one() {
 }
 
 #[test]
+fn enumerate_stereo_isomers_keeps_specified_centers() {
+    let canonical = |s: &str| chematic_smiles::canonical_smiles(&parse_smiles(s).unwrap().inner);
+    let json = enumerate_stereo_isomers_json(&parse("C[C@H](O)C(F)Cl")).unwrap();
+    assert_eq!(json.matches("\"smiles\"").count(), 2, "{json}");
+    for expected in ["C[C@H](O)[C@H](F)Cl", "C[C@H](O)[C@@H](F)Cl"] {
+        let expected = canonical(expected);
+        assert!(
+            json.contains(&format!("\"{expected}\"")),
+            "{expected}: {json}"
+        );
+    }
+}
+
+#[test]
+fn enumerate_stereo_isomers_does_not_count_ch2() {
+    for smiles in ["CCCCCCCCC", "CS(=O)CC"] {
+        let mol = parse(smiles);
+        let json = enumerate_stereo_isomers_json(&mol).unwrap();
+        assert_eq!(json.matches("\"smiles\"").count(), 1, "{json}");
+        let own = chematic_smiles::canonical_smiles(&mol.inner);
+        assert!(json.contains(&format!("\"{own}\"")), "{json}");
+    }
+}
+
+#[test]
 fn enumerate_stereo_isomers_no_center_gives_one() {
     // No chiral centers at all → 1 isomer
     let mol = parse("CC");

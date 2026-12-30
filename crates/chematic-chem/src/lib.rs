@@ -219,7 +219,10 @@ pub use standardize::{
     rdkit_stereo_parent, rdkit_super_parent, rdkit_tautomer_parent, rdkit_uncharge, reionize,
     remove_isotopes, remove_stereo, select_fragment, standardize, stereo_parent, uncharge,
 };
-pub use stereo::{assign_complete_stereochemistry, enumerate_stereoisomers, invert_stereocenter};
+pub use stereo::{
+    assign_complete_stereochemistry, enumerate_carbon_stereoisomers, enumerate_stereoisomers,
+    invert_stereocenter,
+};
 pub use tautomer::{
     AppliedTransform, ScoreContribution, TautomerAuditRecord, TautomerConfig, TautomerLimits,
     TautomerRuleId, TautomerScoreTerm, canonical_tautomer, canonical_tautomer_with_config,

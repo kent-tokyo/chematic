@@ -546,110 +546,29 @@ pub fn brics_fragments_json(mol: &MolHandle) -> String {
 
 /// Enumerate all stereoisomers arising from unspecified tetrahedral stereocenters.
 ///
-/// Only considers carbon stereocenters without explicit `@`/`@@` annotation.
+/// Only considers carbon stereocenters without explicit `@`/`@@` annotation;
+/// CH2 and carbons with identical terminal substituents are not centers.
 /// Already-specified centers and E/Z double-bond geometry are unchanged.
-/// Returns a JSON array of canonical SMILES strings.
+/// Returns a JSON array of objects with the canonical SMILES and identifiers.
 ///
 /// At most 2^6 = 64 combinations are enumerated; if more than 6 unspecified
 /// centers are present this function returns a JS error to avoid combinatorial
 /// explosion.
 #[wasm_bindgen]
 pub fn enumerate_stereo_isomers_json(mol: &MolHandle) -> Result<String, JsValue> {
-    use chematic_core::{Atom, AtomIdx, BondOrder, Chirality, MoleculeBuilder};
-
-    let m = &*mol.inner;
-
-    // Identify unspecified tetrahedral carbon stereocenters.
-    // Criteria (same as num_unspecified_stereocenters in chematic-chem, plus
-    // a degree≥2 guard that excludes terminal atoms like methyl groups whose
-    // substituents are always identical).
-    let unspecified: Vec<AtomIdx> = m
-        .atoms()
-        .filter(|(idx, atom)| {
-            if atom.element.atomic_number() != 6 || atom.aromatic {
-                return false;
-            }
-            if atom.chirality != Chirality::None {
-                return false;
-            }
-            let degree = m.neighbors(*idx).count();
-            // Require at least 2 explicit heavy-atom neighbors; terminal atoms
-            // (methyl, –CH3, degree=1) cannot be stereocenters.
-            if degree < 2 {
-                return false;
-            }
-            let total = degree + chematic_core::implicit_hcount(m, *idx) as usize;
-            total == 4
-                && m.neighbors(*idx).all(|(_, bidx)| {
-                    !matches!(m.bond(bidx).order, BondOrder::Double | BondOrder::Triple)
-                })
+    let isomers = chematic_chem::enumerate_carbon_stereoisomers(&mol.inner);
+    if isomers.is_empty() {
+        return Err(JsValue::from_str(
+            "enumerate_stereo_isomers_json: more than 6 unspecified centers (limit 2^6 = 64 combinations)",
+        ));
+    }
+    let results: Vec<String> = isomers
+        .iter()
+        .map(|isomer| {
+            let smiles = chematic_smiles::canonical_smiles(isomer);
+            crate::mol_io::stereo_isomer_json(&smiles, isomer)
         })
-        .map(|(idx, _)| idx)
         .collect();
-
-    let n = unspecified.len();
-    if n > 6 {
-        return Err(JsValue::from_str(&format!(
-            "enumerate_stereo_isomers_json: {n} unspecified centers exceeds the 6-center limit (2^{n} = {} combinations)",
-            1usize << n,
-        )));
-    }
-
-    if n == 0 {
-        // No unspecified centers — return the molecule's canonical SMILES as a
-        // single-element array with InChI.
-        let smi = chematic_smiles::canonical_smiles(m);
-        return Ok(format!("[{}]", crate::mol_io::stereo_isomer_json(&smi, m)));
-    }
-
-    let mut seen = std::collections::HashSet::new();
-    let mut results: Vec<String> = Vec::new();
-
-    for bits in 0u32..(1u32 << n) {
-        let chirality_overrides: std::collections::HashMap<AtomIdx, Chirality> = unspecified
-            .iter()
-            .enumerate()
-            .map(|(i, &idx)| {
-                let cw = (bits >> i) & 1 == 1;
-                let chirality = if cw {
-                    Chirality::Clockwise
-                } else {
-                    Chirality::CounterClockwise
-                };
-                (idx, chirality)
-            })
-            .collect();
-
-        let mut builder = MoleculeBuilder::new();
-        for (idx, atom) in m.atoms() {
-            let mut a = Atom::new(atom.element);
-            a.charge = atom.charge;
-            a.isotope = atom.isotope;
-            a.aromatic = atom.aromatic;
-            a.atom_map = atom.atom_map;
-            if let Some(&new_chirality) = chirality_overrides.get(&idx) {
-                a.chirality = new_chirality;
-                // Force bracket notation so the SMILES writer can output @/@@.
-                // If the atom has implicit H, encode it in hydrogen_count so
-                // the bracket includes the H (e.g. [C@@H](F)(Cl)Br).
-                let implicit_h = chematic_core::implicit_hcount(m, idx);
-                a.hydrogen_count = Some(atom.hydrogen_count.unwrap_or(implicit_h));
-            } else {
-                a.chirality = atom.chirality;
-                a.hydrogen_count = atom.hydrogen_count;
-            }
-            builder.add_atom(a);
-        }
-        for (_, bond) in m.bonds() {
-            let _ = builder.add_bond(bond.atom1, bond.atom2, bond.order);
-        }
-        let isomer = builder.build();
-        let smi = chematic_smiles::canonical_smiles(&isomer);
-        if seen.insert(smi.clone()) {
-            results.push(crate::mol_io::stereo_isomer_json(&smi, &isomer));
-        }
-    }
-
     Ok(format!("[{}]", results.join(",")))
 }
 

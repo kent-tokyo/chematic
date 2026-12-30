@@ -18,10 +18,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
+- `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
+  restricted to carbon centres.
 - `chematic.fingerprint_spec(name, ...)`: every setting of a fingerprint, to
   store next to its bits.
 - `examples/upgrade_to_1_4.py`: report the stored SA scores and canonical SMILES
   that 1.4.0 computes differently.
+
+### Fixed
+
+- `normalize_groups`, `cleanup` and the RDKit parent functions no longer invert
+  a chiral ring sulfoxide whose sulfur is written with one ring-closure digit,
+  such as `C[C@H]1CC[S@]1=O`. The results now match RDKit's.
+- WASM `enumerate_stereo_isomers_json` no longer inverts centres that are
+  already specified, and no longer counts CH2 as a centre (nonane was an
+  error).
+- `rdkit_compat`: `Descriptors.TPSA` and `CalcTPSA` return RDKit's value, which
+  leaves out S and P unless `includeSandP=True`. `MolToSmiles` honours
+  `isomericSmiles`, `kekuleSmiles` and `canonical`, which it ignored.
 
 ## [1.4.0] - 2026-12-30
 

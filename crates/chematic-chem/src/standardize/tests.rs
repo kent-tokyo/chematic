@@ -746,6 +746,33 @@ fn normalize_groups_sulfoxide() {
     );
 }
 
+#[test]
+fn normalize_groups_keeps_ring_sulfoxide_configuration() {
+    // Three spellings of one isomer whose sulfur has zero or one ring-closure
+    // digit. RDKit 2026.09.3 normalizes all of them to the expected string.
+    let expected = "C[C@H]1CC[S@+]1[O-]";
+    for smiles in [
+        "C[C@H]1CC[S@@]1=O",
+        "O=[S@]1CC[C@@H]1C",
+        "C1C[S@](=O)[C@H]1C",
+    ] {
+        let mol = parse(smiles).unwrap();
+        for normalized in [normalize_groups(&mol), cleanup(&mol)] {
+            assert_eq!(
+                chematic_smiles::rdkit_canonical_smiles(&normalized).unwrap(),
+                expected,
+                "{smiles}"
+            );
+            let reread = parse(&chematic_smiles::canonical_smiles(&normalized)).unwrap();
+            assert_eq!(
+                chematic_smiles::rdkit_canonical_smiles(&reread).unwrap(),
+                expected,
+                "{smiles}"
+            );
+        }
+    }
+}
+
 // ── RDKit PR #9051: StereoGroup cleanup for non-chiral atoms ────────────
 
 #[test]
