@@ -138,4 +138,23 @@ WORKFLOWS: dict[str, str] = {
     "read a SMILES file": _HEAD + "import os, tempfile\npath = os.path.join(tempfile.mkdtemp(), 'x.smi')\n"
     "open(path, 'w').write('smiles name\\nCCO a\\nc1ccccc1 b\\n')\n"
     "result = [(m.GetProp('_Name'), m.GetNumAtoms()) for m in Chem.SmilesMolSupplier(path)]",
+    # atoms and bonds as RDKit perceives them
+    "hybridization": _M + "result = [[str(a.GetHybridization()) for a in m.GetAtoms()] for m in mols]",
+    "chiral tags": _M + "result = [[str(a.GetChiralTag()) for a in m.GetAtoms()] for m in mols]",
+    "hydrogens and valence": _M + "result = [[(a.GetNumExplicitHs(), a.GetNumImplicitHs(), a.GetTotalValence()) for a in m.GetAtoms()] for m in mols]",
+    "neighbour symbols": _M + "result = [[sorted(n.GetSymbol() for n in a.GetNeighbors()) for a in m.GetAtoms()] for m in mols]",
+    "conjugated bonds": _M + "result = [[b.GetIsConjugated() for b in (m.GetBondBetweenAtoms(x.GetBeginAtomIdx(), x.GetEndAtomIdx()) for x in m.GetBonds())] for m in mols]",
+    "double bond stereo": _HEAD + "result = [sorted(str(b.GetStereo()) for b in Chem.MolFromSmiles(s).GetBonds())"
+    " for s in ('C/C=C/C', 'C/C=C\\C', 'CC=CC')]",
+    # other fingerprints
+    "RDK fingerprint": _M + "result = [sorted(Chem.RDKFingerprint(m).GetOnBits()) for m in mols]",
+    "pattern fingerprint": _M + "result = [sorted(Chem.PatternFingerprint(m).GetOnBits()) for m in mols]",
+    "MACCS keys": "from rdkit import Chem\nfrom rdkit.Chem import MACCSkeys\n"
+    "result = [sorted(MACCSkeys.GenMACCSKeys(Chem.MolFromSmiles(s)).GetOnBits()) for s in MOLS]",
+    "atom pair and torsion generators": _GEN + "result = [[sorted(g(fpSize=2048).GetFingerprint(m).GetOnBits()) for m in mols]"
+    " for g in (rdFingerprintGenerator.GetAtomPairGenerator, rdFingerprintGenerator.GetTopologicalTorsionGenerator)]",
+    "generator numpy": _GEN + "result = [gen.GetFingerprintAsNumPy(m).nonzero()[0].tolist() for m in mols]",
+    "other similarities": _FP + "result = [[round(f(fps[0], x), 6) for x in fps] for f in (DataStructs.CosineSimilarity, DataStructs.SokalSimilarity,"
+    " DataStructs.KulczynskiSimilarity, DataStructs.McConnaugheySimilarity, DataStructs.RusselSimilarity)]",
+    "Tversky similarity": _FP + "result = [round(DataStructs.TverskySimilarity(fps[0], x, 0.2, 0.8), 6) for x in fps]",
 }

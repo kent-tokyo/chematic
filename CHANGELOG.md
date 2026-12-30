@@ -22,6 +22,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `maxmin_picks` and `butina_cluster` compare fingerprints in parallel in
   Python and use less memory for Butina's neighbour lists. Results are
   unchanged.
+- `rdkit_compat` atoms and bonds now answer as after RDKit's sanitization:
+  `GetHybridization`, `GetChiralTag`, `GetNumExplicitHs`, `GetNumImplicitHs`,
+  `GetTotalValence`, `GetIsotope`, `GetAtomMapNum`, `GetNeighbors`,
+  `GetBonds`, `GetBondBetweenAtoms`, `GetIsConjugated`, `GetStereo` and
+  `GetStereoAtoms`. A molecule with hydrogen graph atoms raises
+  `NotImplementedError` for these.
+- `rdkit_compat` has `RDKFingerprint`, `PatternFingerprint`,
+  `MACCSkeys.GenMACCSKeys`, the atom-pair, topological-torsion and RDKit
+  fingerprint generators (2048 bits, default parameters), and the other
+  `DataStructs` similarities.
 
 - `rdkit_compat`: RDKit's import paths, so that replacing `from rdkit` with
   `from chematic.rdkit_compat` is the only edit for supported programs; all 217

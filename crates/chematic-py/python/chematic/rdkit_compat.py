@@ -37,6 +37,7 @@ Known differences vs RDKit:
 
 from __future__ import annotations
 
+import math
 import sys
 from typing import TYPE_CHECKING
 
@@ -1766,9 +1767,97 @@ class _MorganGenerator:
             useChirality=self._includeChirality, useFeatures=self._useFeatures,
         )
 
+    def GetFingerprintAsNumPy(self, mol: Mol) -> "np.ndarray":
+        return DataStructs.ConvertToNumpyArray(self.GetFingerprint(mol))
+
+
+def _packed(mol: Mol, method: str) -> ExplicitBitVect:
+    raw = getattr(mol._mol, method)()
+    return ExplicitBitVect._from_bytes(bytes(raw), len(raw) * 8)
+
+
+def _from_array(mol: Mol, method: str) -> ExplicitBitVect:
+    array = getattr(mol._mol, method)()
+    vector = ExplicitBitVect(len(array))
+    for bit in array.nonzero()[0]:
+        vector.SetBit(int(bit))
+    return vector
+
+
+def _only_2048(name: str, value: int) -> None:
+    if value != 2048:
+        raise NotImplementedError(f"only {name}=2048 is supported")
+
+
+def RDKFingerprint(mol: Mol, fpSize: int = 2048) -> ExplicitBitVect:
+    """RDKit's topological (RDK) fingerprint with default parameters."""
+    _only_2048("fpSize", fpSize)
+    return _packed(mol, "rdkit_rdk_fp")
+
+
+def PatternFingerprint(mol: Mol, fpSize: int = 2048) -> ExplicitBitVect:
+    """RDKit's pattern fingerprint with default parameters."""
+    _only_2048("fpSize", fpSize)
+    return _from_array(mol, "rdkit_pattern_fp_numpy")
+
+
+def _maccs_keys(mol: Mol) -> ExplicitBitVect:
+    """RDKit's 167-bit MACCS keys (bit 0 is never set)."""
+    packed = mol._mol.maccs()
+    bits = int.from_bytes(bytes(packed), "little") << 1
+    return ExplicitBitVect._from_bytes(bits.to_bytes(21, "little"), 167)
+
+
+class MACCSkeys:
+    """Mirrors ``rdkit.Chem.MACCSkeys``."""
+
+    GenMACCSKeys = staticmethod(_maccs_keys)
+
+
+def _atom_pair_bits(mol: Mol, nBits: int = 2048) -> ExplicitBitVect:
+    _only_2048("nBits", nBits)
+    return _from_array(mol, "rdkit_atom_pair_fp_numpy")
+
+
+def _torsion_bits(mol: Mol, nBits: int = 2048) -> ExplicitBitVect:
+    _only_2048("nBits", nBits)
+    return _from_array(mol, "rdkit_torsion_fp_numpy")
+
+
+class _FixedGenerator:
+    """A generator for one of RDKit's fingerprints with its default parameters."""
+
+    __slots__ = ("_fingerprint",)
+
+    def __init__(self, fingerprint, fpSize: int, kwargs: dict) -> None:
+        if kwargs:
+            raise TypeError(f"Unsupported keyword arguments: {sorted(kwargs)}")
+        _only_2048("fpSize", fpSize)
+        self._fingerprint = fingerprint
+
+    def GetFingerprint(self, mol: Mol, additionalOutput=None) -> ExplicitBitVect:
+        if additionalOutput is not None:
+            raise NotImplementedError("AdditionalOutput is not supported")
+        return self._fingerprint(mol)
+
+    def GetFingerprintAsNumPy(self, mol: Mol) -> "np.ndarray":
+        return DataStructs.ConvertToNumpyArray(self.GetFingerprint(mol))
+
 
 class rdFingerprintGenerator:
-    """Common ``rdkit.Chem.rdFingerprintGenerator`` Morgan entry point."""
+    """Mirrors ``rdkit.Chem.rdFingerprintGenerator``'s bit-vector generators."""
+
+    @staticmethod
+    def GetAtomPairGenerator(fpSize: int = 2048, **kwargs):
+        return _FixedGenerator(_atom_pair_bits, fpSize, kwargs)
+
+    @staticmethod
+    def GetTopologicalTorsionGenerator(fpSize: int = 2048, **kwargs):
+        return _FixedGenerator(_torsion_bits, fpSize, kwargs)
+
+    @staticmethod
+    def GetRDKitFPGenerator(fpSize: int = 2048, **kwargs):
+        return _FixedGenerator(RDKFingerprint, fpSize, kwargs)
 
     @staticmethod
     def GetMorganGenerator(radius: int = 3, countSimulation: bool = False,
@@ -1823,6 +1912,22 @@ class pyAvalonTools:
         return ExplicitBitVect._from_bytes(raw, nBits)
 
 
+def _tanimoto(a: bytes, b: bytes) -> float:
+    """``chematic.tanimoto``, but 0 for two empty vectors, as in RDKit."""
+    if not any(a) and not any(b):
+        return 0.0
+    return _ch.tanimoto(a, b)
+
+
+def _on_counts(fp1, fp2) -> tuple:
+    """``(on bits of fp1, on bits of fp2, common on bits)`` of equal-width vectors."""
+    if fp1.GetNumBits() != fp2.GetNumBits():
+        raise ValueError("fingerprints must have the same number of bits")
+    x = int.from_bytes(_fp_bytes(fp1), "little")
+    y = int.from_bytes(_fp_bytes(fp2), "little")
+    return x.bit_count(), y.bit_count(), (x & y).bit_count()
+
+
 # ---------------------------------------------------------------------------
 # DataStructs namespace
 # ---------------------------------------------------------------------------
@@ -1848,8 +1953,40 @@ class DataStructs:
         return ExplicitBitVect._from_bytes(result["fingerprint"], result["bit_width"])
 
     @staticmethod
+    def CosineSimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        return common / math.sqrt(a * b) if a and b else 0.0
+
+    @staticmethod
+    def SokalSimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        total = 2 * a + 2 * b - 3 * common
+        return common / total if total else 0.0
+
+    @staticmethod
+    def RusselSimilarity(fp1, fp2) -> float:
+        _, _, common = _on_counts(fp1, fp2)
+        return common / fp1.GetNumBits()
+
+    @staticmethod
+    def KulczynskiSimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        return common * (a + b) / (2.0 * a * b) if a and b else 0.0
+
+    @staticmethod
+    def McConnaugheySimilarity(fp1, fp2) -> float:
+        a, b, common = _on_counts(fp1, fp2)
+        return (common * (a + b) - a * b) / (a * b) if a and b else 0.0
+
+    @staticmethod
+    def TverskySimilarity(fp1, fp2, a: float, b: float) -> float:
+        n1, n2, common = _on_counts(fp1, fp2)
+        total = a * n1 + b * n2 + (1.0 - a - b) * common
+        return common / total if total else 0.0
+
+    @staticmethod
     def TanimotoSimilarity(fp1, fp2) -> float:
-        return _ch.tanimoto(_fp_bytes(fp1), _fp_bytes(fp2))
+        return _tanimoto(_fp_bytes(fp1), _fp_bytes(fp2))
 
     @staticmethod
     def DiceSimilarity(fp1, fp2) -> float:
@@ -1859,7 +1996,36 @@ class DataStructs:
     def BulkTanimotoSimilarity(fp, fps) -> list:
         """Return Tanimoto similarity of *fp* against each fingerprint in *fps*."""
         b = _fp_bytes(fp)
-        return [_ch.tanimoto(b, _fp_bytes(f)) for f in fps]
+        return [_tanimoto(b, _fp_bytes(f)) for f in fps]
+
+    @staticmethod
+    def BulkDiceSimilarity(fp, fps) -> list:
+        b = _fp_bytes(fp)
+        return [_ch.dice_similarity(b, _fp_bytes(f)) for f in fps]
+
+    @staticmethod
+    def BulkCosineSimilarity(fp, fps) -> list:
+        return [DataStructs.CosineSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkSokalSimilarity(fp, fps) -> list:
+        return [DataStructs.SokalSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkRusselSimilarity(fp, fps) -> list:
+        return [DataStructs.RusselSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkKulczynskiSimilarity(fp, fps) -> list:
+        return [DataStructs.KulczynskiSimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkMcConnaugheySimilarity(fp, fps) -> list:
+        return [DataStructs.McConnaugheySimilarity(fp, f) for f in fps]
+
+    @staticmethod
+    def BulkTverskySimilarity(fp, fps, a: float, b: float) -> list:
+        return [DataStructs.TverskySimilarity(fp, f, a, b) for f in fps]
 
     @staticmethod
     def ConvertToNumpyArray(
@@ -1890,7 +2056,6 @@ class DataStructs:
         # RDKit resizes the destination; only its ``np.zeros((0,))`` idiom is taken.
         if dest is not None and type(dest).__name__ == "ndarray" and dest.shape == (0,):
             dest.resize(int(fp.GetNumBits()), refcheck=False)
-        return _convert(fp, dest)
         return _convert(fp, dest)
 
 
@@ -1997,6 +2162,9 @@ def _calc_formula(mol: Mol) -> str:
     return mol._mol.formula
 
 
+rdMolDescriptors.GetMACCSKeysFingerprint = staticmethod(_maccs_keys)
+rdMolDescriptors.GetHashedAtomPairFingerprintAsBitVect = staticmethod(_atom_pair_bits)
+rdMolDescriptors.GetHashedTopologicalTorsionFingerprintAsBitVect = staticmethod(_torsion_bits)
 rdMolDescriptors.CalcCrippenDescriptors = staticmethod(_calc_crippen)
 rdMolDescriptors.CalcMolFormula = staticmethod(_calc_formula)
 del _name, _source
@@ -2011,7 +2179,7 @@ Chem = sys.modules[__name__]
 sys.modules[f"{__name__}.Chem"] = Chem
 for _name in (
     "AllChem", "Crippen", "Descriptors", "Fragments", "GraphDescriptors", "Lipinski",
-    "MolSurf", "QED", "rdFingerprintGenerator", "rdMolDescriptors",
+    "MACCSkeys", "MolSurf", "QED", "rdFingerprintGenerator", "rdMolDescriptors",
 ):
     sys.modules[f"{__name__}.{_name}"] = getattr(Chem, _name)
     sys.modules[f"{__name__}.Chem.{_name}"] = getattr(Chem, _name)

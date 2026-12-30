@@ -463,7 +463,11 @@ impl Mol {
                     v.hybridization,
                     v.chiral_tag,
                     v.total_num_hs_with_neighbors,
-                    if dropped_tag { 0 } else { a.hydrogen_count.unwrap_or(0) },
+                    if dropped_tag {
+                        0
+                    } else {
+                        a.hydrogen_count.unwrap_or(0)
+                    },
                     a.isotope.unwrap_or(0),
                     a.atom_map.unwrap_or(0),
                 )

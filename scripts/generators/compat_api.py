@@ -19,7 +19,7 @@ from chematic import rdkit_compat as compat
 from rdkit import Chem, DataStructs
 from rdkit.Chem import (
     AllChem, Crippen, Descriptors, Fragments, GraphDescriptors, Lipinski, MolSurf,
-    QED, rdFingerprintGenerator, rdMolDescriptors,
+    MACCSkeys, QED, rdFingerprintGenerator, rdMolDescriptors,
 )
 
 PAGE = Path(__file__).resolve().parents[2] / "docs/reference/rdkit-compat-api.md"
@@ -39,6 +39,7 @@ NAMESPACES = [
     ("Chem.MolSurf", MolSurf, compat.MolSurf),
     ("Chem.Fragments", Fragments, compat.Fragments),
     ("Chem.QED", QED, compat.QED),
+    ("Chem.MACCSkeys", MACCSkeys, compat.MACCSkeys),
     ("Chem.AllChem", AllChem, compat.AllChem),
     ("Chem.rdFingerprintGenerator", rdFingerprintGenerator, compat.rdFingerprintGenerator),
     ("DataStructs", DataStructs, compat.DataStructs),
