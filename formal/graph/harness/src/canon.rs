@@ -368,6 +368,104 @@ pub(super) fn run(out: &mut impl Write, seed: u64, count: usize) -> io::Result<(
     Ok(())
 }
 
+/// Arms and cores for molecules with many equivalent atoms.
+const ARMS: [&str; 12] = [
+    "C",
+    "CC",
+    "C(C)C",
+    "O",
+    "N(C)C",
+    "C#N",
+    "c2ccccc2",
+    "/C=C/C",
+    "\\C=C\\C",
+    "[C@H](F)C",
+    "[C@@H](F)C",
+    "C(=O)O",
+];
+const CORES: [&str; 9] = [
+    "C({a})({a})({a}){a}",
+    "C({a})({a})({b}){b}",
+    "N({a})({a}){a}",
+    "c1({a})cc({a})cc({a})c1",
+    "c1({a})c({b})c({a})c({b})c({a})c1{b}",
+    "C1({a})CC({a})CC({a})C1",
+    "C({a})({a})=C({b}){b}",
+    "C({a})({b})OC({a}){b}",
+    "[C@@H]1({a})[C@H]({a})[C@@H]({b})[C@H]1{b}",
+];
+const CAGES: [&str; 10] = [
+    "C12C3C4C1C5C2C3C45",
+    "C1C2CC3CC1CC(C2)C3",
+    "C12C3C1C4C2C34",
+    "C1CC2CCC1CC2",
+    "C1CC1.C1CC1.C1CC1",
+    "c1cc2ccc3cccc4ccc(c1)c2c34",
+    "c1cc2ccc3ccc4ccc5ccc6ccc1c1c2c3c4c5c61",
+    "C[C@H]1CC[C@@H](C)CC1",
+    "F/C=C/C=C\\C=C/F",
+    "F/C=C/C=CC(/F)=C/F",
+];
+const MAX_LEAF_NODES: usize = 20_000;
+
+fn emit_orbit(out: &mut impl Write, id: &str, mol: &Molecule) -> io::Result<()> {
+    if let Some((pruned, exhaustive)) =
+        chematic_smiles::orbit_search_and_exhaustive(mol, MAX_LEAF_NODES)
+    {
+        writeln!(out, "{id}|{pruned}|{exhaustive}")?;
+    }
+    Ok(())
+}
+
+/// Symmetric molecules: the pruned search against every leaf of the tree.
+pub(super) fn run_orbit(out: &mut impl Write, seed: u64, count: usize) -> io::Result<()> {
+    let mut rng = Rng(seed);
+    for (i, smiles) in CAGES.iter().enumerate() {
+        let mol = chematic_smiles::parse(smiles).expect("valid cage SMILES");
+        emit_orbit(out, &format!("cage-{i}"), &mol)?;
+    }
+    for i in 0..count {
+        let smiles = if rng.below(4) == 0 {
+            // Carbon-only graphs on few atoms are often symmetric.
+            let n = 4 + rng.below(7) as usize;
+            let mut b = MoleculeBuilder::new();
+            let atoms: Vec<_> = (0..n).map(|_| b.add_atom(Atom::new(Element::C))).collect();
+            for (x, y) in random_simple_edges(&mut rng, n, 40) {
+                b.add_bond(atoms[x], atoms[y], BondOrder::Single).unwrap();
+            }
+            let mol = b.build();
+            if chematic_core::validate_valence(&mol).is_empty() {
+                emit_orbit(out, &format!("graph-{seed}-{i}"), &mol)?;
+            }
+            continue;
+        } else {
+            let a = ARMS[rng.below(ARMS.len() as u64) as usize];
+            let b = ARMS[rng.below(ARMS.len() as u64) as usize];
+            CORES[rng.below(CORES.len() as u64) as usize]
+                .replace("{a}", a)
+                .replace("{b}", b)
+        };
+        if let Ok(mol) = chematic_smiles::parse(&smiles) {
+            emit_orbit(out, &format!("arms-{seed}-{i}"), &mol)?;
+        }
+    }
+    Ok(())
+}
+
+/// Real molecules up to `limit` atoms.
+pub(super) fn run_orbit_smiles(
+    out: &mut impl Write,
+    limit: usize,
+    mols: &[(String, Molecule)],
+) -> io::Result<()> {
+    for (id, mol) in mols {
+        if mol.atom_count() <= limit {
+            emit_orbit(out, id, mol)?;
+        }
+    }
+    Ok(())
+}
+
 /// Real molecules up to `limit` atoms, without stereo outside the model.
 pub(super) fn run_smiles(
     out: &mut impl Write,

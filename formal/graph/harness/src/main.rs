@@ -17,6 +17,8 @@
 //! graph-diff-harness ring-atoms-smiles <limit> <file>... # the same on real molecules
 //! graph-diff-harness canon <seed> <count>         # canonical SMILES of renumberings
 //! graph-diff-harness canon-smiles <limit> <file>... # the same on real molecules
+//! graph-diff-harness orbit <seed> <count>         # pruned canonical search against every leaf
+//! graph-diff-harness orbit-smiles <limit> <file>... # the same on real molecules
 //! graph-diff-harness cycle-basis <seed> <count>   # SSSR ring sets (cycle basis check)
 //! graph-diff-harness cycle-basis-smiles <limit> <file>... # the same on real molecules
 //! ```
@@ -1040,6 +1042,11 @@ fn main() -> std::io::Result<()> {
             ring_atoms::run_smiles(&mut out, limit, &read_smiles(&args[3..]))
         }
         Some("canon") => canon::run(&mut out, seed, count),
+        Some("orbit") => canon::run_orbit(&mut out, seed, count),
+        Some("orbit-smiles") => {
+            let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(40);
+            canon::run_orbit_smiles(&mut out, limit, &read_smiles(&args[3..]))
+        }
         Some("canon-smiles") => {
             let limit: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(60);
             canon::run_smiles(&mut out, limit, &read_smiles(&args[3..]))
@@ -1094,7 +1101,7 @@ fn main() -> std::io::Result<()> {
         }
         _ => {
             eprintln!(
-                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|canon|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | (mcs-smiles|mcs-pairs|ring-atoms-smiles|cycle-basis-smiles|canon-smiles) <max-atoms> <file>..."
+                "usage: graph-diff-harness (edit-random|mcs-random|mcs-exact|screen|screen-bonds|smarts-match|ring-atoms|cycle-basis|canon|orbit|threshold) <seed> <count> | (edit|screen-bonds)-smiles <file>... | (mcs-smiles|mcs-pairs|ring-atoms-smiles|cycle-basis-smiles|canon-smiles|orbit-smiles) <max-atoms> <file>..."
             );
             std::process::exit(2)
         }

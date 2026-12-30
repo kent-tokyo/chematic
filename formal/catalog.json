@@ -39,6 +39,7 @@
         "Graph.Canon",
         "Graph.CanonStereo",
         "Graph.CanonEZ",
+        "Graph.Orbit",
         "Graph.Remap",
         "Challenges.Check"
       ]
@@ -1534,6 +1535,83 @@
       "evidence": [
         "formal/graph/run.sh",
         "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.pruned_min",
+      "declaration": "Graph.Orbit.pruned_min",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "In an abstract individualization tree, descending only into representatives that reach every child by a symmetry gives the same smallest leaf string as the full tree. That refinement and the writer respect automorphisms is assumed.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
+      ],
+      "comparator": "Challenges.Graph.pruned_min"
+    },
+    {
+      "id": "canon.pruned_leaves",
+      "declaration": "Graph.Orbit.pruned_leaves",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The pruned tree has exactly the leaf values of the full tree.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
+      ]
+    },
+    {
+      "id": "canon.leaves_symm",
+      "declaration": "Graph.Orbit.leaves_symm",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "A state and its image under a symmetry have the same leaf values.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
+      ]
+    },
+    {
+      "id": "canon.symmetry_comp",
+      "declaration": "Graph.Orbit.Symmetry.comp",
+      "project": "graph",
+      "file": "Graph/Orbit.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Symmetries compose, so orbits joined from verified pairs stay covered.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical_search.rs",
+        "crates/chematic-smiles/src/canonical_automorphism.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-orbit.sh"
       ]
     },
     {

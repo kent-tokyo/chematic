@@ -57,6 +57,10 @@ Graph.CycleSpace.comb_assoc 3f68f3ec2c5ef9a8 5
 Graph.CanonEZ.sameCanonEZ_iso c245aa35bfdf7da3 28
 Graph.CanonEZ.ez_trans d52794b0d6cc0d97 17
 Graph.CanonEZ.checkEZ_sound 32ddd60a6b76ed59 21
+Graph.Orbit.pruned_min 838bd14ed164068b 7
+Graph.Orbit.pruned_leaves bd7c4a3529abf53d 6
+Graph.Orbit.leaves_symm fd4f7d7d5bc8ab1a 4
+Graph.Orbit.Symmetry.comp 7527fcba44b3a5b5 2
 Graph.Canon.sameCanon_iso a8657ab9c4bf7f31 12
 Graph.Canon.checkIso_sound bb0c8130d4917c09 12
 Graph.Canon.iso_trans 93ed93052dfd8755 10

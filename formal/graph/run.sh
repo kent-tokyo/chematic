@@ -19,6 +19,7 @@ smarts_match_cases="${GRAPH_SMARTS_MATCH_CASES:-100000}"
 ring_cases="${GRAPH_RING_CASES:-100000}"
 cycle_cases="${GRAPH_CYCLE_CASES:-3000}"
 canon_cases="${GRAPH_CANON_CASES:-5000}"
+orbit_cases="${GRAPH_ORBIT_CASES:-3000}"
 
 (cd "$here/lean" && lake build)
 (cd "$here/harness" && cargo build --release --quiet)
@@ -69,6 +70,16 @@ echo "== canon: real molecules, tetrahedral stereo included (<= 80 atoms)"
   "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" \
   "$root/validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi" | "$check" canon || status=1
 for seed in 1 2; do
+  echo "== orbit: orbit-pruned canonical search against every leaf, seed $seed ($orbit_cases symmetric molecules)"
+  "$harness" orbit "$seed" "$orbit_cases" | "$check" orbit || status=1
+done
+echo "== orbit: real molecules (<= 60 atoms)"
+"$harness" orbit-smiles 60 \
+  "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
+  "$root/validation/rdkit_accuracy_split_v2/development.smi" \
+  "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" \
+  "$root/validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi" | "$check" orbit || status=1
+for seed in 1 2; do
   echo "== atom-screen: atom-label bits, seed $seed (fixed cases + $atom_screen_cases random cases)"
   "$harness" atom-screen "$seed" "$atom_screen_cases" | "$check" atom-screen || status=1
 done
@@ -116,5 +127,7 @@ if [ "${GRAPH_MUTANT:-1}" != 0 ]; then
   "$here/mutate-cycle-basis.sh" || status=1
   echo "== canon: mutation check (ties left to input order, +1 charge dropped, chirality not corrected, @ as @@)"
   "$here/mutate-canon.sh" || status=1
+  echo "== orbit: mutation check (every cell one orbit, unverified swap)"
+  "$here/mutate-orbit.sh" || status=1
 fi
 exit "$status"

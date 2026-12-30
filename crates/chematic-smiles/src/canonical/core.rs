@@ -210,6 +210,31 @@ fn winning_ranks_by_component(mol: &Molecule) -> (Vec<u64>, String) {
     (ranks, string)
 }
 
+/// For the differential check in `formal/graph`: the string of the
+/// orbit-pruned search and the smallest string over every leaf of the
+/// unpruned tree, both from the same Morgan ranks. `None` when the unpruned
+/// tree needs more than `max_nodes` branches or the search fails.
+#[doc(hidden)]
+pub fn orbit_search_and_exhaustive(mol: &Molecule, max_nodes: usize) -> Option<(String, String)> {
+    if mol.atom_count() == 0 {
+        return None;
+    }
+    let ranks = morgan_ranks(mol);
+    let mut budget = max_nodes;
+    let branches = enumerate_discrete_ranks(mol, ranks.clone(), &mut budget);
+    if budget == 0 {
+        return None;
+    }
+    let exhaustive = branches
+        .into_iter()
+        .map(|ranks| CanonicalWriter::new(mol, &ranks).write_all())
+        .min()?;
+    let limits = crate::canonical_search::CanonicalizationLimits::unbounded();
+    let (_, pruned) =
+        crate::canonical_search::search_from_ranks(mol, ranks, &limits, None).ok()?;
+    Some((pruned, exhaustive))
+}
+
 /// The original (pre-orbit-pruning) individualize-refine search: exhaustive,
 /// capped at `MAX_INDIVIDUALIZE_BRANCHES`. Kept as (a) the fallback of last
 /// resort for `winning_individualized_ranks` and (b) test-only exhaustive

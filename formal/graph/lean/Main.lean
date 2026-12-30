@@ -13,6 +13,7 @@ import Graph.CycleSpace
 import Graph.Canon
 import Graph.CanonStereo
 import Graph.CanonEZ
+import Graph.Orbit
 /-!
 # Differential checker
 
@@ -1111,6 +1112,26 @@ def runMcs (lines : Array String) : IO UInt32 := do
   IO.println s!"BUGS: {bugs}"
   return if bugs > 0 then 1 else 0
 
+/-! `orbit`: lines `<id>|<pruned>|<exhaustive>`, the canonical string of the
+orbit-pruned search and the smallest over every leaf of the unpruned tree
+(`Graph.Orbit.pruned_min` says they agree). Verdict: `ORBIT_MISMATCH`. -/
+def runOrbit (lines : Array String) : IO UInt32 := do
+  let mut bugs := 0
+  let mut cases := 0
+  for line in lines do
+    match line.trimAscii.toString.splitOn "|" with
+    | [id, pruned, exhaustive] =>
+      cases := cases + 1
+      if pruned != exhaustive then
+        IO.println s!"ORBIT_MISMATCH {id} {pruned} {exhaustive}"
+        bugs := bugs + 1
+    | _ =>
+      IO.println s!"BAD_INPUT {line}"
+      bugs := bugs + 1
+  IO.println s!"orbit_cases: {cases}"
+  IO.println s!"BUGS: {bugs}"
+  return if cases == 0 || bugs > 0 then 1 else 0
+
 def main (args : List String) : IO UInt32 := do
   let lines ← readLines (← IO.getStdin) #[]
   match args with
@@ -1125,4 +1146,5 @@ def main (args : List String) : IO UInt32 := do
   | ["ring-atoms"] => runRingAtoms lines
   | ["cycle-basis"] => runCycleBasis lines
   | ["canon"] => runCanon lines
-  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|atom-screen|smarts-match|ring-atoms|cycle-basis|canon|reach < cases"; return 2
+  | ["orbit"] => runOrbit lines
+  | _ => IO.eprintln "usage: graph-check edit|mcs|screen|screen-bonds|atom-screen|smarts-match|ring-atoms|cycle-basis|canon|orbit|reach < cases"; return 2

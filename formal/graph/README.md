@@ -25,7 +25,7 @@ judges.
 | `lean/Graph/BondScreen.lean` | Soundness of the bond and two-bond-path bits `PreparedQuery` requires, the Rust hash, and an embedding-certificate checker. |
 | `lean/Graph/Prune.lean` | MCS branching: the include branch and the exclude state together cover every valid extension. |
 | `lean/Graph/AtomScreen.lean` | Soundness of the atom-label bits `PreparedQuery` requires (signature words 0..8) and the Rust hash. |
-| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check atom-screen`, `graph-check smarts-match`, `graph-check ring-atoms`, `graph-check cycle-basis` and `graph-check canon` judge Rust results read on stdin. |
+| `lean/Main.lean` | `graph-check edit`, `graph-check mcs`, `graph-check screen`, `graph-check screen-bonds`, `graph-check atom-screen`, `graph-check smarts-match`, `graph-check ring-atoms`, `graph-check cycle-basis`, `graph-check canon` and `graph-check orbit` judge Rust results read on stdin. |
 | `lean/Challenges/` | Frozen statements of the main theorems and the check that the proofs match them (see [formal/README.md](../README.md)). |
 | `harness/` | Standalone Rust binary (own `[workspace]`) that runs the Rust edits / MCS and exports inputs and results. |
 | `run.sh` | Builds both and runs everything below. |
@@ -35,6 +35,7 @@ judges.
 | `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2/primitives.rs`: an unspecified bond that also matches a double bond. |
 | `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
 | `mutate-canon.sh` | The same for `canon`, in `chematic-smiles`' canonical writer: ties left to input atom order, a +1 charge not written, chirality tags not corrected for the written neighbour order, `@` written as `@@`, a marker that adds E/Z kept, no `/` `\` written. |
+| `mutate-orbit.sh` | The same for `orbit`: every cell treated as one orbit, a swap accepted without checking it. |
 | `mutate-cycle-basis.sh` | The same for `cycle-basis`, in `chematic-perception`'s SSSR: a dependent ring accepted, one ring short, ring atoms out of order. |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
@@ -149,6 +150,17 @@ and `Quot.sound`). No Mathlib.
   canonical strings with checked certificates mean the same molecule with
   every E/Z configuration kept, and none added. Allene and non-tetrahedral
   stereo are not modelled.
+
+* Orbit pruning (`Orbit.lean`). The canonical search descends into one atom
+  per automorphism orbit of the target cell. In a tree model (`kids`, leaf
+  string `val`), a `Symmetry` carries children to children and keeps leaf
+  strings; `pruned_min` proves that representatives reaching every child by a
+  symmetry give the same smallest string as the full tree, and
+  `Symmetry.comp` covers orbits joined from several verified pairs. **Not**
+  proved: that the Rust automorphism test is right, and that refinement and
+  the writer do not depend on atom indices. `graph-check orbit` compares the
+  pruned search with every leaf of the unpruned tree (symmetric generated
+  molecules and the four corpora); `mutate-orbit.sh` plants two wrong prunes.
 
 * SMARTS matches with bonds (`BondMatch.lean`). A query is a list of atom
   predicates (as in `Screen.lean`) and bonds that are single (`-`), double
