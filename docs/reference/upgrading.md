@@ -47,6 +47,27 @@ Also since 0.4.29:
 The SDS, GHS, regulatory and mixture entry points moved to
 [Chemilva](../chemilva/README.md) (see the changelog).
 
+### Stored values
+
+[`examples/upgrade_to_1_4.py`](https://github.com/kent-tokyo/chematic/blob/main/examples/upgrade_to_1_4.py)
+reads a CSV of stored results and reports the rows whose SA score or canonical
+SMILES differ now, with the new value. It does not change the input.
+
+```sh
+python examples/upgrade_to_1_4.py data.csv --sa-column sa_score \
+    --canonical-column canonical_smiles --output report.csv
+```
+
+Canonical SMILES differs for two groups of molecules: those with a chiral S, Se,
+P or As centre (below), and a few with an exocyclic E/Z double bond next to a
+small ring, whose two input spellings used to give two different strings.
+
+From the release after 1.4.0, `chematic.fingerprint_spec(name, ...)` returns
+every setting of a fingerprint as a JSON-serialisable dictionary. Store it with
+the bits and compare only fingerprints whose dictionaries are equal. It tells
+`Mol.ecfp4()` apart from the `rdkit_compat` Morgan functions
+(`"rdkit_morgan"`), which `fingerprint_version` alone does not.
+
 ## Values that changed
 
 Descriptor values follow RDKit more closely than old releases did. Compare
