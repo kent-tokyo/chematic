@@ -365,7 +365,7 @@ def main() -> int:
                     )
                 try:
                     candidate_matches = normalized_match_sets(
-                        chematic.smarts_find(query, candidate)
+                        candidate.find_matches(query, use_chirality=False)
                     )
                     candidate_query_error = None
                 except Exception as exc:
