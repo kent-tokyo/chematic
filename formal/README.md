@@ -1,4 +1,4 @@
-# Formal verification (Lean 4 and TLA+)
+# Formal verification (Lean 4, TLA+ and Kani)
 
 Status: **experimental**. Nothing here is part of the Cargo workspace, a
 required CI check or a shipped package, and the normal Rust build does not
@@ -15,6 +15,10 @@ depend on it.
 A separate experiment writes proofs in AnTT, the proof checker of Rattle, for
 fingerprint bit vectors, similarity, SMILES ring labels and building molecular
 graphs; see [rattle/README.md](rattle/README.md).
+
+A trial with the model checker Kani verifies one Rust file directly, the
+fingerprint bit vectors, within stated bounds; see
+[kani/README.md](kani/README.md).
 
 Models of multi-step procedures (publishing a release, the HTTP server's
 connection slots) are written in TLA+ and model-checked; see
@@ -37,8 +41,8 @@ the Rust code. The Rust implementation is then compared with that model:
 | Differentially tested | The Rust output is compared with an independent reference implementation. |
 
 The README's "How correctness is established" table uses the same three
-levels. No entry in this directory claims that the Rust implementation itself
-is proved.
+levels. No Lean, TLA+ or AnTT entry claims that the Rust implementation itself
+is proved; only the Kani trial checks Rust code, and only the one file.
 
 ## Theorem catalog
 

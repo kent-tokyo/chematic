@@ -9,11 +9,13 @@ covered. The Lean sources are in
 [`formal/`](https://github.com/kent-tokyo/chematic/tree/main/formal).
 
 !!! note "What is not claimed"
-    No theorem here is about the Rust code itself. Each one is about a Lean
+    No Lean theorem here is about the Rust code itself. Each one is about a Lean
     reference model of an algorithm. The Rust code is compared with that model
     on generated and real inputs, so it is **tested against a proof, not
     proved**. The `formal/` directory is not part of the Cargo workspace, not
     a required CI check, and not shipped in any package.
+    One small file is checked directly, within bounds: see
+    [Rust code checked with Kani](#rust-code-checked-with-kani).
 
 ## Models of multi-step procedures
 
@@ -74,6 +76,21 @@ them. They are not in the theorem list below.
 | Fingerprint bit vectors | Setting a bit changes only that bit. Word-wise popcount, AND and OR count and combine the set bits. Tanimoto and Dice are symmetric, lie in `[0, 1]`, and are 1 for a vector with itself. |
 | SMILES ring labels | Opening or closing one ring label leaves the others unchanged, and the smallest open label is found. |
 | Building a molecular graph | Adding atoms and bonds keeps neighbour lists equal to the bonds, and a refused bond changes nothing. |
+
+## Rust code checked with Kani
+
+[`formal/kani/`](https://github.com/kent-tokyo/chematic/tree/main/formal/kani)
+is a trial of [Kani](https://github.com/model-checking/kani), a bounded model
+checker that works on the Rust code itself. It covers one file,
+[`bitvec.rs`](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-fp/src/bitvec.rs).
+
+| Type | Verified for every input within the bound |
+| --- | --- |
+| `BitVec2048` (all 2,048-bit values) | Setting a bit changes only that bit. AND, OR, popcount, the fast intersection count, XOR folding and byte conversion give the right bits. Out-of-range indices and unsupported fold widths always panic. |
+| `BitVecN` (widths 1, 7, 63, 64, 65 and 100 only) | Set, get, popcount and byte conversion give the right bits. Out-of-range indices always panic (width 130). |
+
+Not covered: Tanimoto and Dice (floating point), other widths, 32-bit targets
+such as WebAssembly, and all other files.
 
 ## How the proofs are kept honest
 
