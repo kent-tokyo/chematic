@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **Fingerprints and MCS perceive aromaticity first.** `ecfp4`, `ecfp6`,
+  `fcfp4`, `topo_path`, `mhfp`, `layered_fp`, `erg`, `hdf`, `atom_pair`,
+  `torsion`, `pattern`, `avalon`, the native path fingerprint and all
+  `find_mcs*` functions give the same result for a Mol block, a Kekulé SMILES
+  and an aromatic SMILES of one molecule. Before, phenol written as
+  `OC1=CC=CC=C1` had other `ecfp4` bits than `Oc1ccccc1`. Fingerprints made
+  from aromatic SMILES do not change; recompute those made from SDF files or
+  Kekulé SMILES. Saved search indexes of `ecfp4`, `ecfp6`, `ecfp4_chiral`,
+  `fcfp4` and `topo_path` are refused and must be rebuilt, because an index does
+  not record how its input was written. `ecfp4` takes about 11% longer on
+  aromatic SMILES (12.7 to 14.2 µs per molecule on Linux x86-64) and 2.4 times as
+  long on Kekulé input (12.6 to 30.1 µs). See
+  [stored fingerprints](docs/reference/fingerprint-compatibility.md).
+
 ### Performance
 
 - The Linux x86-64 and AArch64 wheels are built with profile-guided
@@ -20,6 +36,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
   restricted to carbon centres.
+- `chematic_perception::with_perceived_aromaticity`: a molecule with the
+  aromatic flags RDKit's model adds, or the molecule itself if there are none.
 - `chematic.fingerprint_spec(name, ...)`: every setting of a fingerprint, to
   store next to its bits.
 - `examples/upgrade_to_1_4.py`: report the stored SA scores and canonical SMILES

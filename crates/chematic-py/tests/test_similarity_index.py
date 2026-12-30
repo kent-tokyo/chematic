@@ -1,4 +1,5 @@
 """Tests for SimilarityIndex (LSH-based approximate nearest neighbor search)."""
+import hashlib
 import pathlib
 import sys
 
@@ -750,8 +751,21 @@ def test_eager_smiles_verification_accepts_legacy_snapshot(tmp_path):
 
 
 @pytest.mark.parametrize("name", ["chpyidx2-1.3.11.idx", "chpyidx3-1.3.11.idx"])
-def test_snapshots_written_by_1_3_11_still_load(name):
-    path = pathlib.Path(__file__).parent / "fixtures" / "snapshot-envelopes" / name
+def test_snapshots_written_by_1_3_11_need_a_rebuild_but_their_envelope_loads(tmp_path, name):
+    source = pathlib.Path(__file__).parent / "fixtures" / "snapshot-envelopes" / name
+    with pytest.raises(OSError, match="unsupported fingerprint algorithm epoch"):
+        chematic.PreparedFingerprintIndex.load_snapshot(source, max_entries=5)
+    # ecfp4 of these rows did not change, so the old envelope can be checked with
+    # the current epoch written into it.
+    data = bytearray(source.read_bytes())
+    core = 24 + int.from_bytes(data[8:16], "little")
+    end = core + int.from_bytes(data[core - 8:core], "little")
+    epoch = core + 9 + data[core + 8] + 1
+    data[epoch:epoch + 4] = chematic.fingerprint_version("ecfp4").to_bytes(4, "little")
+    data[end - 32:end] = hashlib.sha256(data[core:end - 32]).digest()
+    data[end:end + 32] = hashlib.sha256(data[:end]).digest()
+    path = tmp_path / name
+    path.write_bytes(data)
     rows = ["CCO", "invalid[[", "C", "c1ccccc1", "CCO"]
     loaded = chematic.PreparedFingerprintIndex.load_snapshot(
         path, max_entries=len(rows), verify_smiles=True

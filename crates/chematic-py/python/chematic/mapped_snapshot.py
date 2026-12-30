@@ -15,10 +15,15 @@ import math
 import mmap
 import re
 import tempfile
-from .chematic import _index_mapped_chunk, _parse_mapped_metadata, _scan_mapped_chunk
+from .chematic import (
+    _index_mapped_chunk, _parse_mapped_metadata, _scan_mapped_chunk, fingerprint_version,
+)
 
 
-_PORTABLE_EPOCH = 0x00010309
+# Numeric profile -> name for fingerprint_version, which is the CHFPIDX2 epoch.
+_PROFILE_NAMES = (
+    "ecfp4", "ecfp6", "ecfp4_chiral", "fcfp4", "maccs", "topo_path", "rdkit_ecfp4",
+)
 
 
 def _unique_object(pairs):
@@ -187,7 +192,9 @@ class MappedSnapshot:
                 raise ValueError("snapshot fingerprint profile differs")
             pos += 1
             if portable:
-                if int.from_bytes(data[pos:pos + 4], "little") != _PORTABLE_EPOCH:
+                if int.from_bytes(data[pos:pos + 4], "little") != fingerprint_version(
+                    _PROFILE_NAMES[profile]
+                ):
                     raise ValueError("unsupported fingerprint algorithm epoch")
                 pos += 4
             self.count = int.from_bytes(data[pos:pos + 8], "little")

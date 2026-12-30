@@ -5,22 +5,30 @@ same. Ask the installed release for it and store it next to the bits:
 
 ```python
 import chematic
-chematic.fingerprint_version("ecfp4_chiral")   # 66320 (0x00010310)
+chematic.fingerprint_version("ecfp4_chiral")   # 66816 (0x00010500)
 ```
 
 ```rust
-assert_eq!(chematic_fp::fingerprint_version("mhfp"), Some(0x0001_0310));
+assert_eq!(chematic_fp::fingerprint_version("mhfp"), Some(0x0001_0500));
 ```
 
 ## What changed
 
-| Fingerprint (`Mol` method) | Version up to 1.3.15 | Version from 1.3.16 | Rebuild when upgrading to 1.3.16 |
+| Fingerprint (`Mol` method) | Up to 1.3.15 | 1.3.16 to 1.4.x | From 1.5.0 |
 |---|---|---|---|
-| `ecfp4_chiral` | `0x00010309` | `0x00010310` | yes |
-| `mhfp` (no longer encodes stereo) | `0x00010309` | `0x00010310` | yes |
-| `layered_fp` | `0x00010309` | `0x00010310` | yes |
-| `erg` | `0x00010309` | `0x00010310` | yes |
-| `ecfp4`, `ecfp6`, `fcfp4`, `maccs`, `topo_path`, `rdkit_ecfp4` | `0x00010309` | `0x00010309` | no |
+| `ecfp4_chiral`, `mhfp`, `layered_fp`, `erg` | `0x00010309` | `0x00010310` | `0x00010500` |
+| `ecfp4`, `ecfp6`, `fcfp4`, `topo_path` | `0x00010309` | `0x00010309` | `0x00010500` |
+| `maccs`, `rdkit_ecfp4` | `0x00010309` | `0x00010309` | `0x00010309` |
+
+**1.5.0** perceives aromatic rings before computing the bits. Values made from
+SMILES whose aromatic rings are all written as aromatic (`Oc1ccccc1`) stay the
+same: 0 of 20,000 canonical RDKit SMILES changed. Values made from Mol blocks,
+SDF files or Kekulé SMILES change; rebuild those. If you do not know how the
+input was written, rebuild. `atom_pair`, `torsion`, `pattern`, `avalon`, `hdf`
+and the native path fingerprint changed in the same way and have no version
+number.
+
+**1.3.16** changed the four fingerprints in the first row for every input.
 
 The BCUT values of `descriptors` also changed in 1.3.16; recompute stored
 descriptor tables that include them. Fingerprints not listed here have no
@@ -39,17 +47,19 @@ release, use the release number that wrote them and the table above.
 ## Saved search indexes
 
 An index snapshot records the fingerprint version of its profile. A snapshot of
-`ecfp4_chiral` written before 1.3.16 is refused when loaded; rebuild it from the
-structures. Snapshots of the other profiles load as before.
+`ecfp4`, `ecfp6`, `ecfp4_chiral`, `fcfp4` or `topo_path` written before 1.5.0 is
+refused when loaded; rebuild it from the structures. Snapshots of `maccs` and
+`rdkit_ecfp4` load as before.
 `PreparedFingerprintIndex.inspect_snapshot(path)` shows the recorded version as
 `algorithm_epoch`.
 
 ## Spelling of the input
 
-The native fingerprints (`ecfp4`, `ecfp4_chiral`, `mhfp`, `layered_fp`, `erg`)
-read bonds as written: `C1=CC=C(C=C1)O` and `Oc1ccccc1` give different bits.
-Write all structures one way (for example, aromatic) before comparing them.
-`rdkit_ecfp4` and `maccs` give the same bits for both spellings of phenol.
+From 1.5.0, `C1=CC=C(C=C1)O`, `Oc1ccccc1` and a Mol block of phenol give the
+same bits: rings that RDKit's model calls aromatic are treated as aromatic
+however they were written. A ring written as aromatic stays aromatic even if
+RDKit's model disagrees. Before 1.5.0 the native fingerprints read the bonds as
+written, so write all structures one way when you use an older release.
 
 ## Checks
 

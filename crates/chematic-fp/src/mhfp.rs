@@ -12,6 +12,7 @@
 //! SMILES, closing the ±5% accuracy gap vs RDKit's MHFP implementation.
 
 use chematic_core::{AtomIdx, BondOrder, Molecule, MoleculeBuilder};
+use chematic_perception::with_perceived_aromaticity;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::ecfp::fnv1a as fnv1a_hash;
@@ -252,6 +253,7 @@ pub fn mhfp(mol: &Molecule) -> MhfpFingerprint {
 
 /// Generate MinHash fingerprint with custom configuration.
 pub fn mhfp_with_config(mol: &Molecule, config: &MhfpConfig) -> MhfpFingerprint {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut shingles = extract_fragment_hashes(mol, config.radius);
     shingles.sort_unstable();
     shingles.dedup();

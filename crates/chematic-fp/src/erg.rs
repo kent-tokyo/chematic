@@ -19,6 +19,7 @@
 use crate::bitvec::BitVec2048;
 use crate::ecfp::fnv1a;
 use chematic_core::{Atom, AtomIdx, BondOrder, Molecule, implicit_hcount};
+use chematic_perception::with_perceived_aromaticity;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::VecDeque;
 
@@ -502,6 +503,7 @@ pub fn erg(mol: &chematic_core::Molecule) -> ErgFingerprint {
 
 /// Generate ERG fingerprint with custom configuration.
 pub fn erg_with_config(mol: &chematic_core::Molecule, config: &ErgConfig) -> ErgFingerprint {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut bits = BitVec2048::new();
     let mut atom_counts = [0u32; 7];
     let mut bond_counts = [0u32; 4];
@@ -690,6 +692,7 @@ fn fuzz_add(vec: &mut [f64; ERG_VEC_LEN], base: usize, d: usize, weight: f64) {
 /// Use as a richer alternative to the 2048-bit bespoke FP when float vectors
 /// are needed (e.g. cosine similarity, PCA).
 pub fn erg_vec(mol: &Molecule) -> [f64; ERG_VEC_LEN] {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut vec = [0.0f64; ERG_VEC_LEN];
     let (nodes, edges) = build_reduced_graph(mol);
 

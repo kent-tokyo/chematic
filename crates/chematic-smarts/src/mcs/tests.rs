@@ -850,7 +850,8 @@ fn rdkit_view_search_normalizes_kekule_without_mutating_inputs() {
         McsBondComparison::Order,
     )
     .into_query();
-    assert!(raw.bonds.len() < 6);
+    // The ordinary search perceives the Kekulé ring too.
+    assert_eq!(raw.bonds.len(), 6);
     let outcome = find_mcs_with_rdkit_view_checked(
         &inputs,
         &config,

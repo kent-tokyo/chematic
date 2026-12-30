@@ -15,23 +15,24 @@ fn snapshot_epoch_profiles_match_public_139_fingerprint_bits() {
         .map(|smiles| chematic_smiles::parse(smiles).unwrap())
         .collect();
     assert_eq!(molecules.len(), 20);
+    // Epoch 1.5.0: Kekulé rings in the input are perceived as aromatic first.
+    // Maccs and RdkitEcfp4 already did that and keep the 1.3.9 epoch.
     let profiles = [
         (
             FpType::Ecfp4,
-            "4c644a957273678a691101cf8099720e48027bc77a1d7f39680159199e766053",
+            "f2979e17bcef668b32fdf9a01b6220fb0106606c8bd154139538566351f52bd3",
         ),
         (
             FpType::Ecfp6,
-            "68a89fba72ced66347ceb0dacf2dbe0af6502a9d85693598064600cd8cfca471",
+            "d5ef81cd0c399f4eb052dc6ea7386301ac8ce73598517657295ada96b187a850",
         ),
         (
             FpType::Ecfp4Chiral,
-            // Epoch 1.3.16: the stereo code no longer depends on the atom order.
-            "06110710c93a347adcab6ed0c7fb1ccce17d37393da8ad1cde34695d7e42fd22",
+            "afcfc9e8a15d9a0d03eea7d040aae4e75800c0890cfac6870bd913d7a0bf487e",
         ),
         (
             FpType::Fcfp4,
-            "e674137dadd1a2963ca1f60fabac774f923182aeb63aef6b000c3c5f08c05c36",
+            "c4d0aa98dd1d1415fb57b53c1302fd1c024d40f4ca0431ae441aa0cf34485870",
         ),
         (
             FpType::Maccs,
@@ -39,7 +40,7 @@ fn snapshot_epoch_profiles_match_public_139_fingerprint_bits() {
         ),
         (
             FpType::TopoPath,
-            "8edb7a62aab57cb77f6de301815fe07ad8ddf814364f23bad0e9bec33097a490",
+            "018393ef6ca15736e93cd68031abc96072ad7b7bd0548ae2124e2496c97ef808",
         ),
         (
             FpType::RdkitEcfp4,
@@ -67,10 +68,10 @@ fn snapshot_epoch_profiles_match_public_139_fingerprint_bits() {
             inspect_snapshot_header(portable.as_slice())
                 .unwrap()
                 .algorithm_epoch,
-            Some(if profile == FpType::Ecfp4Chiral {
-                0x0001_0310
-            } else {
+            Some(if matches!(profile, FpType::Maccs | FpType::RdkitEcfp4) {
                 0x0001_0309
+            } else {
+                0x0001_0500
             })
         );
     }

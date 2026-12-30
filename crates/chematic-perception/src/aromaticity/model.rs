@@ -612,7 +612,7 @@ fn compute_bond_orders(mol: &Molecule, model: &AromaticityModel) -> Vec<BondOrde
 /// two variants differ), builds the normalized [`Molecule`] -- implicit-H
 /// preservation, bond-direction stashing, and stereo-metadata copying are
 /// identical either way.
-fn finish_molecule_with_flags(
+pub(crate) fn finish_molecule_with_flags(
     mol: &Molecule,
     atom_aromatic: &[bool],
     bond_orders: &[BondOrder],

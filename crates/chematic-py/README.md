@@ -325,7 +325,8 @@ restored = chematic.PreparedFingerprintIndex.load_snapshot("library.cidx", max_e
 ```
 
 Files saved by 1.3.14 or later cannot be opened by chematic 1.3.13 or earlier;
-older files still load.
+older files still load. From 1.5.0, only `maccs` and `rdkit_ecfp4` files made by
+an earlier release load; rebuild the others.
 
 The snapshot retains valid SMILES, original input positions and rejected
 positions, along with the fingerprint profile. Search does not reparse or

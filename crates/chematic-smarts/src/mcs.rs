@@ -204,7 +204,8 @@ pub fn find_mcs_with_comparison_checked(
 
 /// Search on the RDKit-parity aromatic and cleanup views of all inputs.
 ///
-/// This is opt-in: ordinary MCS APIs search the supplied graphs unchanged.
+/// This is opt-in: ordinary MCS APIs only add missing aromatic flags
+/// ([`chematic_perception::with_perceived_aromaticity`]) to the supplied graphs.
 /// The views may normalize aromatic bonds and perform RDKit-style cleanup.
 /// Query results describe these views, which may differ from the raw inputs.
 /// Aromaticity errors are returned instead of falling back to the input graph.
@@ -265,6 +266,11 @@ fn find_mcs_impl(
     if mols.is_empty() {
         return McsOutcome::Exhaustive(QueryMolecule::new());
     }
+    let perceived: Vec<_> = mols
+        .iter()
+        .map(|mol| chematic_perception::with_perceived_aromaticity(mol))
+        .collect();
+    let mols: &[&Molecule] = &perceived.iter().map(AsRef::as_ref).collect::<Vec<_>>();
     if mols.len() == 1 {
         return if config.max_search_nodes == Some(0) {
             McsOutcome::ResourceLimited(QueryMolecule::new())

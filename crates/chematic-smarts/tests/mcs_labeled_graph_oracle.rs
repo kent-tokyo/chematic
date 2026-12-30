@@ -1,5 +1,6 @@
 //! Independent bounded enumeration for labeled, non-induced MCS candidates.
 use chematic_core::{Atom, BondOrder, Element, Molecule, MoleculeBuilder};
+use chematic_perception::with_perceived_aromaticity;
 use chematic_smarts::{McsConfig, McsOutcome, find_mcs_with_config_checked};
 
 const EDGES: [(usize, usize); 6] = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)];
@@ -8,6 +9,28 @@ struct Graph {
     edges: u8,
     atoms: u8,
     double: u8,
+    /// Bonds that aromaticity perception relabels before the search.
+    aromatic: u8,
+}
+impl Graph {
+    fn perceived(mut self) -> Self {
+        let mol = build(self, [0, 1, 2, 3]);
+        let perceived = with_perceived_aromaticity(&mol);
+        for (_, bond) in perceived.bonds() {
+            let ends = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+            if bond.order == BondOrder::Aromatic {
+                self.aromatic |= 1 << EDGES.iter().position(|&edge| edge == ends).unwrap();
+            }
+        }
+        self
+    }
+    fn label(self, edge: usize) -> u8 {
+        if self.aromatic & (1 << edge) != 0 {
+            2
+        } else {
+            (self.double >> edge) & 1
+        }
+    }
 }
 fn build(spec: Graph, order: [usize; 4]) -> Molecule {
     let mut b = MoleculeBuilder::new();
@@ -43,9 +66,7 @@ fn common(a: Graph, b: Graph, map: [usize; 4], i: usize, j: usize) -> bool {
     };
     let first = find(i, j);
     let second = find(map[i], map[j]);
-    a.edges & (1 << first) != 0
-        && b.edges & (1 << second) != 0
-        && ((a.double >> first) & 1) == ((b.double >> second) & 1)
+    a.edges & (1 << first) != 0 && b.edges & (1 << second) != 0 && a.label(first) == b.label(second)
 }
 fn oracle(a: Graph, b: Graph) -> (usize, usize) {
     let mut best = (0, 0);
@@ -113,12 +134,16 @@ fn seeded_labeled_graphs_match_exhaustive_mapping_oracle() {
             edges: next() as u8 & 63,
             atoms: next() as u8 & 15,
             double: next() as u8 & 63,
-        };
+            aromatic: 0,
+        }
+        .perceived();
         let b = Graph {
             edges: next() as u8 & 63,
             atoms: next() as u8 & 15,
             double: next() as u8 & 63,
-        };
+            aromatic: 0,
+        }
+        .perceived();
         let expected = oracle(a, b);
         let left = build(a, [0, 1, 2, 3]);
         let right = build(b, [3, 1, 0, 2]);
