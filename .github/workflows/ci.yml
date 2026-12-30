@@ -122,6 +122,7 @@ jobs:
           python3 -m unittest scripts.tests.test_optional_binding_features
           python3 scripts/checks/check_wheel_licenses.py
           python3 -m unittest scripts.tests.test_sdf_data_item_framing
+          python3 -m unittest scripts.tests.test_docs_seo
           python3 -m unittest scripts.tests.test_cml_source_conversion
           python3 -m unittest scripts.tests.test_cml_coordinate_precision
           python3 -m unittest scripts.tests.test_rdkit_issue9735_validation
@@ -1143,6 +1144,7 @@ jobs:
           pip install --require-hashes -r .github/requirements/docs.txt
           mkdocs build --strict --site-dir _parent_docs_site
           python scripts/checks/check_parent_api_docs.py --site-dir _parent_docs_site
+          python scripts/checks/check_docs_discoverability.py --site-dir _parent_docs_site
       - name: Validate CITATION.cff
         run: |
           pip install --quiet --require-hashes -r .github/requirements/cffconvert.txt

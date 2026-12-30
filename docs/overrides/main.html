@@ -1,13 +1,20 @@
 {% extends "base.html" %}
 
 {% block extrahead %}
+  {% set page_description = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
   <meta property="og:type" content="website" />
   <meta property="og:title" content="{% if page.title and page.title != 'Home' %}{{ page.title }} — chematic{% else %}chematic — cheminformatics with machine-checked proofs{% endif %}" />
-  <meta property="og:description" content="{{ config.site_description }}" />
+  <meta property="og:description" content="{{ page_description | e }}" />
   <meta property="og:url" content="{{ page.canonical_url }}" />
   <meta property="og:image" content="{{ config.site_url }}og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="{% if page.title and page.title != 'Home' %}{{ page.title }} — chematic{% else %}chematic — cheminformatics with machine-checked proofs{% endif %}" />
-  <meta name="twitter:description" content="{{ config.site_description }}" />
+  <meta name="twitter:description" content="{{ page_description | e }}" />
   <meta name="twitter:image" content="{{ config.site_url }}og-image.png" />
+  {% if page and page.meta and page.meta.markdown_url %}
+  <link rel="alternate" type="text/markdown" href="{{ page.meta.markdown_url }}" />
+  {% endif %}
+  {% if page and page.meta and page.meta.jsonld %}
+  <script type="application/ld+json">{{ page.meta.jsonld }}</script>
+  {% endif %}
 {% endblock %}

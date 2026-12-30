@@ -84,6 +84,8 @@ crates/chematic-wasm-lite/pkg-node/
 
 # AI-agent summary published with the docs site
 !docs/llms.txt
+# IndexNow ownership key, public by design (scripts/release/indexnow.py)
+!docs/93bc8221af76ff7cb216b8f0cd3975ac.txt
 
 # Stray target directories from builds run inside crates/.
 /crates/target/
