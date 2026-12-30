@@ -14,7 +14,7 @@ fn frozen_pairs(mol: &Molecule) -> Vec<(AtomIdx, AtomIdx)> {
     let mut pairs: Vec<_> = chematic_smarts::find_match_atom_sets_perceived(
         query,
         mol,
-        &chematic_smarts::MatchConfig::default(),
+        &chematic_smarts::MatchConfig::ignoring_stereo(),
     )
     .into_iter()
     .filter_map(|set| match set.as_slice() {

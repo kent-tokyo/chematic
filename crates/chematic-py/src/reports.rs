@@ -537,7 +537,8 @@ impl ComparisonMetrics {
             pains2: pains_passes(m2),
             brenk1: brenk_passes(m1),
             brenk2: brenk_passes(m2),
-            common: chematic_smarts::find_mcs_with_config(&[m1, m2], &config)
+            common: chematic_smarts::find_mcs_order_exact_checked(&[m1, m2], &config)
+                .into_query()
                 .atoms
                 .len(),
         }

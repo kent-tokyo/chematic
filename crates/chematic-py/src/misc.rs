@@ -204,7 +204,7 @@ impl PySmartsQuery {
     }
 
     /// Return whether this query has at least one match in ``mol``.
-    #[pyo3(signature = (mol, use_chirality=false))]
+    #[pyo3(signature = (mol, use_chirality=true))]
     fn matches(&self, mol: &Mol, use_chirality: bool) -> bool {
         let config = chematic_smarts::MatchConfig {
             use_chirality,
@@ -216,7 +216,7 @@ impl PySmartsQuery {
     }
 
     /// Match this query against many molecules with one Python/Rust call.
-    #[pyo3(signature = (molecules, use_chirality=false))]
+    #[pyo3(signature = (molecules, use_chirality=true))]
     fn matches_many(&self, molecules: Vec<PyRef<'_, Mol>>, use_chirality: bool) -> Vec<bool> {
         let config = chematic_smarts::MatchConfig {
             use_chirality,
@@ -231,7 +231,7 @@ impl PySmartsQuery {
     }
 
     /// Match a Rust-retained molecule batch without re-extracting Python objects.
-    #[pyo3(signature = (batch, use_chirality=false))]
+    #[pyo3(signature = (batch, use_chirality=true))]
     fn matches_batch(
         &self,
         py: Python<'_>,
@@ -270,7 +270,7 @@ impl PySmartsQuery {
     }
 
     /// Return sorted target-atom indices for every unique match.
-    #[pyo3(signature = (mol, use_chirality=false))]
+    #[pyo3(signature = (mol, use_chirality=true))]
     fn find_matches(&self, mol: &Mol, use_chirality: bool) -> Vec<Vec<usize>> {
         chematic_smarts::find_match_atom_sets_perceived(
             &self.query,
@@ -302,8 +302,12 @@ fn compile_smarts(smarts: &str) -> PyResult<PySmartsQuery> {
 ///
 ///     if chematic.smarts_match("[OH]", mol):
 ///         print("has hydroxyl")
+///
+/// ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's
+/// default.
 #[pyfunction]
-fn smarts_match(smarts: &str, mol: &Mol) -> PyResult<bool> {
+#[pyo3(signature = (smarts, mol, use_chirality=true))]
+fn smarts_match(smarts: &str, mol: &Mol, use_chirality: bool) -> PyResult<bool> {
     let query =
         cached_smarts(smarts).map_err(|e| crate::errors::malformed("smarts", e.to_string()))?;
     // Stop at the first embedding instead of enumerating every match — an
@@ -311,6 +315,7 @@ fn smarts_match(smarts: &str, mol: &Mol) -> PyResult<bool> {
     let config = chematic_smarts::MatchConfig {
         max_matches: Some(1),
         uniquify: false,
+        use_chirality,
         ..chematic_smarts::MatchConfig::default()
     };
     Ok(chematic_smarts::has_match_perceived(
@@ -325,15 +330,22 @@ fn smarts_match(smarts: &str, mol: &Mol) -> PyResult<bool> {
 ///
 ///     matches = chematic.smarts_find("[OH]", mol)
 ///     # → [[3], [7], ...]   (one list per match; each element is a mol atom index)
+///
+/// ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's
+/// default.
 #[pyfunction]
-fn smarts_find(smarts: &str, mol: &Mol) -> PyResult<Vec<Vec<usize>>> {
+#[pyo3(signature = (smarts, mol, use_chirality=true))]
+fn smarts_find(smarts: &str, mol: &Mol, use_chirality: bool) -> PyResult<Vec<Vec<usize>>> {
     let query =
         cached_smarts(smarts).map_err(|e| crate::errors::malformed("smarts", e.to_string()))?;
     let n = query.atom_count();
     Ok(chematic_smarts::find_matches_perceived(
         &query,
         &mol.inner,
-        &chematic_smarts::MatchConfig::default(),
+        &chematic_smarts::MatchConfig {
+            use_chirality,
+            ..Default::default()
+        },
     )
     .into_iter()
     .map(|map| {

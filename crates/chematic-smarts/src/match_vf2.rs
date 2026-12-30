@@ -51,6 +51,10 @@ struct EvalCtx<'a> {
     /// Read target E/Z markers only for stereo queries, once per search.
     ez_facts_lazy: std::sync::OnceLock<Option<(Vec<chematic_core::ez_markers::EzFact>, bool)>>,
     config: &'a MatchConfig,
+    /// Whether the running query is matched with stereo: the configuration asks
+    /// for it and the query has stereo marks. A query without marks takes the
+    /// same shortcuts as with stereo off.
+    use_chirality: std::cell::Cell<bool>,
     /// Remaining visit budget shared across all recursive calls (including nested
     /// recursive-SMARTS `$(...)`).  Decremented on every `match_recursive` /
     /// `has_match_recursive` entry.  `u64::MAX` when no limit is configured.
@@ -93,6 +97,12 @@ struct EvalCtx<'a> {
 }
 
 impl EvalCtx<'_> {
+    /// Prepare for a search of `query` (not for its recursive sub-queries).
+    fn set_query(&self, query: &QueryMolecule) {
+        self.use_chirality
+            .set(self.config.use_chirality && query.has_stereo());
+    }
+
     fn plan_info(&self, query: &QueryMolecule, seed: Option<usize>) -> std::sync::Arc<PlanInfo> {
         debug_assert!(seed.is_none() || seed == Some(0));
         let key = (query as *const QueryMolecule as usize, seed.is_some());
@@ -213,11 +223,12 @@ pub struct MatchConfig {
     /// where an unbounded search would be slow or produce huge `Vec`s.
     pub max_matches: Option<usize>,
 
-    /// When `true`, `[@]` / `[@@]` chirality primitives in the query are
-    /// enforced against the target atom's chirality annotation.
+    /// When `true` (the default), `@` / `@@` atoms and `/` / `\\` bonds in the
+    /// query must agree with the target's stereo. A query without such marks
+    /// is not affected.
     ///
-    /// Defaults to `false` (chirality is ignored, matching RDKit's default
-    /// `useChirality=False` behaviour).
+    /// RDKit's default (`useChirality=False`) ignores them:
+    /// see [`MatchConfig::ignoring_stereo`].
     pub use_chirality: bool,
 
     /// When `true`, isotope primitives (`[13C]`, `[2H]`, …) are enforced
@@ -250,11 +261,22 @@ pub struct MatchConfig {
     pub max_visit_budget: Option<u64>,
 }
 
+impl MatchConfig {
+    /// The default, except that stereo marks in the query are ignored, as with
+    /// RDKit's `useChirality=False`.
+    pub fn ignoring_stereo() -> Self {
+        Self {
+            use_chirality: false,
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for MatchConfig {
     fn default() -> Self {
         Self {
             max_matches: None,
-            use_chirality: false,
+            use_chirality: true,
             use_isotopes: true,
             uniquify: true,
             max_visit_budget: None,
@@ -475,13 +497,14 @@ fn exists_match(
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
         ..set::new_ctx(mol, config)
     };
+    ctx.set_query(query);
     if let Some(props) = props {
         let _ = ctx.props.set(props);
     }
     if let [atom] = query.atoms.as_slice()
         && query.bonds.is_empty()
         && config.max_visit_budget.is_none()
-        && !config.use_chirality
+        && !ctx.use_chirality.get()
     {
         let found = mol
             .atoms()
@@ -562,6 +585,7 @@ fn run_match_recursive(
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
         ..set::new_ctx(mol, config)
     };
+    ctx.set_query(query);
     let mut mapping: FxHashMap<usize, AtomIdx> = FxHashMap::default();
     let mut results: Vec<FxHashMap<usize, AtomIdx>> = Vec::new();
 
@@ -996,7 +1020,7 @@ fn mapped_chirality_compatible(query: &QueryMolecule, mapping: &[u32], ctx: &Eva
         query,
         mapping,
         ctx.mol,
-        ctx.config.use_chirality,
+        ctx.use_chirality.get(),
         &ctx.ez_facts_lazy,
         |primitive, target| eval_atom_primitive(primitive, target, ctx),
     )

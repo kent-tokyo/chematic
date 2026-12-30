@@ -142,7 +142,7 @@ impl SubstructQuery<'_> {
                 let n = q.atom_count();
                 let config = MatchConfig {
                     use_chirality,
-                    ..MatchConfig::default()
+                    ..MatchConfig::ignoring_stereo()
                 };
                 chematic_smarts::find_matches_perceived(q, target, &config)
                     .into_iter()

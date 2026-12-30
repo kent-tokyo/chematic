@@ -199,7 +199,7 @@ mod tests {
                 let mut actual = Vec::new();
                 let config = MatchConfig {
                     uniquify: false,
-                    ..MatchConfig::default()
+                    ..MatchConfig::ignoring_stereo()
                 };
                 prepared.for_each_embedding(&mol, &config, |m| expected.push(m.to_vec()));
                 target.for_each(plan, |m| actual.push(m.to_vec()));
@@ -230,7 +230,7 @@ mod tests {
                 let Some(plan) = plan else { continue };
                 let mut expected = Vec::new();
                 let mut actual = Vec::new();
-                prepared.for_each_embedding(&mol, &MatchConfig::default(), |m| {
+                prepared.for_each_embedding(&mol, &MatchConfig::ignoring_stereo(), |m| {
                     expected.push(m.to_vec())
                 });
                 target.for_each(plan, |m| actual.push(m.to_vec()));

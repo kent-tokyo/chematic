@@ -121,7 +121,7 @@ impl SubstructLibrary {
                     max_matches: Some(1),
                     uniquify: false,
                     use_chirality,
-                    ..chematic_smarts::MatchConfig::default()
+                    ..chematic_smarts::MatchConfig::ignoring_stereo()
                 };
                 for (i, mol) in self.molecules.iter().enumerate() {
                     if chematic_smarts::has_match_perceived(q, mol, &config) {
@@ -398,7 +398,7 @@ impl TautomerQuery {
                 !chematic_smarts::has_match_with_config(
                     skeleton,
                     target,
-                    &chematic_smarts::MatchConfig::default(),
+                    &chematic_smarts::MatchConfig::ignoring_stereo(),
                 )
             })
         {

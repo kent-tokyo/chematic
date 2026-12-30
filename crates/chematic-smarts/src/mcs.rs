@@ -70,9 +70,9 @@ mod comparator_tests;
 
 /// Find the Maximum Common Substructure of `mols` using default configuration.
 ///
-/// The Rust defaults are `CompareOrderExact` bonds and an atom-first
-/// objective. For RDKit `FindMCS` defaults (and the Python, WASM and MCP
-/// defaults) use [`find_mcs_rdkit_default_checked`].
+/// The defaults are those of RDKit `FindMCS`, as in Python, WASM and MCP: a
+/// single bond may match an aromatic one, and the number of bonds is maximized
+/// first. Up to 1.4 this was [`find_mcs_order_exact_checked`].
 ///
 /// Returns an empty `QueryMolecule` if `mols` is empty.
 pub fn find_mcs(mols: &[&Molecule]) -> QueryMolecule {
@@ -146,7 +146,24 @@ impl McsOutcome {
 /// Like [`find_mcs_with_config`], but reports whether `config.timeout_ms`
 /// was reached before the search finished exhaustively -- see [`McsOutcome`].
 pub fn find_mcs_with_config_checked(mols: &[&Molecule], config: &McsConfig) -> McsOutcome {
-    find_mcs_with_objective_checked(mols, config, McsObjective::AtomCount)
+    find_mcs_with_objective_checked(mols, config, McsObjective::BondCount)
+}
+
+/// The search behind `find_mcs*` up to 1.4: only bonds of equal order match
+/// (RDKit `CompareOrderExact`, unless `config.bond_compare` is
+/// [`BondCompare::Any`]) and the number of atoms is maximized first.
+pub fn find_mcs_order_exact_checked(mols: &[&Molecule], config: &McsConfig) -> McsOutcome {
+    let bond = match config.bond_compare {
+        BondCompare::OrderOrAromatic => McsBondComparison::OrderExact,
+        BondCompare::Any => McsBondComparison::Any,
+    };
+    find_mcs_with_comparison_checked(
+        mols,
+        config,
+        McsObjective::AtomCount,
+        McsAtomComparison::from(&config.atom_compare),
+        bond,
+    )
 }
 
 /// Find an MCS using RDKit's `CompareAnyHeavyAtom` atom policy while retaining
@@ -155,7 +172,7 @@ pub fn find_mcs_with_config_checked(mols: &[&Molecule], config: &McsConfig) -> M
 /// The policy overrides `config.atom_compare`; [`find_mcs_with_config_checked`]
 /// retains the original heavy-only behavior.
 pub fn find_mcs_with_rdkit_any_heavy_checked(mols: &[&Molecule], config: &McsConfig) -> McsOutcome {
-    find_mcs_with_rdkit_any_heavy_objective_checked(mols, config, McsObjective::AtomCount)
+    find_mcs_with_rdkit_any_heavy_objective_checked(mols, config, McsObjective::BondCount)
 }
 
 /// Maximum common substructure with an explicit primary objective.

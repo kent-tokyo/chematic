@@ -21,7 +21,8 @@ def test_chirality_survives_h_position_and_query_compaction(pattern):
     other = chematic.from_smiles("C[C@@H](N)C(=O)O")
     assert folded.matches(same, use_chirality=True)
     assert not folded.matches(other, use_chirality=True)
-    assert folded.matches(other)
+    assert not folded.matches(other)
+    assert folded.matches(other, use_chirality=False)
     assert bool(folded.find_matches(same, use_chirality=True))
     assert folded.find_matches(other, use_chirality=True) == []
     assert folded.matches_many([same, other], use_chirality=True) == [True, False]

@@ -13,8 +13,8 @@ pub(crate) fn substructure_explain_json(
 ) -> Result<String, String> {
     let base = crate::substructure_json(smiles, smarts, use_chirality, rdkit_parity)?;
     let mut value: serde_json::Value = serde_json::from_str(&base).map_err(|e| e.to_string())?;
-    let (mol, _) = substructure_target(smiles, use_chirality, rdkit_parity)?;
     let query = chematic_smarts::parse_smarts(smarts).map_err(|e| e.to_string())?;
+    let (mol, _) = substructure_target(smiles, use_chirality && query.has_stereo(), rdkit_parity)?;
     let report = if rdkit_parity {
         chematic_smarts::SubstructureExplanation::unsupported(
             "--explain models the native matcher, not --rdkit-parity",

@@ -996,11 +996,12 @@ impl Mol {
     ///     if mol.has_substructure("[OH]"):
     ///         print("has hydroxyl")
     ///
-    /// Set ``use_chirality=True`` to enforce mapped-neighbour tetrahedral
-    /// parity, including inside recursive SMARTS ``$(...)``.
+    /// ``@`` and ``/`` in the pattern must agree with the molecule, also inside
+    /// recursive SMARTS ``$(...)``. ``use_chirality=False`` ignores them, like
+    /// RDKit's default.
     ///
     /// Raises ``ValueError`` for invalid SMARTS.
-    #[pyo3(signature = (smarts, use_chirality = false))]
+    #[pyo3(signature = (smarts, use_chirality = true))]
     fn has_substructure(&self, smarts: &str, use_chirality: bool) -> PyResult<bool> {
         let query = crate::misc::cached_smarts(smarts).map_err(|e| {
             crate::errors::malformed("smarts", format!("invalid SMARTS '{smarts}': {e}"))
@@ -1028,10 +1029,11 @@ impl Mol {
     ///         print("carboxyl atoms:", match_atoms)
     ///
     /// Returns an empty list when there are no matches.
-    /// Set ``use_chirality=True`` to enforce mapped-neighbour tetrahedral
-    /// parity, including inside recursive SMARTS ``$(...)``.
+    /// ``@`` and ``/`` in the pattern must agree with the molecule, also inside
+    /// recursive SMARTS ``$(...)``. ``use_chirality=False`` ignores them, like
+    /// RDKit's default.
     /// Raises ``ValueError`` for invalid SMARTS.
-    #[pyo3(signature = (smarts, use_chirality = false))]
+    #[pyo3(signature = (smarts, use_chirality = true))]
     fn find_matches(&self, smarts: &str, use_chirality: bool) -> PyResult<Vec<Vec<usize>>> {
         let query = crate::misc::cached_smarts(smarts).map_err(|e| {
             crate::errors::malformed("smarts", format!("invalid SMARTS '{smarts}': {e}"))
@@ -1063,7 +1065,7 @@ impl Mol {
     /// Each match lists target atoms in query-atom order. Rings are the
     /// target's relevant cycles, RDKit 2026.09's ring list.
     /// Raises ``ValueError`` for invalid CXSMARTS.
-    #[pyo3(signature = (cxsmarts, use_chirality = false))]
+    #[pyo3(signature = (cxsmarts, use_chirality = true))]
     fn find_cxsmarts_matches(
         &self,
         cxsmarts: &str,
@@ -1180,7 +1182,7 @@ impl Mol {
 
     /// 2D SVG depiction with atoms coloured by TPSA contribution.
     ///
-    /// Atoms contributing to TPSA (N, O, S, P) are coloured blue; zero-contribution
+    /// Atoms contributing to TPSA (N, O) are coloured blue; zero-contribution
     /// atoms (C, halogens, …) remain white.  Uses :meth:`tpsa_per_atom` as weights.
     fn tpsa_map_svg(&self) -> String {
         let weights = chematic_chem::tpsa_per_atom(&self.inner);

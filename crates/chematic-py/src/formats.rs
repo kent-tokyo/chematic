@@ -218,14 +218,18 @@ use sdf_source::*;
 /// or fluorine more bonds than it permits (``CO(C)C``).
 #[pyfunction]
 fn from_smiles(#[pyo3(from_py_with = serialized_text)] smiles: &str) -> PyResult<Mol> {
-    chematic_smiles::parse(smiles)
-        .map(Mol::from_smiles_parsed)
-        .map_err(|e| match e {
-            chematic_smiles::SmilesError::InvalidValence { .. } => {
-                crate::errors::input_error("malformed", "smiles_valence", "smiles", e.to_string())
-            }
-            e => crate::errors::malformed("smiles", e.to_string()),
-        })
+    parsed_smiles(chematic_smiles::parse(smiles))
+}
+
+fn parsed_smiles(
+    parsed: Result<chematic_core::Molecule, chematic_smiles::SmilesError>,
+) -> PyResult<Mol> {
+    parsed.map(Mol::from_smiles_parsed).map_err(|e| match e {
+        chematic_smiles::SmilesError::InvalidValence { .. } => {
+            crate::errors::input_error("malformed", "smiles_valence", "smiles", e.to_string())
+        }
+        e => crate::errors::malformed("smiles", e.to_string()),
+    })
 }
 
 /// Canonicalize a list of SMILES without aborting on an invalid record.

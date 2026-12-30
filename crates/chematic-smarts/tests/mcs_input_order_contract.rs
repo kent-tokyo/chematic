@@ -11,10 +11,10 @@ use chematic_core::{
     Atom, BondOrder, Element, Molecule,
     molecule::{AtomIdx, MoleculeBuilder},
 };
-use chematic_smarts::{McsConfig, McsOutcome, find_mcs_with_config_checked};
+use chematic_smarts::{McsConfig, McsOutcome, find_mcs_order_exact_checked};
 
 fn exhaustive_size(first: &Molecule, second: &Molecule) -> (usize, usize) {
-    match find_mcs_with_config_checked(&[first, second], &McsConfig::default()) {
+    match find_mcs_order_exact_checked(&[first, second], &McsConfig::default()) {
         McsOutcome::Exhaustive(q) => (q.atoms.len(), q.bonds.len()),
         other => panic!("search should finish: {other:?}"),
     }

@@ -103,6 +103,7 @@ pub fn has_at_least_distinct_embeddings(
         && query.bonds.is_empty()
     {
         let ctx = super::set::new_ctx(mol, &config);
+        ctx.set_query(query);
         return mol
             .atoms()
             .filter(|(index, _)| eval_atom_query(&atom.query, *index, &ctx))
@@ -147,6 +148,7 @@ fn visit_embeddings(
         visit_budget: std::cell::Cell::new(config.max_visit_budget.unwrap_or(u64::MAX)),
         ..super::set::new_ctx(mol, config)
     };
+    ctx.set_query(query);
     let mut st = match plan {
         Some(plan) => MapState::with_plan(query, mol.atom_count(), plan, &ctx),
         None => MapState::new(query, mol.atom_count(), None, &ctx),

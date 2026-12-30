@@ -58,7 +58,7 @@ fn parsed_patterns() -> &'static [(&'static str, QueryMolecule)] {
 /// as separate entries.
 pub fn detect_named_functional_groups(mol: &Molecule) -> Vec<NamedGroup> {
     let rings = find_sssr(mol);
-    let config = MatchConfig::default();
+    let config = MatchConfig::ignoring_stereo();
     let patterns = parsed_patterns();
     let mut result = Vec::new();
     for (name, query) in patterns {

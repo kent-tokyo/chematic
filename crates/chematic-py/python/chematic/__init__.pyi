@@ -323,21 +323,21 @@ class SmartsQuery:
         """Fold eligible H nodes; source retains original text. Reject ambiguous stereo."""
         ...
 
-    def matches(self, mol: Mol, use_chirality: bool = False) -> bool: ...
+    def matches(self, mol: Mol, use_chirality: bool = True) -> bool: ...
 
-    def matches_many(self, molecules: Iterable[Mol], use_chirality: bool = False) -> list[bool]: ...
+    def matches_many(self, molecules: Iterable[Mol], use_chirality: bool = True) -> list[bool]: ...
 
-    def matches_batch(self, batch: MoleculeBatch, use_chirality: bool = False) -> list[bool]: ...
+    def matches_batch(self, batch: MoleculeBatch, use_chirality: bool = True) -> list[bool]: ...
     def match_indices_rdkit_parity_batch(
         self,
         batch: MoleculeBatch,
         profile: str = "2026.09.1",
-        use_chirality: bool = False,
+        use_chirality: bool = True,
     ) -> tuple[list[int], list[tuple[int, str]]]:
         """Sorted hit indices and (index, reason) refusals."""
         ...
 
-    def find_matches(self, mol: Mol, use_chirality: bool = False) -> list[list[int]]: ...
+    def find_matches(self, mol: Mol, use_chirality: bool = True) -> list[list[int]]: ...
 
 def compile_smarts(smarts: str) -> SmartsQuery:
     """Compile a SMARTS query for repeated matching."""
@@ -1825,12 +1825,17 @@ class Mol:
 
     @property
     def tpsa(self) -> float:
-        """Topological polar surface area (Å²)."""
+        """Topological polar surface area (Å²): N and O, like RDKit's ``Descriptors.TPSA(mol)``."""
+        ...
+
+    @property
+    def tpsa_including_s_and_p(self) -> float:
+        """TPSA (Å²) with S and P, like RDKit's ``includeSandP=True``. Up to 1.4 this was ``tpsa``."""
         ...
 
     @property
     def rdkit_tpsa(self) -> float:
-        """RDKit-default TPSA (Å²): N and O only, like ``rdMolDescriptors.CalcTPSA``."""
+        """The same value as ``tpsa``."""
         ...
 
     @property
@@ -2425,7 +2430,7 @@ class Mol:
         """
         ...
 
-    def has_substructure(self, smarts: str) -> bool:
+    def has_substructure(self, smarts: str, use_chirality: bool = True) -> bool:
         """Return True if this molecule matches the SMARTS pattern.
 
         Raises ``ValueError`` for invalid SMARTS.
@@ -2440,7 +2445,7 @@ class Mol:
     def explain_substructure(
         self,
         smarts: str,
-        use_chirality: bool = False,
+        use_chirality: bool = True,
         *,
         max_relaxed_conditions: int = 3,
         max_attempts: int = 4096,
@@ -2463,7 +2468,7 @@ class Mol:
     def explain_substructure_svg(
         self,
         smarts: str,
-        use_chirality: bool = False,
+        use_chirality: bool = True,
         *,
         max_relaxed_conditions: int = 3,
         max_attempts: int = 4096,
@@ -2487,7 +2492,7 @@ class Mol:
         ``EnumerateStereoisomers(onlyUnassigned=True)``)?"""
         ...
 
-    def find_matches(self, smarts: str) -> list[list[int]]:
+    def find_matches(self, smarts: str, use_chirality: bool = True) -> list[list[int]]:
         """Return atom-index lists for all SMARTS matches in this molecule.
 
         Each inner list contains sorted atom indices for one match.
@@ -2503,7 +2508,7 @@ class Mol:
         ...
 
     def find_cxsmarts_matches(
-        self, cxsmarts: str, use_chirality: bool = False
+        self, cxsmarts: str, use_chirality: bool = True
     ) -> list[list[int]]:
         """Return target atoms (in query-atom order) for each CXSMARTS match.
 
@@ -2900,7 +2905,7 @@ class Mol:
     def tpsa_per_atom(self) -> list[float]:
         """Per-atom TPSA contributions (Ertl 2000) — one float per heavy atom, in atom order.
 
-        Only N, O, S, P atoms have non-zero contributions. ``sum(mol.tpsa_per_atom()) == mol.tpsa``.
+        Only N and O atoms have non-zero contributions. ``sum(mol.tpsa_per_atom()) == mol.tpsa``.
 
         Example::
 
@@ -2927,7 +2932,7 @@ class Mol:
     def tpsa_map_svg(self) -> str:
         """2D SVG with atoms coloured by their TPSA contribution.
 
-        TPSA-contributing atoms (N, O, S, P) → blue; carbon and halogens → white.
+        TPSA-contributing atoms (N, O) → blue; carbon and halogens → white.
 
         Example::
 
@@ -4640,6 +4645,24 @@ def from_smiles_rdkit(smiles: str | bytes) -> Mol:
     """
     ...
 
+def from_smiles_lone_pair_rdkit(smiles: str | bytes) -> Mol:
+    """Parse a SMILES string, reading ``@`` at a centre with a lone pair like RDKit.
+
+    Same as :func:`from_smiles`; the name states the choice.
+    """
+    ...
+
+def from_smiles_lone_pair_as_hydrogen(smiles: str | bytes) -> Mol:
+    """Parse a SMILES string, reading ``@`` at a centre with a lone pair (S, P,
+    Se, As, N) as if the lone pair were a hydrogen written in the bracket.
+
+    Open Babel, Indigo and CDK read it this way. Two kinds of centre come out as
+    the mirror image of :func:`from_smiles`: one written first
+    (``[S@](=O)(C)CC``), and one with single bonds only and exactly one
+    ring-closure digit (``CC1CC[S@+]1[O-]``).
+    """
+    ...
+
 def stable_are_identical(mol1: Mol, mol2: Mol) -> Optional[bool]:
     """Compare molecules using the fail-closed canonical identity key.
 
@@ -5214,8 +5237,10 @@ def tanimoto(a: bytes, b: bytes) -> float:
     """
     ...
 
-def smarts_match(smarts: str, mol: Mol) -> bool:
+def smarts_match(smarts: str, mol: Mol, use_chirality: bool = True) -> bool:
     """Test whether a SMARTS pattern matches a molecule.
+
+    ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's default.
 
     Raises:
         ValueError: on invalid SMARTS.
@@ -5227,8 +5252,10 @@ def smarts_match(smarts: str, mol: Mol) -> bool:
     """
     ...
 
-def smarts_find(smarts: str, mol: Mol) -> list[list[int]]:
+def smarts_find(smarts: str, mol: Mol, use_chirality: bool = True) -> list[list[int]]:
     """Return all substructure matches of a SMARTS pattern in a molecule.
+
+    ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's default.
 
     Each inner list contains atom indices (in query-atom order).
     Returns an empty list when there are no matches.
@@ -6446,7 +6473,7 @@ def compare_smarts_rewrite(
     old: str,
     new: str,
     mols: Sequence[Mol],
-    use_chirality: bool = False,
+    use_chirality: bool = True,
     *,
     examples: int = 1,
     max_relaxed_conditions: int = 3,
@@ -6467,7 +6494,7 @@ class SmartsSet:
     computed with exact feature screens and shared per-molecule work."""
 
     def __init__(
-        self, patterns: Iterable[str], use_chirality: bool = False, use_isotopes: bool = True
+        self, patterns: Iterable[str], use_chirality: bool = True, use_isotopes: bool = True
     ) -> None: ...
     def __len__(self) -> int: ...
     def get_matches(self, mol: Mol) -> list[int]: ...

@@ -1,10 +1,10 @@
-use chematic_chem::{labute_asa, qed, rdkit_tpsa, tpsa};
+use chematic_chem::{labute_asa, qed, rdkit_tpsa, tpsa_including_s_and_p};
 use chematic_core::derived_cache::DerivedScalar;
 use chematic_core::{Atom, AtomIdx, BondIdx, BondOrder, Element, Molecule};
 
 fn values(mol: &Molecule) -> [u64; 4] {
     [
-        tpsa(mol).to_bits(),
+        tpsa_including_s_and_p(mol).to_bits(),
         rdkit_tpsa(mol).to_bits(),
         labute_asa(mol).to_bits(),
         qed(mol).to_bits(),

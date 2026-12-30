@@ -489,7 +489,7 @@ fn symmetry_mappings(mol: &Molecule) -> Vec<Vec<AtomIdx>> {
     let query = molecule_self_query(mol);
     let config = MatchConfig {
         uniquify: false,
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     };
     let matches = find_matches_with_config(&query, mol, &config);
     debug_assert!(
@@ -514,7 +514,7 @@ pub(crate) fn bounded_symmetry_mappings(
         uniquify: false,
         max_matches: Some(limit.saturating_add(1)),
         max_visit_budget: Some(visits),
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     };
     let rings = chematic_perception::find_sssr(mol);
     let (mappings, exhausted) =

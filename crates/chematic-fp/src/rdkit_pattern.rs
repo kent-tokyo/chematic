@@ -215,7 +215,7 @@ fn rdkit_pattern_fp_input(mol: &Molecule, trust_view: bool) -> BitVec2048 {
     let mut fp = BitVec2048::new();
     let cfg = MatchConfig {
         uniquify: false,
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     };
     // Molecules that already carry any literal `BondOrder::Aromatic` bond went
     // through *some* aromaticity-aware writer at some point -- trust every

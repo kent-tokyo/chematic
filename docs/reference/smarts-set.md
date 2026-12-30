@@ -26,8 +26,9 @@ templates.get_matches_many(mols, n_threads=4)          # list[list[int]]
 templates.get_matches_smiles(smiles, n_threads=4)      # None for bad SMILES
 ```
 
-`SmartsSet(patterns, use_chirality=False, use_isotopes=True)` raises
-`ValueError` naming the first pattern that does not parse.
+`SmartsSet(patterns, use_chirality=True, use_isotopes=True)` raises
+`ValueError` naming the first pattern that does not parse. `use_chirality=False`
+ignores `@` and `/` in the patterns, like RDKit's default.
 
 ## Rust
 

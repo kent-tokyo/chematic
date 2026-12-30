@@ -30,6 +30,7 @@ use features::*;
 #[derive(Debug, Clone)]
 struct Entry {
     query: QueryMolecule,
+    has_stereo: bool,
     /// Search plan for the unseeded existence search (shared, immutable).
     plan: Arc<PlanInfo>,
     /// `(atomic number, atoms needed)` for every element the pattern pins.
@@ -710,6 +711,7 @@ impl Entry {
             .collect::<Vec<_>>()
             .into_boxed_slice();
         Self {
+            has_stereo: query.has_stereo(),
             query,
             plan,
             need_elements: need_elements.into_boxed_slice(),
@@ -1045,6 +1047,8 @@ impl SmartsSet {
         ctx: &EvalCtx<'_>,
     ) -> bool {
         let query = &entry.query;
+        ctx.use_chirality
+            .set(self.config.use_chirality && entry.has_stereo);
         if query.atoms.is_empty() || query.atoms.len() > facts.atom_count {
             return false;
         }
@@ -1054,20 +1058,20 @@ impl SmartsSet {
             if let AtomQuery::Primitive(AtomPrimitive::AtomicNum(z)) = &atom.query {
                 return mol.atoms().any(|(_, a)| effective_atomic_number(a) == *z);
             }
-            if self.config.max_visit_budget.is_none() && !self.config.use_chirality {
+            if self.config.max_visit_budget.is_none() && !ctx.use_chirality.get() {
                 return mol
                     .atoms()
                     .any(|(idx, _)| eval_atom_query(&atom.query, idx, ctx));
             }
         }
         if self.config.max_visit_budget.is_none()
-            && !self.config.use_chirality
+            && !ctx.use_chirality.get()
             && let Some(plan) = entry.wildcard_path
         {
             return has_wildcard_path(query, ctx, plan);
         }
         if self.config.max_visit_budget.is_none()
-            && !self.config.use_chirality
+            && !ctx.use_chirality.get()
             && let Some(plan) = entry.tail_constraint_path
         {
             return has_tail_constraint_path(query, ctx, plan);
@@ -1099,6 +1103,7 @@ pub(super) fn new_ctx<'a>(mol: &'a Molecule, config: &'a MatchConfig) -> EvalCtx
         hybridization_lazy: std::cell::OnceCell::new(),
         ez_facts_lazy: std::sync::OnceLock::new(),
         config,
+        use_chirality: std::cell::Cell::new(config.use_chirality),
         visit_budget: std::cell::Cell::new(u64::MAX),
         budget_exhausted: std::cell::Cell::new(false),
         min_ring_size_by_atom: std::cell::RefCell::new(None),

@@ -19,10 +19,13 @@ use chematic_core::{
 
 use crate::error::SmilesError;
 
+mod lone_pair;
 mod open_rings;
 pub(crate) mod stereo;
 
 pub use chematic_core::Molecule;
+use lone_pair::LonePairReading;
+pub use lone_pair::{parse_lone_pair_as_hydrogen, parse_lone_pair_rdkit};
 
 /// Parse an OpenSMILES string into a [`Molecule`].
 pub fn parse(input: &str) -> Result<Molecule, SmilesError> {
@@ -52,7 +55,7 @@ impl Default for SmilesParseLimits {
 
 /// Parse an OpenSMILES string while enforcing input and graph-size limits.
 pub fn parse_with_limits(input: &str, limits: &SmilesParseLimits) -> Result<Molecule, SmilesError> {
-    parse_checked(input, limits, true)
+    parse_checked(input, limits, true, LonePairReading::Rdkit)
 }
 
 /// Parse one side of a reaction template (SMIRKS or reaction SMARTS read as
@@ -65,13 +68,19 @@ pub fn parse_with_limits(input: &str, limits: &SmilesParseLimits) -> Result<Mole
 /// product it would write with an impossible valence is refused when the
 /// template is applied.
 pub fn parse_template(input: &str) -> Result<Molecule, SmilesError> {
-    parse_checked(input, &SmilesParseLimits::default(), false)
+    parse_checked(
+        input,
+        &SmilesParseLimits::default(),
+        false,
+        LonePairReading::Rdkit,
+    )
 }
 
 fn parse_checked(
     input: &str,
     limits: &SmilesParseLimits,
     check_valence: bool,
+    lone_pairs: LonePairReading,
 ) -> Result<Molecule, SmilesError> {
     crate::rdkit::register_rdkit_model_hook();
     if input.len() > limits.max_input_bytes {
@@ -81,7 +90,7 @@ fn parse_checked(
             limit: limits.max_input_bytes,
         });
     }
-    let mol = parse_unbounded(input)?;
+    let mol = parse_unbounded(input, lone_pairs)?;
     if mol.atom_count() > limits.max_atoms {
         return Err(SmilesError::ResourceLimit {
             resource: "atoms",
@@ -119,13 +128,14 @@ fn parse_checked(
     Ok(mol)
 }
 
-fn parse_unbounded(input: &str) -> Result<Molecule, SmilesError> {
+fn parse_unbounded(input: &str, lone_pairs: LonePairReading) -> Result<Molecule, SmilesError> {
     let input = input.trim();
     if input.is_empty() {
         return Err(SmilesError::EmptyInput);
     }
     let bytes = input.as_bytes();
     let mut p = Parser::new(bytes);
+    p.lone_pairs = lone_pairs;
     p.parse_smiles()
 }
 
@@ -223,6 +233,7 @@ struct Parser<'a> {
     src: &'a [u8],
     pos: usize,
     depth: usize,
+    lone_pairs: LonePairReading,
     /// Completed stereo records (may still contain `PendingRing` until `resolve_rings`).
     stereo_records: Vec<(AtomIdx, Vec<StereoEntry>)>,
     /// Stereo record being built for the current chiral atom.
@@ -244,6 +255,7 @@ impl<'a> Parser<'a> {
             src,
             pos: 0,
             depth: 0,
+            lone_pairs: LonePairReading::Rdkit,
             stereo_records: Vec::new(),
             current_stereo: None,
             next_ring_slot: 0,
@@ -369,6 +381,9 @@ impl<'a> Parser<'a> {
         normalize_ring_wildcards(&mut molecule);
         stereo::retain_vacant_sites(&mut molecule, &tagged_atoms);
         stereo::retain_charged_sulfoxide_lone_pairs(&mut molecule, &tagged_atoms);
+        if self.lone_pairs == LonePairReading::AsHydrogen {
+            lone_pair::read_lone_pairs_as_hydrogen(&mut molecule, &tagged_atoms, &fragment_starts);
+        }
         crate::allene::normalize_allene_stereo(
             &mut molecule,
             &tagged_atoms,

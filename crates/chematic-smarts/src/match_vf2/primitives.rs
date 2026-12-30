@@ -3,7 +3,7 @@
 use super::*;
 
 pub(super) fn eval_atom_query(q: &AtomQuery, idx: AtomIdx, ctx: &EvalCtx<'_>) -> bool {
-    if ctx.config.use_chirality {
+    if ctx.use_chirality.get() {
         // Defer exact @/@@ parity until the mapping is complete.
         return crate::match_chirality::candidate_query_result(q, |primitive| {
             eval_atom_primitive(primitive, idx, ctx)
@@ -244,7 +244,7 @@ pub(super) fn eval_hybridization(idx: AtomIdx, ctx: &EvalCtx<'_>, h: u8) -> bool
 
 pub(super) fn eval_chirality(idx: AtomIdx, ctx: &EvalCtx<'_>, _kind: u8) -> bool {
     use chematic_core::Chirality;
-    !ctx.config.use_chirality || ctx.mol.atom(idx).chirality != Chirality::None
+    !ctx.use_chirality.get() || ctx.mol.atom(idx).chirality != Chirality::None
 }
 
 // ---------------------------------------------------------------------------

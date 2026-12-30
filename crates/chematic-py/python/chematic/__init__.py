@@ -44,6 +44,8 @@ from .chematic import (
     conformer_ensemble_batch_v2,
     from_smiles,
     from_smiles_rdkit,
+    from_smiles_lone_pair_rdkit,
+    from_smiles_lone_pair_as_hydrogen,
     from_mol_block,
     from_inchi,
     from_iupac_name,

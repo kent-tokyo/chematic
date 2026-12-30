@@ -39,7 +39,7 @@ fn parse_query(smarts: &str) -> Result<chematic_smarts::QueryMolecule, JsValue> 
 fn match_config() -> chematic_smarts::MatchConfig {
     chematic_smarts::MatchConfig {
         max_matches: Some(MAX_MATCHES),
-        use_chirality: false,
+        use_chirality: true,
         // As in RDKit (and chematic's Rust and Python APIs): an isotope in
         // the query constrains the match, `[13C]` does not match `C`.
         use_isotopes: true,

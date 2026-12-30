@@ -302,7 +302,7 @@ fn count_rdkit_pattern(
     chematic_smarts::find_match_atom_sets_perceived(
         query,
         mol,
-        &chematic_smarts::MatchConfig::default(),
+        &chematic_smarts::MatchConfig::ignoring_stereo(),
     )
     .len()
 }
@@ -416,7 +416,7 @@ fn strict_rotatable_parts() -> &'static [chematic_smarts::QueryMolecule; 3] {
 fn strict_rotatable_atom_pairs(mol: &Molecule) -> Vec<(usize, usize)> {
     let run = |target: &Molecule| {
         let [begin, bond, end] = strict_rotatable_parts();
-        let config = chematic_smarts::MatchConfig::default();
+        let config = chematic_smarts::MatchConfig::ignoring_stereo();
         let flags = |query: &chematic_smarts::QueryMolecule| {
             let mut hit = vec![false; target.atom_count()];
             chematic_smarts::for_each_embedding(query, target, &config, |m| {

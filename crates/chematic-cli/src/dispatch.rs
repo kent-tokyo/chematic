@@ -440,6 +440,7 @@ fn run_molecule(command: Command) -> Result<(), String> {
             smiles,
             smarts,
             use_chirality,
+            ignore_stereo,
             rdkit_parity,
             explain,
             max_relaxed_conditions,
@@ -447,12 +448,17 @@ fn run_molecule(command: Command) -> Result<(), String> {
             crate::smarts_explain_cli::substructure_explain_json(
                 &smiles,
                 &smarts,
-                use_chirality,
+                match_stereo(use_chirality, ignore_stereo, rdkit_parity),
                 rdkit_parity,
                 max_relaxed_conditions,
             )?
         } else {
-            substructure_json(&smiles, &smarts, use_chirality, rdkit_parity)?
+            substructure_json(
+                &smiles,
+                &smarts,
+                match_stereo(use_chirality, ignore_stereo, rdkit_parity),
+                rdkit_parity,
+            )?
         }),
         Command::Standardize {
             smiles,
@@ -534,6 +540,7 @@ fn run_batch(command: Command) -> Result<(), String> {
         Command::BatchSubstructure {
             input,
             use_chirality,
+            ignore_stereo,
             rdkit_parity,
             limits,
         } => {
@@ -541,7 +548,7 @@ fn run_batch(command: Command) -> Result<(), String> {
             emit_json(batch_substructure_json(
                 &text,
                 &limits,
-                use_chirality,
+                match_stereo(use_chirality, ignore_stereo, rdkit_parity),
                 rdkit_parity,
             )?)
         }
@@ -551,6 +558,12 @@ fn run_batch(command: Command) -> Result<(), String> {
         }
         _ => unreachable!("batch dispatcher received another command"),
     }
+}
+
+/// Stereo in the SMARTS query is matched by default; `--rdkit-parity` follows
+/// RDKit, which ignores it unless asked.
+fn match_stereo(use_chirality: bool, ignore_stereo: bool, rdkit_parity: bool) -> bool {
+    use_chirality || !(ignore_stereo || rdkit_parity)
 }
 
 #[cfg(test)]

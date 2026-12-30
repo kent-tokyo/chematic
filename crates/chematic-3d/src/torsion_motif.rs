@@ -154,7 +154,7 @@ pub fn torsion_distance_symmetric(mol: &Molecule, coords_a: &Coords3D, coords_b:
         mol,
         &MatchConfig {
             uniquify: false,
-            ..MatchConfig::default()
+            ..MatchConfig::ignoring_stereo()
         },
     );
     let mut best = f64::INFINITY;

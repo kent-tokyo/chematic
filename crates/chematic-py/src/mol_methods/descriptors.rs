@@ -31,15 +31,22 @@ impl Mol {
         chematic_chem::logp_crippen(&self.inner)
     }
 
-    /// Topological polar surface area (Å²).
+    /// Topological polar surface area (Å²): the N and O contributions, like
+    /// RDKit's ``Descriptors.TPSA(mol)``.
     #[getter]
     fn tpsa(&self) -> f64 {
         chematic_chem::tpsa(&self.inner)
     }
 
-    /// RDKit-default TPSA (Å²): N and O contributions only, matching
-    /// ``rdMolDescriptors.CalcTPSA(mol)`` / ``Descriptors.TPSA(mol)``
-    /// (``includeSandP=False``). :attr:`tpsa` also includes S and P.
+    /// TPSA (Å²) with the S and P contributions as well, like RDKit's
+    /// ``Descriptors.TPSA(mol, includeSandP=True)``. Up to 1.4 this was
+    /// :attr:`tpsa`.
+    #[getter]
+    fn tpsa_including_s_and_p(&self) -> f64 {
+        chematic_chem::tpsa_including_s_and_p(&self.inner)
+    }
+
+    /// The same value as :attr:`tpsa`.
     #[getter]
     fn rdkit_tpsa(&self) -> f64 {
         chematic_chem::rdkit_tpsa(&self.inner)
@@ -669,7 +676,8 @@ impl Mol {
 
         // MCS size as common-core reference
         let config = chematic_smarts::McsConfig::default();
-        let qmol = chematic_smarts::find_mcs_with_config(&[mol1, mol2], &config);
+        let qmol =
+            chematic_smarts::find_mcs_order_exact_checked(&[mol1, mol2], &config).into_query();
         let common_atoms = qmol.atoms.len();
 
         // Count heavy-atom elements in each molecule

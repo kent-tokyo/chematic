@@ -28,7 +28,7 @@ def descriptor_values(rd_mol):
         "molecular_weight": Descriptors.MolWt(rd_mol),
         "hba": Lipinski.NumHAcceptors(rd_mol),
         "hbd": Lipinski.NumHDonors(rd_mol),
-        "tpsa": rdMolDescriptors.CalcTPSA(rd_mol, includeSandP=True),
+        "tpsa": rdMolDescriptors.CalcTPSA(rd_mol),
         "logp": Crippen.MolLogP(rd_mol),
         "molar_refractivity": Crippen.MolMR(rd_mol),
         "fsp3": rdMolDescriptors.CalcFractionCSP3(rd_mol),

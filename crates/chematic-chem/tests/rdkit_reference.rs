@@ -13,7 +13,7 @@ use chematic_chem::descriptors::{
     aromatic_ring_count, exact_mass, formal_charge_sum, fsp3, hba_count, hbd_count,
     heavy_atom_count, lipinski_passes, logp_crippen, molar_refractivity, molecular_weight, mqn,
     num_aliphatic_heterocycles, num_aromatic_heterocycles, num_bridgehead_atoms,
-    num_saturated_heterocycles, num_spiro_atoms, rotatable_bond_count, tpsa,
+    num_saturated_heterocycles, num_spiro_atoms, rotatable_bond_count, tpsa_including_s_and_p,
 };
 use chematic_chem::qed;
 use chematic_smiles::parse;
@@ -183,7 +183,7 @@ fn tpsa_aspirin() {
     // RDKit: 63.60 Å²
     assert_approx(
         "TPSA aspirin",
-        tpsa(&mol("CC(=O)Oc1ccccc1C(=O)O")),
+        tpsa_including_s_and_p(&mol("CC(=O)Oc1ccccc1C(=O)O")),
         63.60,
         1.0,
     );
@@ -196,7 +196,7 @@ fn tpsa_caffeine() {
     // 3 N-methyl/N-aryl @ 4.93 + 1 pyridine-type @ 12.89 + 2 C=O @ 17.07 = 61.82.
     assert_approx(
         "TPSA caffeine",
-        tpsa(&mol("Cn1cnc2c1c(=O)n(c(=O)n2C)C")),
+        tpsa_including_s_and_p(&mol("Cn1cnc2c1c(=O)n(c(=O)n2C)C")),
         61.82,
         1.0,
     );
@@ -207,7 +207,7 @@ fn tpsa_paracetamol() {
     // RDKit: 49.33 Å²
     assert_approx(
         "TPSA paracetamol",
-        tpsa(&mol("CC(=O)Nc1ccc(O)cc1")),
+        tpsa_including_s_and_p(&mol("CC(=O)Nc1ccc(O)cc1")),
         49.33,
         5.0,
     );
@@ -218,7 +218,7 @@ fn tpsa_lidocaine() {
     // RDKit: 32.34 Å² (amide N-H + tertiary N)
     assert_approx(
         "TPSA lidocaine",
-        tpsa(&mol("CCN(CC)CC(=O)Nc1c(C)cccc1C")),
+        tpsa_including_s_and_p(&mol("CCN(CC)CC(=O)Nc1c(C)cccc1C")),
         32.34,
         10.0,
     );
@@ -229,7 +229,7 @@ fn tpsa_glucose() {
     // RDKit: 110.38 Å²
     assert_approx(
         "TPSA glucose",
-        tpsa(&mol("OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O")),
+        tpsa_including_s_and_p(&mol("OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O")),
         110.38,
         1.0,
     );
@@ -238,37 +238,67 @@ fn tpsa_glucose() {
 #[test]
 fn tpsa_pyridine() {
     // RDKit: 12.89 Å²
-    assert_approx("TPSA pyridine", tpsa(&mol("c1ccncc1")), 12.89, 0.1);
+    assert_approx(
+        "TPSA pyridine",
+        tpsa_including_s_and_p(&mol("c1ccncc1")),
+        12.89,
+        0.1,
+    );
 }
 
 #[test]
 fn tpsa_aniline() {
     // RDKit: 26.02 Å²
-    assert_approx("TPSA aniline", tpsa(&mol("Nc1ccccc1")), 26.02, 0.1);
+    assert_approx(
+        "TPSA aniline",
+        tpsa_including_s_and_p(&mol("Nc1ccccc1")),
+        26.02,
+        0.1,
+    );
 }
 
 #[test]
 fn tpsa_benzene() {
     // RDKit: 0.00 Å²
-    assert_approx("TPSA benzene", tpsa(&mol("c1ccccc1")), 0.00, 0.01);
+    assert_approx(
+        "TPSA benzene",
+        tpsa_including_s_and_p(&mol("c1ccccc1")),
+        0.00,
+        0.01,
+    );
 }
 
 #[test]
 fn tpsa_thiophene() {
     // RDKit: 28.24 Å² (aromatic S contribution from Ertl 2000)
-    assert_approx("TPSA thiophene", tpsa(&mol("c1ccsc1")), 28.24, 0.1);
+    assert_approx(
+        "TPSA thiophene",
+        tpsa_including_s_and_p(&mol("c1ccsc1")),
+        28.24,
+        0.1,
+    );
 }
 
 #[test]
 fn tpsa_thiazole() {
     // RDKit: 41.13 Å² (aromatic S 28.24 + aromatic N 12.89)
-    assert_approx("TPSA thiazole", tpsa(&mol("c1csc(n1)")), 41.13, 0.1);
+    assert_approx(
+        "TPSA thiazole",
+        tpsa_including_s_and_p(&mol("c1csc(n1)")),
+        41.13,
+        0.1,
+    );
 }
 
 #[test]
 fn tpsa_dimethyl_sulfoxide() {
     // RDKit: 36.28 Å² (sulfoxide S; S=O oxygen contributes 0 — S carries polarity)
-    assert_approx("TPSA DMSO", tpsa(&mol("CS(C)=O")), 36.28, 0.1);
+    assert_approx(
+        "TPSA DMSO",
+        tpsa_including_s_and_p(&mol("CS(C)=O")),
+        36.28,
+        0.1,
+    );
 }
 
 #[test]
@@ -276,7 +306,7 @@ fn tpsa_dimethyl_sulfone() {
     // RDKit: 42.52 Å² (sulfone S; each S=O oxygen contributes 0)
     assert_approx(
         "TPSA dimethylsulfone",
-        tpsa(&mol("CS(C)(=O)=O")),
+        tpsa_including_s_and_p(&mol("CS(C)(=O)=O")),
         42.52,
         0.1,
     );
@@ -287,7 +317,7 @@ fn tpsa_methanesulfonic_acid() {
     // RDKit: 62.75 Å² (sulfone 42.52 + OH 20.23)
     assert_approx(
         "TPSA methanesulfonic acid",
-        tpsa(&mol("CS(=O)(=O)O")),
+        tpsa_including_s_and_p(&mol("CS(=O)(=O)O")),
         62.75,
         0.1,
     );
@@ -296,13 +326,23 @@ fn tpsa_methanesulfonic_acid() {
 #[test]
 fn tpsa_furan() {
     // RDKit: 13.14 Å² (aromatic O)
-    assert_approx("TPSA furan", tpsa(&mol("c1ccco1")), 13.14, 0.1);
+    assert_approx(
+        "TPSA furan",
+        tpsa_including_s_and_p(&mol("c1ccco1")),
+        13.14,
+        0.1,
+    );
 }
 
 #[test]
 fn tpsa_indole() {
     // RDKit: 15.79 Å² (aromatic NH — RDKit uses 15.79, not Ertl 2000's 13.97)
-    assert_approx("TPSA indole", tpsa(&mol("c1ccc2[nH]ccc2c1")), 15.79, 0.1);
+    assert_approx(
+        "TPSA indole",
+        tpsa_including_s_and_p(&mol("c1ccc2[nH]ccc2c1")),
+        15.79,
+        0.1,
+    );
 }
 
 #[test]
@@ -310,7 +350,7 @@ fn tpsa_methotrexate() {
     // RDKit: 210.54 Å²
     assert_approx(
         "TPSA methotrexate",
-        tpsa(&mol(
+        tpsa_including_s_and_p(&mol(
             "CN(Cc1cnc2nc(N)nc(N)c2n1)c1ccc(cc1)C(=O)NC(CCC(=O)O)C(=O)O",
         )),
         210.54,
@@ -326,7 +366,7 @@ fn tpsa_aspirin_no_ester_overcounting() {
     //   1 × ester O (ether): 9.23
     //   1 × carboxyl OH: 20.23
     //   Total expected: 63.60
-    let t = tpsa(&mol("CC(=O)Oc1ccccc1C(=O)O"));
+    let t = tpsa_including_s_and_p(&mol("CC(=O)Oc1ccccc1C(=O)O"));
     assert_approx("TPSA aspirin (ester O)", t, 63.60, 0.1);
 }
 
@@ -647,7 +687,7 @@ fn mixed_aromatic_opioid_bridge_oxygen_matches_rdkit() {
         );
         assert_approx(
             &format!("TPSA {name}"),
-            tpsa(&molecule),
+            tpsa_including_s_and_p(&molecule),
             expected_tpsa,
             1e-6,
         );
@@ -748,7 +788,7 @@ fn tpsa_metformin() {
     // Two imine =NH (h=1, N=C): 23.85 each (calibrated from RDKit, not 23.79)
     assert_approx(
         "TPSA metformin",
-        tpsa(&mol("CN(C)C(=N)NC(=N)N")),
+        tpsa_including_s_and_p(&mol("CN(C)C(=N)NC(=N)N")),
         88.99,
         0.1,
     );
@@ -760,7 +800,7 @@ fn tpsa_arginine() {
     // Tests guanidinium =N-H in amino acid side chain
     assert_approx(
         "TPSA arginine",
-        tpsa(&mol("N[C@@H](CCCNC(=N)N)C(=O)O")),
+        tpsa_including_s_and_p(&mol("N[C@@H](CCCNC(=N)N)C(=O)O")),
         125.22,
         0.1,
     );
@@ -772,7 +812,7 @@ fn tpsa_diazepam() {
     // Ring imine N=C (h=0): 12.36 (not 12.89) — benzodiazepine calibration
     assert_approx(
         "TPSA diazepam",
-        tpsa(&mol("CN1C(=O)CN=C(c2ccccc2)c3cc(Cl)ccc13")),
+        tpsa_including_s_and_p(&mol("CN1C(=O)CN=C(c2ccccc2)c3cc(Cl)ccc13")),
         32.67,
         0.1,
     );
@@ -784,7 +824,7 @@ fn tpsa_clonazepam() {
     // Ring imine N=C (h=0, 12.36) + nitro group (43.14 total) + carbonyl O (17.07)
     assert_approx(
         "TPSA clonazepam",
-        tpsa(&mol("O=C1CN=C(c2ccccc2Cl)c3cc([N+](=O)[O-])ccc13")),
+        tpsa_including_s_and_p(&mol("O=C1CN=C(c2ccccc2Cl)c3cc([N+](=O)[O-])ccc13")),
         72.57,
         0.1,
     );
@@ -794,14 +834,24 @@ fn tpsa_clonazepam() {
 fn tpsa_nitrile() {
     // N#Cc1ccccc1 — RDKit: 23.79 Å²
     // Nitrile N (h=0, N≡C triple bond): 23.79
-    assert_approx("TPSA benzonitrile", tpsa(&mol("N#Cc1ccccc1")), 23.79, 0.1);
+    assert_approx(
+        "TPSA benzonitrile",
+        tpsa_including_s_and_p(&mol("N#Cc1ccccc1")),
+        23.79,
+        0.1,
+    );
 }
 
 #[test]
 fn tpsa_carboxylate_anion() {
     // CC(=O)[O-] — RDKit: 40.13 Å² (O= 17.07 + O- 23.06)
     // O- that is NOT a nitro O- gets 23.06 (not 9.23)
-    assert_approx("TPSA acetate ion", tpsa(&mol("CC(=O)[O-]")), 40.13, 0.1);
+    assert_approx(
+        "TPSA acetate ion",
+        tpsa_including_s_and_p(&mol("CC(=O)[O-]")),
+        40.13,
+        0.1,
+    );
 }
 
 #[test]
@@ -810,7 +860,7 @@ fn tpsa_ring_junction_n() {
     // imidazo[1,2-a]pyridine: N at ring junction (all aromatic bonds) → 4.41
     assert_approx(
         "TPSA imidazo[1,2-a]pyridine",
-        tpsa(&mol("c1ccc2nccn2c1")),
+        tpsa_including_s_and_p(&mol("c1ccc2nccn2c1")),
         17.30,
         0.1,
     );
@@ -822,7 +872,7 @@ fn tpsa_n_substituted_aromatic_n() {
     // Caffeine: N-methyl aromatic N (has non-aromatic bond to CH3) → 4.93
     assert_approx(
         "TPSA caffeine",
-        tpsa(&mol("Cn1cnc2c1c(=O)n(C)c(=O)n2C")),
+        tpsa_including_s_and_p(&mol("Cn1cnc2c1c(=O)n(C)c(=O)n2C")),
         61.82,
         0.1,
     );
@@ -834,7 +884,7 @@ fn tpsa_trimethyl_phosphate() {
     // Tests phosphate P=O → 26.88 Å² (not 34.14 for phosphine)
     assert_approx(
         "TPSA trimethyl phosphate",
-        tpsa(&mol("COP(=O)(OC)OC")),
+        tpsa_including_s_and_p(&mol("COP(=O)(OC)OC")),
         54.57,
         0.5,
     );
@@ -846,7 +896,7 @@ fn tpsa_nitrobenzene() {
     // Nitro N(+) contributes 43.14; both O atoms (O= on N, O- on N+) contribute 0.0
     assert_approx(
         "TPSA nitrobenzene",
-        tpsa(&mol("c1ccc([N+](=O)[O-])cc1")),
+        tpsa_including_s_and_p(&mol("c1ccc([N+](=O)[O-])cc1")),
         43.14,
         0.1,
     );
@@ -858,7 +908,7 @@ fn tpsa_4_nitrophenol() {
     // OH (20.23) + nitro N (43.14) = 63.37
     assert_approx(
         "TPSA 4-nitrophenol",
-        tpsa(&mol("Oc1ccc([N+](=O)[O-])cc1")),
+        tpsa_including_s_and_p(&mol("Oc1ccc([N+](=O)[O-])cc1")),
         63.37,
         0.1,
     );
@@ -1198,7 +1248,7 @@ fn tpsa_all_tsv_reference() {
                 continue;
             }
         };
-        let got = tpsa(&m);
+        let got = tpsa_including_s_and_p(&m);
         if (got - expected).abs() > TOL {
             failures.push(format!(
                 "  {name}: expected={expected:.2} got={got:.2} delta={:+.2}  {smi}",

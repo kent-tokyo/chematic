@@ -189,14 +189,14 @@ pub fn depict_svg_grid(smiles_block: &str, cols: usize) -> String {
 /// `{"useIsotopes": false}` to ignore them.
 #[wasm_bindgen]
 pub fn smarts_match_atoms(smarts: &str, mol: &MolHandle) -> Result<String, JsValue> {
-    smarts_match_atoms_using(smarts, mol, false, true)
+    smarts_match_atoms_using(smarts, mol, true, true)
 }
 
 /// Like `smarts_match_atoms` but with explicit chirality matching control.
 ///
 /// When `use_chirality=true`, SMARTS chirality primitives `[@]` and `[@@]` are
-/// matched against the target molecule's stereochemistry. When `false`, chirality
-/// is ignored (RDKit default).
+/// matched against the target molecule's stereochemistry, as in `smarts_match_atoms`.
+/// When `false`, chirality is ignored (RDKit default).
 #[wasm_bindgen]
 pub fn smarts_match_atoms_with_chirality(
     smarts: &str,
@@ -215,15 +215,15 @@ struct SmartsMatchOptions {
 
 impl Default for SmartsMatchOptions {
     fn default() -> Self {
-        // RDKit's defaults: chirality ignored, query isotopes checked.
+        // Stereo and isotopes written in the query are checked.
         Self {
-            use_chirality: false,
+            use_chirality: true,
             use_isotopes: true,
         }
     }
 }
 
-/// Match SMARTS with optional `useChirality` (default `false`) and
+/// Match SMARTS with optional `useChirality` (default `true`) and
 /// `useIsotopes` (default `true`, as in RDKit) JSON flags.
 /// Returns sorted atom indices for each hit. The existing WASM match and visit
 /// limits apply. Pass `{}` to use the default settings.

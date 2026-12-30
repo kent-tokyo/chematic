@@ -107,7 +107,7 @@ fn benzene_toluene_stops_after_proving_the_absolute_optimum() {
         max_search_nodes: Some(16),
         ..McsConfig::default()
     };
-    let outcome = find_mcs_with_config_checked(&[&benzene, &toluene], &config);
+    let outcome = find_mcs_order_exact_checked(&[&benzene, &toluene], &config);
     assert!(matches!(outcome, McsOutcome::Exhaustive(_)));
     let query = outcome.into_query();
     assert_eq!([query.atom_count(), query.bonds.len()], [6, 6]);

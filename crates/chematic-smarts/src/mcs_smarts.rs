@@ -388,7 +388,7 @@ mod tests {
         };
         let match_config = MatchConfig {
             use_chirality: true,
-            ..MatchConfig::default()
+            ..MatchConfig::ignoring_stereo()
         };
         let parse = |smiles| chematic_smiles::parse(smiles).unwrap();
         let left = parse("[C@H]1(N)CCOC1");
@@ -422,7 +422,7 @@ mod tests {
         };
         let matching = MatchConfig {
             use_chirality: true,
-            ..MatchConfig::default()
+            ..MatchConfig::ignoring_stereo()
         };
         let parse = |smiles| chematic_smiles::parse(smiles).unwrap();
         let iodine = parse("F[C@](Cl)(Br)I");
@@ -464,7 +464,7 @@ mod tests {
         };
         let matching = MatchConfig {
             use_chirality: true,
-            ..MatchConfig::default()
+            ..MatchConfig::ignoring_stereo()
         };
         for objective in [
             crate::McsObjective::AtomCount,

@@ -233,7 +233,7 @@ def cmd_smarts(args) -> int:
                 counts["rdkit_capped"] += 1
                 continue
             try:
-                found = mol.find_matches(smarts)
+                found = mol.find_matches(smarts, use_chirality=False)
             except Exception as error:  # noqa: BLE001
                 counts["chematic_error"] += 1
                 diffs.append({"row": mol_index, "smarts": smarts, "error": str(error)[:200]})

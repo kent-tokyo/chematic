@@ -114,8 +114,8 @@ pub use descriptors::{
     num_sulfurs, num_unspecified_stereocenters, pfizer_3_75_passes, potential_stereocenter_indices,
     rdkit_aromatic_ring_count, rdkit_hba_count, rdkit_molecular_weight, rdkit_num_rings,
     rdkit_single_bond_radius, rdkit_tpsa, reos_passes, ring_bundle, ring_count, ring_system_count,
-    ro3_passes, rotatable_bond_atom_pairs, rotatable_bond_count, tpsa, tpsa_per_atom,
-    try_balaban_j, try_ipc, usrcat, veber_passes,
+    ro3_passes, rotatable_bond_atom_pairs, rotatable_bond_count, tpsa, tpsa_including_s_and_p,
+    tpsa_per_atom, try_balaban_j, try_ipc, usrcat, veber_passes,
 };
 pub use iupac_parse::{NameReading, name_to_mol, name_to_mol_report};
 pub use iupac_stereo::iupac_name_stereo;

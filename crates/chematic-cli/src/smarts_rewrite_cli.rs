@@ -23,9 +23,12 @@ pub(crate) struct SmartsDiffArgs {
     /// Examples explained per direction (smallest first).
     #[arg(long, default_value_t = 1)]
     pub examples: usize,
-    /// Match tetrahedral stereo (`@`/`@@` in the queries).
-    #[arg(long)]
+    /// Match stereo in the queries. This is the default.
+    #[arg(long, conflicts_with = "ignore_stereo")]
     pub use_chirality: bool,
+    /// Ignore stereo in the queries.
+    #[arg(long)]
+    pub ignore_stereo: bool,
     /// Print the report as JSON.
     #[arg(long)]
     pub json: bool,
@@ -120,7 +123,7 @@ pub(crate) fn run(args: &SmartsDiffArgs) -> Result<(), String> {
     let config = RewriteConfig {
         explain: ExplainConfig {
             match_config: MatchConfig {
-                use_chirality: args.use_chirality,
+                use_chirality: !args.ignore_stereo,
                 ..MatchConfig::default()
             },
             ..ExplainConfig::default()

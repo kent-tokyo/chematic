@@ -24,6 +24,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   long on Kekulé input (12.6 to 30.1 µs). See
   [stored fingerprints](docs/reference/fingerprint-compatibility.md).
 
+- **`tpsa` leaves out S and P**, like RDKit's `Descriptors.TPSA(mol)`, in Rust,
+  Python, WASM, the CLI and the MCP server. The value differs for about a quarter
+  of drug-like molecules. Veber, Egan, BBB, Caco-2, CNS MPO, BOILED-Egg and the
+  3/75 rule use the new value. `tpsa_per_atom` returns 0 for S and P. The previous
+  value is `tpsa_including_s_and_p`.
+
+- **SMARTS `@` and `/` are matched by default.** A pattern such as
+  `N[C@@H](C)C(=O)O` now matches only molecules with that stereo, in Rust
+  (`MatchConfig::default()`), Python, WASM, the CLI and the MCP server. Before,
+  the marks were ignored, as RDKit does. Patterns without stereo marks give the
+  same matches. Turn it off with `use_chirality=False` (Python),
+  `{"useChirality": false}` (WASM), `--ignore-stereo` (CLI) or
+  `MatchConfig::ignoring_stereo()` (Rust). `rdkit_compat`,
+  `find_matches_rdkit_parity` and `--rdkit-parity` still follow RDKit.
+- **Rust `find_mcs*` use RDKit's defaults**, as Python, WASM and MCP already do: a
+  single bond may match an aromatic one, and bonds are maximized before atoms.
+  The previous search is `find_mcs_order_exact_checked`.
+- `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
+  weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
+  (symmetrized SSSR), and the bond indices of molecules read from SMILES.
+
 ### Performance
 
 - The Linux x86-64 and AArch64 wheels are built with profile-guided
@@ -57,18 +78,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
   restricted to carbon centres.
+- Python `smarts_match`, `smarts_find`, `bulk.substructure_search` and
+  `bulk.substructure_match` accept `use_chirality`.
+- One SMILES reader for each reading of `@` at a centre with a lone pair, in
+  Rust, Python and WASM. `parse_lone_pair_as_hydrogen`
+  (`from_smiles_lone_pair_as_hydrogen`, `parse_smiles_lone_pair_as_hydrogen`)
+  reads `[S@](=O)(C)CC` and `CC1CC[S@+]1[O-]` like Open Babel, Indigo and CDK;
+  `parse_lone_pair_rdkit` (`from_smiles_lone_pair_rdkit`,
+  `parse_smiles_lone_pair_rdkit`) reads them like RDKit, which stays the default.
 - `chematic_perception::with_perceived_aromaticity`: a molecule with the
   aromatic flags RDKit's model adds, or the molecule itself if there are none.
 - `chematic.fingerprint_spec(name, ...)`: every setting of a fingerprint, to
   store next to its bits.
 - `examples/upgrade_to_1_4.py`: report the stored SA scores and canonical SMILES
   that 1.4.0 computes differently.
-
-### Changed
-
-- `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
-  weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
-  (symmetrized SSSR), and the bond indices of molecules read from SMILES.
 
 ### Fixed
 

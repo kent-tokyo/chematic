@@ -357,7 +357,7 @@ impl PySmartsRewriteReport {
 ///
 /// Raises ``ValueError`` for invalid SMARTS.
 #[pyfunction]
-#[pyo3(signature = (old, new, mols, use_chirality = false, *, examples = 1, max_relaxed_conditions = 3, max_attempts = 4096, visit_budget = 1_000_000))]
+#[pyo3(signature = (old, new, mols, use_chirality = true, *, examples = 1, max_relaxed_conditions = 3, max_attempts = 4096, visit_budget = 1_000_000))]
 #[allow(clippy::too_many_arguments)]
 fn compare_smarts_rewrite(
     py: Python<'_>,

@@ -63,16 +63,15 @@ fn sdf_input_chirality_and_errors() {
     let input = dir.path().join("set.sdf");
     std::fs::write(&input, sdf).unwrap();
     let path = input.display().to_string();
-    let (code, out, err) = run(&["smarts-diff", "C[CH](N)O", "C[C@H](N)O", &path]);
-    assert_eq!(code, Some(0), "{out}{err}");
     let (code, out, err) = run(&[
         "smarts-diff",
         "C[CH](N)O",
         "C[C@H](N)O",
         &path,
-        "--use-chirality",
-        "--json",
+        "--ignore-stereo",
     ]);
+    assert_eq!(code, Some(0), "{out}{err}");
+    let (code, out, err) = run(&["smarts-diff", "C[CH](N)O", "C[C@H](N)O", &path, "--json"]);
     assert_eq!(code, Some(1), "{err}");
     let doc: serde_json::Value = serde_json::from_str(&out).unwrap();
     assert_eq!(doc["lost"].as_array().unwrap().len(), 1, "{doc}");

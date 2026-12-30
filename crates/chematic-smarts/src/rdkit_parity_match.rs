@@ -33,11 +33,12 @@ use crate::rdkit_ring_model::{
 };
 
 /// Configuration for [`find_matches_rdkit_parity`] / [`has_match_rdkit_parity_bounded`].
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct RdkitParityConfig {
     /// Everything [`MatchConfig`] already covers (chirality/isotope
     /// enforcement, `max_matches`, `uniquify`, VF2 `max_visit_budget`) —
     /// unaffected by, and orthogonal to, this mode's ring-count model.
+    /// Defaults to [`MatchConfig::ignoring_stereo`], RDKit's default.
     pub base: MatchConfig,
     /// Resource bound on the RDKit-parity ring-count and ring-size candidate
     /// searches. See [`RdkitRingModelBudget`].
@@ -65,6 +66,18 @@ pub struct RdkitParityConfig {
     /// port declines);
     /// [`RdkitRingCountModel::RelevantCycles`] is RDKit 2026.09.1's.
     pub ring_count_model: RdkitRingCountModel,
+}
+
+impl Default for RdkitParityConfig {
+    fn default() -> Self {
+        Self {
+            base: MatchConfig::ignoring_stereo(),
+            ring_model_budget: RdkitRingModelBudget::default(),
+            use_rdkit_parity_aromaticity: false,
+            use_shared_symmetrized_sssr: false,
+            ring_count_model: RdkitRingCountModel::default(),
+        }
+    }
 }
 
 /// The ring list behind `[R<n>]` in [`find_matches_rdkit_parity`].

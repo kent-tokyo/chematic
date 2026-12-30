@@ -513,9 +513,15 @@ fn stereo_search_option_matches_rdkit_enantiomer_behavior() {
     // alanine enantiomers; its default useChirality=False accepts both.
     let target = "N[C@@H](C)C(=O)O";
     let opposite = "N[C@H](C)C(=O)O";
+    // Stereo is matched by default; `--rdkit-parity` follows RDKit's default.
     let default = json_output(&["substructure", target, opposite], "");
-    assert_eq!(default["match_count"], 1);
-    assert_eq!(default["use_chirality"], false);
+    assert_eq!(default["match_count"], 0);
+    assert_eq!(default["use_chirality"], true);
+    for option in ["--ignore-stereo", "--rdkit-parity"] {
+        let ignored = json_output(&["substructure", target, opposite, option], "");
+        assert_eq!(ignored["match_count"], 1, "{option}");
+        assert_eq!(ignored["use_chirality"], false, "{option}");
+    }
     let strict = json_output(&["substructure", target, opposite, "--use-chirality"], "");
     assert_eq!(strict["match_count"], 0);
     assert_eq!(strict["use_chirality"], true);

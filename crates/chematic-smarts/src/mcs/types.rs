@@ -26,10 +26,11 @@ pub enum AtomCompare {
 /// Bond-level comparison mode for MCS search.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum BondCompare {
-    /// Bonds match only if they have the same normalized order (Up/Down → Single).
-    /// This is the default.
+    /// Bonds match if they have the same order; a single and an aromatic bond
+    /// also match each other. This is the default.
     ///
-    /// Equivalent to RDKit's `rdFMCS.BondCompare.CompareOrderExact`.
+    /// RDKit's default, `rdFMCS.BondCompare.CompareOrder`. Up to 1.4 it was
+    /// `CompareOrderExact`: see [`find_mcs_order_exact_checked`].
     #[default]
     OrderOrAromatic,
     /// Any bond order matches any other bond order.
@@ -68,14 +69,14 @@ impl From<&AtomCompare> for McsAtomComparison {
 }
 
 /// Bond comparison for [`find_mcs_with_comparison_checked`]: every
-/// [`BondCompare`] mode plus RDKit's default `CompareOrder`.
+/// [`BondCompare`] mode plus RDKit's `CompareOrderExact`.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum McsBondComparison {
-    /// [`BondCompare::OrderOrAromatic`] (RDKit `CompareOrderExact`).
+    /// Only equal orders match (RDKit `CompareOrderExact`).
     #[default]
     OrderExact,
-    /// RDKit `CompareOrder` (RDKit's FMCS default): single and aromatic bonds
+    /// [`BondCompare::OrderOrAromatic`]: RDKit `CompareOrder` (its FMCS default): single and aromatic bonds
     /// may match each other; other orders must match exactly (aromatic never
     /// matches double). E.g. benzene and cyclohexane share their ring.
     Order,
@@ -86,7 +87,7 @@ pub enum McsBondComparison {
 impl From<&BondCompare> for McsBondComparison {
     fn from(compare: &BondCompare) -> Self {
         match compare {
-            BondCompare::OrderOrAromatic => Self::OrderExact,
+            BondCompare::OrderOrAromatic => Self::Order,
             BondCompare::Any => Self::Any,
         }
     }

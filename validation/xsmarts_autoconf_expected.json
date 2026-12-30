@@ -9,6 +9,22 @@
   },
   "flag_count": 83,
   "differing": {
+    "match.atom_chirality": {
+      "rdkit": "ignored",
+      "chematic": "enforced",
+      "class": "policy_specification_default",
+      "note": "RDKit ignores `@` in a query unless useChirality=True.",
+      "compatibility_option": true,
+      "decision": "chematic matches stereo marks by default since 1.5.0. `use_chirality=False`, `rdkit_compat` and `find_matches_rdkit_parity` ignore them like RDKit."
+    },
+    "match.bond_stereo": {
+      "rdkit": "ignored",
+      "chematic": "enforced",
+      "class": "policy_specification_default",
+      "note": "RDKit ignores `/` and `\\` in a query unless useChirality=True.",
+      "compatibility_option": true,
+      "decision": "chematic matches stereo marks by default since 1.5.0. `use_chirality=False`, `rdkit_compat` and `find_matches_rdkit_parity` ignore them like RDKit."
+    },
     "smirks.colon_product_bond": {
       "rdkit": "aromatic_flag_set",
       "chematic": "UNKNOWN",

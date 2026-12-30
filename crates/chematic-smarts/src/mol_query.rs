@@ -493,7 +493,7 @@ fn matches_impl(
     }
     let config = MatchConfig {
         uniquify: false,
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     };
     let mut seen = rustc_hash::FxHashSet::<Vec<usize>>::default();
     let radicals = query_radicals(query_mol);
@@ -762,7 +762,7 @@ mod tests {
         ] {
             let q = crate::parse_smarts(smarts).unwrap();
             assert_eq!(
-                crate::has_match_with_config(&q, &target, &crate::MatchConfig::default()),
+                crate::has_match_with_config(&q, &target, &crate::MatchConfig::ignoring_stereo()),
                 want,
                 "{smarts}"
             );

@@ -1,10 +1,9 @@
 //! MCS with RDKit `rdFMCS.FindMCS` defaults for Rust callers.
 //!
-//! The Python `find_mcs*` functions, the WASM `mcs_*_json*` functions and the
-//! MCP `find_mcs*` tools use these defaults. The Rust [`find_mcs`],
-//! [`find_mcs_with_config`] and [`find_mcs_with_config_checked`] keep their
-//! historical defaults (`CompareOrderExact` bonds, atom-first objective),
-//! so existing Rust callers get unchanged results.
+//! The Python `find_mcs*` functions, the WASM `mcs_*_json*` functions, the
+//! MCP `find_mcs*` tools and, since 1.5, the Rust [`find_mcs`],
+//! [`find_mcs_with_config`] and [`find_mcs_with_config_checked`] use these
+//! defaults.
 //!
 //! [`find_mcs`]: crate::find_mcs
 //! [`find_mcs_with_config`]: crate::find_mcs_with_config
@@ -56,10 +55,21 @@ mod tests {
             counts(find_mcs_rdkit_default_checked(&[&benzene, &cyclohexane])),
             (8, 8, true)
         );
-        // The historical Rust default keeps CompareOrderExact.
-        let legacy =
-            crate::find_mcs_with_config_checked(&[&benzene, &cyclohexane], &McsConfig::default());
-        assert_eq!(counts(legacy), (3, 2, true));
+        let config = McsConfig::default();
+        assert_eq!(
+            counts(crate::find_mcs_with_config_checked(
+                &[&benzene, &cyclohexane],
+                &config
+            )),
+            (8, 8, true)
+        );
+        assert_eq!(
+            counts(crate::find_mcs_order_exact_checked(
+                &[&benzene, &cyclohexane],
+                &config
+            )),
+            (3, 2, true)
+        );
     }
 
     #[test]

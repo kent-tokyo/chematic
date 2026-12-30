@@ -165,6 +165,7 @@ mod mol_depict;
 mod mol_descriptors;
 mod mol_edit;
 mod smarts_explain;
+mod smiles_lone_pair;
 pub use fragmentation::*;
 mod mol_fingerprints;
 mod mol_io;
@@ -202,6 +203,7 @@ pub use mol_reactions::*;
 pub use nucleic_acid::*;
 pub use pipeline_v2::embed_pipeline_v2_json;
 pub use rdkit_compat::*;
+pub use smiles_lone_pair::*;
 pub use stereo_cleanup::*;
 
 #[wasm_bindgen(start)]
@@ -368,9 +370,16 @@ impl MolHandle {
         chematic_chem::molecular_weight(&self.inner)
     }
 
-    /// Topological polar surface area (Å²).
+    /// Topological polar surface area (Å²): the N and O contributions, like
+    /// RDKit's default.
     pub fn tpsa(&self) -> f64 {
         chematic_chem::tpsa(&self.inner)
+    }
+
+    /// TPSA (Å²) with the S and P contributions as well (RDKit's
+    /// `includeSandP=True`). Up to 1.4 this was `tpsa`.
+    pub fn tpsa_including_s_and_p(&self) -> f64 {
+        chematic_chem::tpsa_including_s_and_p(&self.inner)
     }
 
     /// Returns `true` if the molecule satisfies Lipinski's Rule of Five.

@@ -615,7 +615,7 @@ pub fn parse_reaction_query(s: &str) -> Result<ReactionQuery, ReactionQueryError
 fn first_match_config() -> MatchConfig {
     MatchConfig {
         max_matches: Some(1),
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     }
 }
 

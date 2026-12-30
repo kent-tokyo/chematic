@@ -161,3 +161,20 @@ fn polar_types_match_frozen_ring_typing() {
         }
     }
 }
+
+#[test]
+fn default_leaves_out_s_and_p() {
+    // RDKit 2026.09.3 `CalcTPSA(mol)` and `CalcTPSA(mol, includeSandP=True)`.
+    for (smiles, default, with_s_and_p) in [
+        ("CS(C)=O", 17.07, 36.28),
+        ("c1ccsc1", 0.0, 28.24),
+        ("COP(=O)(OC)OC", 44.76, 54.57),
+        ("OC1=CC=CC=C1", 20.23, 20.23),
+    ] {
+        let mol = chematic_smiles::parse(smiles).unwrap();
+        assert!((tpsa(&mol) - default).abs() < 1e-9, "{smiles}");
+        assert!((tpsa_including_s_and_p(&mol) - with_s_and_p).abs() < 1e-9, "{smiles}");
+        let per_atom: f64 = tpsa_per_atom(&mol).iter().sum();
+        assert!((per_atom - default).abs() < 1e-9, "{smiles}");
+    }
+}

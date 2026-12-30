@@ -142,9 +142,29 @@ fn test_isotope_enforced_by_default_like_rdkit() {
 }
 
 #[test]
-fn directional_bonds_match_without_stereo_like_rdkit() {
+fn stereo_marks_are_matched_by_default() {
     let count =
         |q: &str, s: &str| find_matches(&parse_smarts(q).unwrap(), &parse(s).unwrap()).len();
+    assert_eq!(count("F/C=C/F", "F/C=C/F"), 1);
+    assert_eq!(count("F/C=C/F", "F/C=C\\F"), 0);
+    assert_eq!(count("N[C@@H](C)O", "N[C@@H](C)O"), 1);
+    assert_eq!(count("N[C@@H](C)O", "N[C@H](C)O"), 0);
+    assert_eq!(count("[$(N[C@@H](C)O)]", "N[C@H](C)O"), 0);
+    // A set decides per pattern whether stereo applies.
+    let set = SmartsSet::from_smarts(["N[C@@H](C)O", "NC(C)O", "N[C@H](C)O"]).unwrap();
+    assert_eq!(set.matching_indices(&parse("N[C@H](C)O").unwrap()), [1, 2]);
+}
+
+#[test]
+fn directional_bonds_match_without_stereo_like_rdkit() {
+    let count = |q: &str, s: &str| {
+        find_matches_with_config(
+            &parse_smarts(q).unwrap(),
+            &parse(s).unwrap(),
+            &MatchConfig::ignoring_stereo(),
+        )
+        .len()
+    };
     assert_eq!(count("C/C", "CC"), 1);
     assert_eq!(count("c/c", "c1ccccc1"), 6);
     assert_eq!(count("c\\c", "c1ccccc1"), 6);

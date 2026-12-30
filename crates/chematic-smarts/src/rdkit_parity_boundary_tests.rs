@@ -164,7 +164,7 @@ fn candidate_tristate_and_keyed_cache_boundaries_are_explicit() {
     assert_eq!(other_key, Some(9));
 
     assert!(!eval_chirality(atom, &ctx, 1));
-    let no_chirality = MatchConfig::default();
+    let no_chirality = MatchConfig::ignoring_stereo();
     let no_chirality_ctx = EvalCtx {
         config: &no_chirality,
         ..ctx

@@ -120,7 +120,7 @@ def main() -> int:
         rd_mol = Chem.MolFromSmiles(smiles)
         if rd_mol is None:
             raise RuntimeError(f"RDKit rejected public probe {case_id}: {smiles}")
-        expected = rdMolDescriptors.CalcTPSA(rd_mol, includeSandP=True)
+        expected = rdMolDescriptors.CalcTPSA(rd_mol)
         actual = chematic_tpsa(cli, smiles)
         rows.append(
             {
@@ -145,7 +145,7 @@ def main() -> int:
         "oracle": {
             "engine": "RDKit",
             "version": Chem.rdBase.rdkitVersion,
-            "operation": "rdMolDescriptors.CalcTPSA(includeSandP=True)",
+            "operation": "rdMolDescriptors.CalcTPSA",
         },
         "implementation": {
             "engine": "chematic",

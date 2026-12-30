@@ -25,7 +25,7 @@ impl PySmartsSet {
     /// Compile ``patterns``; raises ``ValueError`` naming the first pattern
     /// that does not parse.
     #[new]
-    #[pyo3(signature = (patterns, use_chirality=false, use_isotopes=true))]
+    #[pyo3(signature = (patterns, use_chirality=true, use_isotopes=true))]
     fn new(patterns: Vec<String>, use_chirality: bool, use_isotopes: bool) -> PyResult<Self> {
         let set = SmartsSet::from_smarts(&patterns)
             .map_err(|e| crate::errors::malformed("smarts", e.to_string()))?

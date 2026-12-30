@@ -444,7 +444,7 @@ fn bond_first_reaches_dense_component_after_finding_larger_chain() {
 
 #[test]
 fn bond_first_can_grow_through_a_later_common_edge() {
-    use crate::{McsObjective, find_mcs_with_objective_checked};
+    use crate::McsObjective;
 
     for (left, right, expected) in [
         ("C1NOS1", "CSON", (4, 3)),
@@ -461,10 +461,12 @@ fn bond_first_can_grow_through_a_later_common_edge() {
     ] {
         let left = parse(left).unwrap();
         let right = parse(right).unwrap();
-        let result = find_mcs_with_objective_checked(
+        let result = find_mcs_with_comparison_checked(
             &[&left, &right],
             &McsConfig::default(),
             McsObjective::BondCount,
+            McsAtomComparison::Elements,
+            McsBondComparison::OrderExact,
         );
         assert!(matches!(result, McsOutcome::Exhaustive(_)));
         let q = result.into_query();
