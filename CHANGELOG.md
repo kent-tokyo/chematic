@@ -41,6 +41,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Rust `find_mcs*` use RDKit's defaults**, as Python, WASM and MCP already do: a
   single bond may match an aromatic one, and bonds are maximized before atoms.
   The previous search is `find_mcs_order_exact_checked`.
+- **WASM `standardize_smiles` does what Python `Mol.standardize()` does**: it keeps
+  every fragment, neutralizes charges, removes explicit hydrogens and picks the
+  canonical tautomer. Before, it returned the neutralized largest fragment; for
+  that, call `standardize_smiles_report_json(smiles, true, true, false, false)`.
 - `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
   weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
   (symmetrized SSSR), and the bond indices of molecules read from SMILES.

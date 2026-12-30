@@ -717,7 +717,11 @@ pub fn find_reaction_center_json(reaction_smiles: &str) -> String {
 
 /// Standardize a SMILES string and return the canonical SMILES of the result.
 ///
-/// Applies: largest fragment extraction → charge neutralization.
+/// Same as Python `Mol.standardize()` and Rust `standardize` with the default
+/// options: keeps every fragment, neutralizes charges, removes explicit
+/// hydrogens and picks the canonical tautomer. For other choices use
+/// `standardize_smiles_report_json`; up to 1.4 this function kept the largest
+/// fragment and neutralized it, which are its first two flags.
 /// Returns `"error:<msg>"` on parse failure.
 #[wasm_bindgen]
 pub fn standardize_smiles(smiles: &str) -> String {
@@ -734,9 +738,8 @@ pub fn standardize_smiles(smiles: &str) -> String {
     if mol.atom_count() > WASM_MAX_ATOMS {
         return format!("error:SMILES exceeds maximum atom count ({WASM_MAX_ATOMS})");
     }
-    let mol = chematic_chem::largest_fragment(&mol);
-    let mol = chematic_chem::neutralize_charges(&mol);
-    chematic_smiles::canonical_smiles(&mol)
+    let options = chematic_chem::StandardizeOptions::default();
+    chematic_smiles::canonical_smiles(&chematic_chem::standardize(&mol, &options))
 }
 
 /// Standardize a SMILES string and return result SMILES plus an audit report as JSON.

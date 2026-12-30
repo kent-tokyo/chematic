@@ -3065,6 +3065,27 @@ fn neutralize_charges_removes_charges() {
 }
 
 #[test]
+fn standardize_smiles_is_the_default_pipeline() {
+    for (smiles, expected) in [
+        ("[Na+].CC(=O)[O-]", None),
+        ("OC1=CC=CC=N1", None),
+        ("[H]OCC", Some("C(C)O")),
+        ("CC.CCC", Some("CCC.CC")),
+    ] {
+        let default = chematic_chem::standardize(
+            &chematic_smiles::parse(smiles).unwrap(),
+            &chematic_chem::StandardizeOptions::default(),
+        );
+        let result = standardize_smiles(smiles);
+        assert_eq!(result, chematic_smiles::canonical_smiles(&default));
+        if let Some(expected) = expected {
+            assert_eq!(result, expected);
+        }
+    }
+    assert!(standardize_smiles("C(").starts_with("error:"));
+}
+
+#[test]
 fn standardize_smiles_report_json_includes_audit_report() {
     let json = standardize_smiles_report_json("CC.CCC", true, false, false, false);
     assert!(json.contains("\"smiles\""), "missing smiles: {json}");

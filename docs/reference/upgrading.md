@@ -39,6 +39,7 @@ Also since 0.4.29:
 | `tpsa` and `tpsa_per_atom` include S and P | N and O only, like RDKit's default; the old value is `tpsa_including_s_and_p` |
 | `@` and `/` in a SMARTS query are ignored | They must agree with the molecule; `use_chirality=False` or `MatchConfig::ignoring_stereo()` ignores them |
 | Rust `find_mcs*`: bonds of equal order, atoms first | RDKit's defaults; the old search is `find_mcs_order_exact_checked` |
+| WASM `standardize_smiles` returns the neutralized largest fragment | Same as Python `Mol.standardize()`: all fragments, canonical tautomer; for the old steps use `standardize_smiles_report_json(smiles, true, true, false, false)` |
 
 ## 1.3 to 1.4
 
