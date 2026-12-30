@@ -36,6 +36,7 @@ mod canonical_partition;
 pub mod canonical_search;
 pub mod cx;
 pub mod error;
+mod ez_conflict;
 pub mod parser;
 pub mod random_smiles;
 pub mod rdkit;
@@ -80,10 +81,10 @@ pub use rdkit::{
     rdkit_all_conformer_best_rms_to_ref, rdkit_atom_environment,
     rdkit_atom_environment_with_limits, rdkit_atom_stereocenter_counts, rdkit_best_rms,
     rdkit_calc_rms, rdkit_canonical_rank_atoms, rdkit_canonical_smiles, rdkit_canonical_tautomer,
-    rdkit_canonical_tautomer_keeping_hs, rdkit_chiral_centers, rdkit_cleanup_canonical_smiles,
-    rdkit_cleanup_edits, rdkit_cleanup_smiles, rdkit_crippen_contribs,
-    rdkit_crippen_contribs_no_hs, rdkit_crippen_logp_mr, rdkit_cx_smarts, rdkit_cx_smiles,
-    rdkit_detect_chemistry_problems, rdkit_detect_chemistry_problems_sanitized,
+    rdkit_canonical_tautomer_keeping_hs, rdkit_canonical_tautomer_molecule, rdkit_chiral_centers,
+    rdkit_cleanup_canonical_smiles, rdkit_cleanup_edits, rdkit_cleanup_smiles,
+    rdkit_crippen_contribs, rdkit_crippen_contribs_no_hs, rdkit_crippen_logp_mr, rdkit_cx_smarts,
+    rdkit_cx_smiles, rdkit_detect_chemistry_problems, rdkit_detect_chemistry_problems_sanitized,
     rdkit_distance_matrix, rdkit_distance_matrix_3d, rdkit_distance_matrix_3d_checked,
     rdkit_distance_matrix_flat, rdkit_enumerate_tautomers, rdkit_enumerate_tautomers_with_callback,
     rdkit_fragment_smiles, rdkit_hybridizations, rdkit_hydrogen_suppressed,

@@ -167,15 +167,19 @@ fn mono_mass(element: Element) -> f64 {
 
 /// Compute the average molecular weight (Da).
 ///
-/// Sums the average atomic mass of all heavy atoms plus each atom's implicit
-/// hydrogen contribution (1.008 Da per H).
+/// Sums the average atomic mass of all atoms plus each atom's implicit
+/// hydrogen contribution (1.008 Da per H). An atom with an isotope label
+/// counts with the mass of that nuclide, as in RDKit's `Descriptors.MolWt`.
 pub fn molecular_weight(mol: &Molecule) -> f64 {
     let mut mw = 0.0f64;
     for (idx, atom) in mol.atoms() {
         if atom.wildcard {
             continue;
         }
-        mw += avg_mass(atom.element);
+        mw += match atom.isotope {
+            None | Some(0) => avg_mass(atom.element),
+            Some(isotope) => rdkit_isotope_mass(atom.element, isotope),
+        };
         let h = implicit_hcount(mol, idx);
         mw += h as f64 * 1.008;
     }

@@ -424,7 +424,7 @@ fn finish_parent_result(
     }
 }
 
-/// Like [`canonical_tautomer`], but budget-limited via [`TautomerLimits`]
+/// Like [`native_canonical_tautomer`], but budget-limited via [`TautomerLimits`]
 /// and returns a [`ParentResult`] (status + explainable
 /// [`TautomerAuditRecord`]) instead of a bare `Molecule` -- see
 /// `docs/rfcs/tautomer_parent_identity_phase2_rfc.md` sections 4.2-4.3 and

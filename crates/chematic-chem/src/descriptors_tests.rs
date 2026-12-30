@@ -295,6 +295,19 @@ mod tests {
     }
 
     #[test]
+    fn mw_uses_the_mass_of_a_labelled_isotope() {
+        // RDKit 2026.09.3 Descriptors.MolWt.
+        for (smiles, expected) in [
+            ("[2H]O[2H]", 20.027),
+            ("[13CH4]", 17.035),
+            ("[0CH4]", 16.043),
+        ] {
+            let mw = molecular_weight(&parse(smiles).unwrap());
+            assert!((mw - expected).abs() < 2e-3, "{smiles}: {mw}");
+        }
+    }
+
+    #[test]
     fn rdkit_mw_uses_nuclide_masses_and_mass_number_fallback() {
         let isotope = mol("[13C]");
         assert!(approx(rdkit_molecular_weight(&isotope), 13.00335484, 1e-8));

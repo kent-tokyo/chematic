@@ -13,7 +13,8 @@ converged.
 | Poses closer to crystal structures | `pose_accuracy_conformers()` |
 | A named outcome for every conformer | `etkdg_embed_multiple_confs_mmff_corrected_report(n)` |
 | Fixed atom positions | `rdkit_constrained_embed(...)`, `rdkit_embed_with_coord_map(...)` |
-| Quick rough heavy-atom coordinates | `generate_3d()` |
+| Heavy-atom coordinates (ETKDG, seed 42) | `generate_3d()` |
+| Quick rough heavy-atom coordinates; stereo may be wrong | `generate_3d_dreiding()` |
 
 The other `etkdg_*` methods are specialised or experimental. Their docstrings
 say what they change.

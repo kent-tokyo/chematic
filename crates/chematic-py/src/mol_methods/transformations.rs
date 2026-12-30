@@ -76,16 +76,24 @@ impl Mol {
         Ok(result)
     }
 
-    /// Return the fragment parent, retaining the largest chemically relevant
-    /// fragment and its transformation semantics.
+    /// Return RDKit's fragment parent: cleanup, then the largest fragment.
     fn fragment_parent(&self) -> Mol {
         Mol::bare(chematic_chem::fragment_parent(&self.inner).0)
     }
 
-    /// Return the charge parent (fragment selection followed by charge
-    /// normalization), without removing isotopes or stereochemistry.
+    /// Return RDKit's charge parent: the fragment parent, uncharged.
     fn charge_parent(&self) -> Mol {
         Mol::bare(chematic_chem::charge_parent(&self.inner).0)
+    }
+
+    /// Fragment parent by chematic's own rules (:meth:`fragment_parent` up to 1.4).
+    fn native_fragment_parent(&self) -> Mol {
+        Mol::bare(chematic_chem::native_fragment_parent(&self.inner).0)
+    }
+
+    /// Charge parent by chematic's own rules (:meth:`charge_parent` up to 1.4).
+    fn native_charge_parent(&self) -> Mol {
+        Mol::bare(chematic_chem::native_charge_parent(&self.inner).0)
     }
 
     /// Return the isotope parent while preserving stereochemistry.
@@ -99,8 +107,8 @@ impl Mol {
     }
 
     /// RDKit-compatible ``rdMolStandardize.FragmentParent(mol)``: cleanup,
-    /// then the largest fragment. :meth:`fragment_parent` keeps chematic's
-    /// own rules.
+    /// then the largest fragment. :meth:`fragment_parent` is the same, but does
+    /// not raise where cleanup refuses the molecule.
     fn rdkit_fragment_parent(&self) -> PyResult<Mol> {
         chematic_chem::rdkit_fragment_parent(&self.inner)
             .map(Mol::bare)
@@ -163,13 +171,15 @@ impl Mol {
         }
     }
 
-    /// Return the canonical tautomer as a new Mol.
+    /// Return RDKit's canonical tautomer as a new Mol with the same atom order.
     fn canonical_tautomer(&self) -> Mol {
-        Mol {
-            num_rings_cache: Default::default(),
-            inner: Arc::new(chematic_chem::canonical_tautomer(&self.inner)),
-            props: Default::default(),
-        }
+        Mol::bare(chematic_chem::canonical_tautomer(&self.inner))
+    }
+
+    /// Canonical tautomer by chematic's own rules (:meth:`canonical_tautomer`
+    /// up to 1.4).
+    fn native_canonical_tautomer(&self) -> Mol {
+        Mol::bare(chematic_chem::native_canonical_tautomer(&self.inner))
     }
 
     /// Return the tautomer parent and its computation status.
@@ -224,8 +234,8 @@ impl Mol {
         limits.max_tautomers = max_tautomers;
         limits.timeout_ms = timeout_ms;
 
-        let (fragment, _) = chematic_chem::fragment_parent(&self.inner);
-        let (charge, _) = chematic_chem::charge_parent(&fragment);
+        let (fragment, _) = chematic_chem::native_fragment_parent(&self.inner);
+        let (charge, _) = chematic_chem::native_charge_parent(&fragment);
         let (isotope, _) = chematic_chem::isotope_parent(&charge);
         let (stereo, _) = chematic_chem::stereo_parent(&isotope);
         let result = chematic_chem::super_parent(&self.inner, &limits);
@@ -769,8 +779,8 @@ impl Mol {
     /// RDKit's canonical tautomer as RDKit canonical SMILES:
     /// ``Chem.MolToSmiles(rdMolStandardize.TautomerEnumerator().Canonicalize(m))``
     /// for ``m = Chem.MolFromSmiles(smiles)`` (RDKit 2026.03.1, default
-    /// parameters). Unlike :meth:`canonical_tautomer` (chematic's own
-    /// algorithm) this is a port of RDKit's ``TautomerEnumerator``.
+    /// parameters). :meth:`canonical_tautomer` returns the same molecule as
+    /// a Mol.
     ///
     /// Raises ``ValueError`` for molecules the RDKit port does not model and
     /// for molecules RDKit's sanitization rejects.

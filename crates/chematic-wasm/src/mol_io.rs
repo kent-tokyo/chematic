@@ -22,19 +22,21 @@ pub use sdf_source::roundtrip_sdf_source;
 
 /// Generate 3D coordinates for the molecule and return a PDB string.
 ///
-/// Coordinates are generated using distance-geometry placement with ring templates.
+/// RDKit-compatible ETKDG (seed 42), the same as `generate_3d_etkdg_pdb`: the
+/// coordinates have the stereo of the molecule. DREIDING-minimised coordinates
+/// are returned when embedding fails.
 /// Returns heavy-atom PDB (HETATM records, no explicit H).
 #[wasm_bindgen]
 pub fn generate_3d_pdb(mol: &MolHandle) -> String {
-    let coords = chematic_3d::generate_coords(&mol.inner);
+    let coords = crate::mol_3d::embedded_coords(&mol.inner);
     chematic_3d::write_pdb(&mol.inner, &coords)
 }
 
 /// Generate energy-minimized 3D coordinates and return a PDB string.
 ///
 /// Runs distance-geometry placement followed by gradient-descent force-field
-/// minimization.  Geometry quality is better than `generate_3d_pdb` for
-/// flexible molecules; the force field is approximate (not MMFF94/UFF).
+/// minimization. Faster than `generate_3d_pdb`, but the stereo may be wrong;
+/// the force field is approximate (not MMFF94/UFF).
 #[wasm_bindgen]
 pub fn generate_3d_minimized_pdb(mol: &MolHandle) -> String {
     let coords = chematic_3d::generate_coords(&mol.inner);

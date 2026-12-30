@@ -215,11 +215,32 @@ fn rooted_structural_key(mol: &Molecule, root: AtomIdx) -> String {
 /// in both cases.
 ///
 /// Uses [`TautomerConfig::default`] (all rules, max_iter=16).
-pub fn canonical_tautomer(mol: &Molecule) -> Molecule {
+pub fn native_canonical_tautomer(mol: &Molecule) -> Molecule {
     canonical_tautomer_with_config(mol, &TautomerConfig::default())
 }
 
-/// Like [`canonical_tautomer`] but with explicit configuration.
+/// RDKit's canonical tautomer of `mol` (`TautomerEnumerator.Canonicalize`,
+/// RDKit 2026.09) on the same atoms in the same order.
+///
+/// A stereocentre through which a proton can move loses its configuration, as
+/// in RDKit: L-alanine comes back without `@`. [`native_canonical_tautomer`]
+/// and [`crate::standardize()`] keep it.
+///
+/// Hydrogens that are atoms of `mol` are merged into their neighbours, as
+/// `Chem.MolFromSmiles` does. Where RDKit itself cannot
+/// handle the molecule (its sanitization fails), the result is that of
+/// [`native_canonical_tautomer`], the rules this function used up to 1.4.
+/// [`rdkit_canonical_tautomer_molecule`](chematic_smiles::rdkit_canonical_tautomer_molecule)
+/// reports such a failure instead.
+pub fn canonical_tautomer(mol: &Molecule) -> Molecule {
+    if mol.atom_count() == 0 {
+        return mol.clone();
+    }
+    chematic_smiles::rdkit_canonical_tautomer_molecule(mol)
+        .unwrap_or_else(|_| native_canonical_tautomer(mol))
+}
+
+/// Like [`native_canonical_tautomer`] but with explicit configuration.
 ///
 /// Every internal candidate/ring tie is broken via [`atom_rank`] (see the
 /// "Atom-order canonicalization" section above), computed once from `mol`

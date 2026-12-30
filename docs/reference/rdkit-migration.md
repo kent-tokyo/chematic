@@ -211,7 +211,7 @@ The reproducible CLI regression gate is
   MMFF94 optimization gave RDKit 2026.09.3's coordinates on 299 unseen PDB
   ligands on Linux and Windows
   ([record](https://github.com/kent-tokyo/chematic/blob/main/benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)).
-  `generate_3d`, `embed_pipeline_v2` and ETKDGv4 are separate paths and remain
+  `generate_3d_dreiding`, `embed_pipeline_v2` and ETKDGv4 are separate paths and remain
   experimental. A match on tested molecules does not cover every seed,
   topology or platform.
 - **Rich formats and reactions:** CDXML presentation editing and
@@ -244,9 +244,9 @@ for smiles in ["CC(=O)O", "c1ccccc1O"]:
 ```
 
 Handle parse and compatibility errors in the calling application and record
-the input that failed. `canonical_tautomer()` selects using chematic's own
-rules; use `rdkit_canonical_tautomer()` when migrating RDKit's default
-`TautomerEnumerator.Canonicalize` workflow. Verify SMARTS chirality options
+the input that failed. `canonical_tautomer()` is the same tautomer as a
+`Mol`; `native_canonical_tautomer()` selects using chematic's own rules, which
+`standardize()` also applies. Verify SMARTS chirality options
 and fingerprint parameters against the original workflow.
 
 On the 10,000-row exposed corpus, chematic 1.2.11's RDKit-profile tautomer

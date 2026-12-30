@@ -6,7 +6,7 @@ use chematic_core::{
     AtomIdx, BondIdx, Molecule, MoleculeBuilder, valence_inferred_hcount, validate_valence,
 };
 
-use crate::{hash::mol_hash, hydrogen::remove_hydrogens, tautomer::canonical_tautomer};
+use crate::{hash::mol_hash, hydrogen::remove_hydrogens, tautomer::native_canonical_tautomer};
 
 use super::{
     clone_molecule, is_metal, largest_fragment, neutralize, neutralize_charges,
@@ -167,7 +167,9 @@ pub enum ZwitterionHandling {
 /// Controls which cleaning transformations are applied in a standardization pipeline.
 #[derive(Clone, Debug)]
 pub struct StandardizeOptions {
-    /// Convert to canonical tautomer. Default: `true`.
+    /// Convert to the canonical tautomer of chematic's own rules
+    /// ([`crate::native_canonical_tautomer`]), which keep the stereocentres.
+    /// Default: `true`.
     pub canonical_tautomer: bool,
     /// Neutralize simple formal charges. Default: `true`.
     pub neutralize_charges: bool,
@@ -267,7 +269,7 @@ impl StandardizationPipeline {
             current,
             StandardizationStep::CanonicalTautomer,
             self.options.canonical_tautomer,
-            canonical_tautomer,
+            native_canonical_tautomer,
             &mut steps,
             &mut warnings,
         );
@@ -322,7 +324,11 @@ impl StandardizationPipeline {
         let zwitterion_enabled = self.options.zwitterion_handling == ZwitterionHandling::Normalize;
         current = stage(current, zwitterion_enabled, normalize_zwitterion);
         current = stage(current, self.options.remove_explicit_h, remove_hydrogens);
-        stage(current, self.options.canonical_tautomer, canonical_tautomer)
+        stage(
+            current,
+            self.options.canonical_tautomer,
+            native_canonical_tautomer,
+        )
     }
 
     /// Counter-ions that the largest-fragment stage removes need no balance.
@@ -497,13 +503,14 @@ fn disconnect_metals(mol: &Molecule) -> Molecule {
 /// 1. If `largest_fragment_only`, select the largest connected component.
 /// 2. If `neutralize_charges`, neutralize simple charges.
 /// 3. If `remove_explicit_h`, remove explicit H atoms.
-/// 4. If `canonical_tautomer`, convert to the canonical tautomer.
+/// 4. If `canonical_tautomer`, convert to the canonical tautomer of
+///    chematic's own rules.
 ///
 /// Useful for cleaning pasted structures or database entries.
 ///
 /// With `canonical_tautomer` enabled (the default), a stereocenter's CIP
 /// (R/S) label can legitimately change even though its real spatial
-/// configuration never moves -- see [`crate::tautomer::canonical_tautomer`]'s
+/// configuration never moves -- see [`crate::tautomer::native_canonical_tautomer`]'s
 /// own doc comment (issue #402) before treating a pre- vs. post-standardize
 /// CIP-label difference as a bug on its own.
 pub fn standardize(mol: &Molecule, opts: &StandardizeOptions) -> Molecule {

@@ -204,6 +204,7 @@ group. An oxime therefore no longer reaches its N-hydroxy enamine (`CC=NO` to
 `ONC=C`), which matched the `C=C-N-O` part of nitroalkenes, and N-alkyl imines
 no longer reach enamines. That change left `canonical_tautomer` the same for
 the 1,200 molecules with a non-aromatic `C=N` in the three corpora below.
+(`canonical_tautomer` in this section is `native_canonical_tautomer` since 1.5.)
 
 Since 1.2.11 the reverse shift, N-H onto carbon (`N(H)-C=C` to `N=C-C(H)`),
 follows RDKit too: from an `NH2` or `NH`-aryl donor ("aliphatic imine r"), or

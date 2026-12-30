@@ -151,7 +151,7 @@
       {"smiles": "CC(=O)CC(=O)C", "canonical_smiles": "C(C(C)=O)C(=O)C"},
       {"smiles": "CC(=O)C", "canonical_smiles": "C(C)(=O)C"},
       {"smiles": "c1[nH]ccn1", "canonical_smiles": "c1ncc[nH]1"},
-      {"smiles": "CC1=CC=CC=C1", "canonical_smiles": "C=1(C=CC=CC=1)C"}
+      {"smiles": "CC1=CC=CC=C1", "canonical_smiles": "c1ccc(C)cc1"}
     ]
   },
   "neutralize_charges_contract": {

@@ -41,6 +41,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Rust `find_mcs*` use RDKit's defaults**, as Python, WASM and MCP already do: a
   single bond may match an aromatic one, and bonds are maximized before atoms.
   The previous search is `find_mcs_order_exact_checked`.
+- **WASM `standardize_smiles` does what Python `Mol.standardize()` does**: it keeps
+  every fragment, neutralizes charges, removes explicit hydrogens and picks the
+  canonical tautomer. Before, it returned the neutralized largest fragment; for
+  that, call `standardize_smiles_report_json(smiles, true, true, false, false)`.
+- **Python `Mol.generate_3d()` uses ETKDG**, like `bulk.generate_3d` and
+  `generate_3d_etkdg`. The coordinates now have the stereo of the molecule: among
+  21 drug-like molecules with stereocentres, the old ones had it for 4. It takes
+  about 15 ms per molecule instead of 1.4 ms. The old method is
+  `generate_3d_dreiding()`. The MCP tool `generate_3d` and WASM
+  `generate_3d_coords_json` and `generate_3d_pdb` use ETKDG too; the old WASM
+  coordinates are `generate_3d_dreiding_coords_json`.
+- **`canonical_tautomer`, `fragment_parent` and `charge_parent` return RDKit's
+  molecules** (`TautomerEnumerator.Canonicalize`, `FragmentParent` and
+  `ChargeParent`), in Rust, Python and WASM. The tautomer keeps the atom order
+  and merges explicit hydrogen atoms. The CLI
+  columns `parent_smiles` and `tautomer_smiles` follow. As in RDKit, a
+  stereocentre through which a proton can move loses its configuration in the
+  canonical tautomer. The previous results are `native_canonical_tautomer`,
+  `native_fragment_parent` and `native_charge_parent` (WASM:
+  `native_fragment_parent_json`, `native_charge_parent_json`). `standardize`,
+  `super_parent`, `tautomer_parent` and the tautomer modes of canonical SMILES
+  keep chematic's own rules and values.
+- **`mw` uses the mass of the isotope** for labelled atoms, like RDKit's
+  `Descriptors.MolWt`: `[2H]O[2H]` weighs 20.03, not 18.02.
+- **Contradictory `/` and `\` marks are a parse error.** `C/C(\F)=C/F` puts both
+  substituents of one double-bond end on the same side; it was read as Z. The error
+  is `SmilesError::ConflictingBondDirections`. Marks on a double bond that cannot
+  have E/Z are read as before.
+- **WASM `enumerate_stereo_isomers_json` covers the same stereo as Python and
+  Rust**: also N, S and P centres and double bonds. The limit of 6 counts them too.
 - `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
   weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
   (symmetrized SSSR), and the bond indices of molecules read from SMILES.

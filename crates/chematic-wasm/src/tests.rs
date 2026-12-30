@@ -1086,6 +1086,15 @@ fn generate_3d_pdb_benzene_has_6_hetatm_lines() {
 }
 
 #[test]
+fn generate_3d_defaults_are_etkdg() {
+    let mol = parse("C[C@H](O)[C@@H](F)Cl");
+    let coords = generate_3d_coords_json(&mol);
+    assert_eq!(coords, generate_3d_etkdg_coords_json(&mol));
+    assert_ne!(coords, generate_3d_dreiding_coords_json(&mol));
+    assert_eq!(generate_3d_pdb(&mol), generate_3d_etkdg_pdb(&mol));
+}
+
+#[test]
 fn generate_3d_pdb_aspirin_no_nan() {
     let mol = parse("CC(=O)Oc1ccccc1C(=O)O");
     let pdb = generate_3d_pdb(&mol);
@@ -2482,12 +2491,31 @@ fn enumerate_stereo_isomers_keeps_specified_centers() {
 
 #[test]
 fn enumerate_stereo_isomers_does_not_count_ch2() {
-    for smiles in ["CCCCCCCCC", "CS(=O)CC"] {
+    for smiles in ["CCCCCCCCC", "CC(C)CC(C)C"] {
         let mol = parse(smiles);
         let json = enumerate_stereo_isomers_json(&mol).unwrap();
         assert_eq!(json.matches("\"smiles\"").count(), 1, "{json}");
         let own = chematic_smiles::canonical_smiles(&mol.inner);
         assert!(json.contains(&format!("\"{own}\"")), "{json}");
+    }
+}
+
+#[test]
+fn enumerate_stereo_isomers_covers_sulfur_phosphorus_and_double_bonds() {
+    for (smiles, isomers) in [
+        ("CS(=O)CC", 2),
+        ("CCP(=O)(C)OC", 2),
+        ("CC=CC", 2),
+        ("CC=CC(F)Cl", 4),
+        ("C/C=C/C", 1),
+    ] {
+        let mol = parse(smiles);
+        let json = enumerate_stereo_isomers_json(&mol).unwrap();
+        assert_eq!(json.matches("\"smiles\"").count(), isomers, "{json}");
+        assert_eq!(
+            chematic_chem::enumerate_stereoisomers(&mol.inner).len(),
+            isomers
+        );
     }
 }
 
@@ -3062,6 +3090,27 @@ fn neutralize_charges_removes_charges() {
     let mol = parse("CC(=O)[O-]");
     let neutral = neutralize_charges(&mol);
     assert_eq!(neutral.formal_charge_sum(), 0);
+}
+
+#[test]
+fn standardize_smiles_is_the_default_pipeline() {
+    for (smiles, expected) in [
+        ("[Na+].CC(=O)[O-]", None),
+        ("OC1=CC=CC=N1", None),
+        ("[H]OCC", Some("C(C)O")),
+        ("CC.CCC", Some("CCC.CC")),
+    ] {
+        let default = chematic_chem::standardize(
+            &chematic_smiles::parse(smiles).unwrap(),
+            &chematic_chem::StandardizeOptions::default(),
+        );
+        let result = standardize_smiles(smiles);
+        assert_eq!(result, chematic_smiles::canonical_smiles(&default));
+        if let Some(expected) = expected {
+            assert_eq!(result, expected);
+        }
+    }
+    assert!(standardize_smiles("C(").starts_with("error:"));
 }
 
 #[test]

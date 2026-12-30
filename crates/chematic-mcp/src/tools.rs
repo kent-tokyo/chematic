@@ -21,7 +21,7 @@ mod trajectory_convert;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use chematic_3d::{generate_and_minimize_dreiding, write_xyz};
+use chematic_3d::{embed_or_dreiding, write_xyz};
 use chematic_core::{Atom, AtomIdx, BondOrder, Element, MoleculeBuilder};
 use chematic_fp::{BitVec2048, ecfp4, tanimoto_ecfp4};
 use chematic_mol::{MolJsonParseLimits, parse_moljson_with_limits, write_cml, write_moljson};
@@ -566,7 +566,7 @@ fn tool_parse_iupac_name(args: &Value) -> Result<Value, ToolCallError> {
 fn tool_generate_3d(args: &Value) -> Result<Value, ToolCallError> {
     let smiles = get_str(args, "smiles")?;
     let mol = parse_mol_arg(smiles)?;
-    let coords = generate_and_minimize_dreiding(&mol);
+    let coords = embed_or_dreiding(&mol).coords;
     let xyz = write_xyz(&mol, &coords, smiles);
     Ok(json!({
         "xyz": xyz,

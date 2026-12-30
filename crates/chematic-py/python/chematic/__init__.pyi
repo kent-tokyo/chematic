@@ -2581,7 +2581,32 @@ class Mol:
         ...
 
     def fragment_parent(self) -> Mol:
+        """RDKit's fragment parent: cleanup, then the largest fragment.
+
+        The same molecule as :meth:`rdkit_fragment_parent`. Where cleanup
+        refuses the input (see :meth:`cleanup`), the result is that of
+        :meth:`native_fragment_parent` instead of an exception.
+
+        Returns:
+            New Mol. Python properties are not copied.
+        """
+        ...
+
+    def charge_parent(self) -> Mol:
+        """RDKit's charge parent: the fragment parent, uncharged and cleaned up.
+
+        The same molecule as :meth:`rdkit_charge_parent`, with the fallback of
+        :meth:`fragment_parent`. A quaternary ammonium ion stays charged.
+
+        Returns:
+            New Mol. Python properties are not copied.
+        """
+        ...
+
+    def native_fragment_parent(self) -> Mol:
         """Select one fragment using chematic's native fragment policy.
+
+        This was :meth:`fragment_parent` up to 1.4.
 
         Returns:
             New Mol selected by salt/water/ion classification, then heavy-atom
@@ -2591,8 +2616,10 @@ class Mol:
         """
         ...
 
-    def charge_parent(self) -> Mol:
+    def native_charge_parent(self) -> Mol:
         """Select a fragment, then apply native local charge neutralization.
+
+        This was :meth:`charge_parent` up to 1.4.
 
         Returns:
             New Mol. Neutralizes supported carbon-bound O- and protonated N+/O+
@@ -2746,7 +2773,22 @@ class Mol:
         ...
 
     def canonical_tautomer(self) -> Mol:
-        """Return the canonical tautomer as a new Mol."""
+        """RDKit's canonical tautomer as a new Mol with the same atom order.
+
+        The molecule of ``TautomerEnumerator().Canonicalize(mol)``;
+        :meth:`rdkit_canonical_tautomer` gives its RDKit SMILES. As in RDKit, a
+        stereocentre through which a proton can move loses its configuration
+        (L-alanine comes back without ``@``). Explicit hydrogen atoms are merged
+        into their neighbours. Where RDKit cannot sanitize the
+        molecule, the result is that of :meth:`native_canonical_tautomer`.
+        """
+        ...
+
+    def native_canonical_tautomer(self) -> Mol:
+        """Canonical tautomer by chematic's own rules, as :meth:`standardize` uses.
+
+        It keeps stereocentres. This was :meth:`canonical_tautomer` up to 1.4.
+        """
         ...
 
     def enumerate_tautomers(self) -> list[Mol]:
@@ -2992,7 +3034,12 @@ class Mol:
     # -- 3D generation -------------------------------------------------------
 
     def generate_3d(self) -> list[list[float]]:
-        """Generate 3D coordinates (distance geometry + DREIDING minimization).
+        """Generate 3D coordinates with RDKit-compatible ETKDG (seed 42).
+
+        The same coordinates as :meth:`generate_3d_etkdg` and
+        :func:`chematic.bulk.generate_3d`: they keep the stereo of the molecule,
+        and DREIDING-minimised coordinates are returned when embedding fails.
+        :meth:`generate_3d_dreiding` is the faster method used up to 1.4.
 
         Returns a list of ``[x, y, z]`` lists (Å), one per heavy atom.
         Use the returned coords with :meth:`whim`, :meth:`getaway`,
@@ -3002,6 +3049,14 @@ class Mol:
 
             coords = mol.generate_3d()
             pdb = mol.to_pdb(coords)
+        """
+        ...
+
+    def generate_3d_dreiding(self) -> list[list[float]]:
+        """Generate rough 3D coordinates (distance geometry + DREIDING minimization).
+
+        About ten times as fast as :meth:`generate_3d`, but the coordinates often
+        do not have the configuration of the molecule's stereocentres.
         """
         ...
 

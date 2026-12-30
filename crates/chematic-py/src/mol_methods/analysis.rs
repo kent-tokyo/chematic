@@ -624,12 +624,28 @@ impl Mol {
     // 3D coordinate generation
     // -----------------------------------------------------------------------
 
-    /// Generate 3D coordinates using distance geometry + DREIDING minimization.
+    /// Generate 3D coordinates with RDKit-compatible ETKDG (seed 42).
+    ///
+    /// The same coordinates as :meth:`generate_3d_etkdg` and
+    /// :func:`chematic.bulk.generate_3d`: they keep the stereo of the molecule,
+    /// and DREIDING-minimised coordinates are returned when embedding fails.
+    /// :meth:`generate_3d_dreiding` is the faster method used up to 1.4.
     ///
     /// Returns a list of ``[x, y, z]`` lists (Å), one per heavy atom.
     /// Use the returned coords with :meth:`whim`, :meth:`getaway`,
     /// :meth:`mmff94_energy_breakdown`, :meth:`to_pdb`, etc.
     fn generate_3d(&self) -> Vec<Vec<f64>> {
+        let coords = embedded_coords(&self.inner);
+        coords.points.iter().map(|p| vec![p.x, p.y, p.z]).collect()
+    }
+
+    /// Generate rough 3D coordinates using distance geometry + DREIDING
+    /// minimization.
+    ///
+    /// About ten times as fast as :meth:`generate_3d`, but the coordinates often
+    /// do not have the configuration of the molecule's stereocentres.
+    /// Returns a list of ``[x, y, z]`` lists (Å), one per heavy atom.
+    fn generate_3d_dreiding(&self) -> Vec<Vec<f64>> {
         let coords = chematic_3d::generate_and_minimize_dreiding(&self.inner);
         coords.points.iter().map(|p| vec![p.x, p.y, p.z]).collect()
     }

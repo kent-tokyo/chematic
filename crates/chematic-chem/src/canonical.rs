@@ -4,7 +4,7 @@ use chematic_core::Molecule;
 use chematic_smiles::canonical_smiles;
 
 use crate::standardize::{remove_isotopes, remove_stereo, strip_charges};
-use crate::tautomer::canonical_tautomer;
+use crate::tautomer::native_canonical_tautomer;
 
 /// Canonicalization mode for [`canonical_smiles_mode`].
 ///
@@ -20,7 +20,8 @@ pub enum CanonicalMode {
     /// Backbone topology only: charges, isotopes, and stereo removed.
     /// Element symbols and bond orders are preserved.
     Backbone,
-    /// Canonical tautomer, then canonical SMILES.
+    /// Canonical tautomer of chematic's own rules
+    /// ([`native_canonical_tautomer`]), then canonical SMILES.
     /// Useful for tautomer-invariant matching.
     Tautomer,
     /// Canonical tautomer + stereo removal.
@@ -48,9 +49,9 @@ pub fn canonical_smiles_mode(mol: &Molecule, mode: CanonicalMode) -> String {
             let m = strip_charges(&m);
             canonical_smiles(&m)
         }
-        CanonicalMode::Tautomer => canonical_smiles(&canonical_tautomer(mol)),
+        CanonicalMode::Tautomer => canonical_smiles(&native_canonical_tautomer(mol)),
         CanonicalMode::NoStereoTautomer => {
-            canonical_smiles(&remove_stereo(&canonical_tautomer(mol)))
+            canonical_smiles(&remove_stereo(&native_canonical_tautomer(mol)))
         }
     }
 }

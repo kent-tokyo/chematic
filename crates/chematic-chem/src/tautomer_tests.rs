@@ -20,7 +20,7 @@ mod tests {
             ),
             ("Oc1ccccn1", "O=c1cccc[nH]1"),
         ] {
-            let got = chematic_smiles::canonical_smiles(&canonical_tautomer(
+            let got = chematic_smiles::canonical_smiles(&native_canonical_tautomer(
                 &chematic_smiles::parse(smiles).unwrap(),
             ));
             let want = chematic_smiles::canonical_smiles(&chematic_smiles::parse(want).unwrap());
@@ -38,7 +38,7 @@ mod tests {
             "COc1ccc(CC(=O)NC)cc1",
         ] {
             let mol = chematic_smiles::parse(input).unwrap();
-            let out = canonical_tautomer(&mol);
+            let out = native_canonical_tautomer(&mol);
             assert_eq!(iminol_count(&out), 0, "{input}");
         }
     }
@@ -49,7 +49,7 @@ mod tests {
         // bond; the result is also independent of input atom order.
         let input = "CC1(C)[C@H](C(=O)O)N2C(=O)[C@@H](Cc3cn(-c4ccc(O)cc4)nn3)[C@H]2S1(=O)=O";
         let mol = chematic_smiles::parse(input).unwrap();
-        let out = canonical_tautomer(&mol);
+        let out = native_canonical_tautomer(&mol);
         for (idx, atom) in out.atoms() {
             if atom.chirality != Chirality::None {
                 assert!(
@@ -63,7 +63,7 @@ mod tests {
             let shuffled =
                 chematic_smiles::parse(&chematic_smiles::random_smiles(&mol, seed)).unwrap();
             assert_eq!(
-                chematic_smiles::canonical_smiles(&canonical_tautomer(&shuffled)),
+                chematic_smiles::canonical_smiles(&native_canonical_tautomer(&shuffled)),
                 want,
                 "seed {seed}"
             );
@@ -219,8 +219,8 @@ mod tests {
             "sanity check: build_comb(reverse_arms) must build the SAME molecule"
         );
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&forward)),
-            canonical_smiles(&canonical_tautomer(&reversed)),
+            canonical_smiles(&native_canonical_tautomer(&forward)),
+            canonical_smiles(&native_canonical_tautomer(&reversed)),
         );
     }
 
@@ -284,8 +284,8 @@ mod tests {
         // Same molecule, respelled from the other end (methyl-bearing enol first).
         let b = parse("CC(O)=CCC=CO").unwrap();
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&a)),
-            canonical_smiles(&canonical_tautomer(&b)),
+            canonical_smiles(&native_canonical_tautomer(&a)),
+            canonical_smiles(&native_canonical_tautomer(&b)),
         );
     }
 
@@ -293,7 +293,7 @@ mod tests {
     fn test_canonical_no_tautomers() {
         // Simple alkane — no tautomers
         let mol = parse("CCO").unwrap();
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         // Should be same molecule (ethanol has no keto-enol applicable here)
         assert_eq!(t.atom_count(), mol.atom_count());
     }
@@ -301,8 +301,8 @@ mod tests {
     #[test]
     fn test_canonical_idempotent() {
         let mol = parse("CC=O").unwrap(); // acetaldehyde
-        let t1 = canonical_tautomer(&mol);
-        let t2 = canonical_tautomer(&t1);
+        let t1 = native_canonical_tautomer(&mol);
+        let t2 = native_canonical_tautomer(&t1);
         assert_eq!(mol_fingerprint(&t1), mol_fingerprint(&t2));
     }
 
@@ -338,14 +338,14 @@ mod tests {
     fn test_canonical_amide_unchanged() {
         // CC(=O)N — amide, canonical form should keep amide (N-C=O preferred)
         let mol = parse("CC(=O)N").unwrap();
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         assert_eq!(mol_fingerprint(&t), mol_fingerprint(&mol));
     }
 
     #[test]
     fn test_canonical_acetylacetone_stable() {
         let mol = parse("CC(=O)CC(=O)C").unwrap();
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         // Should return a valid molecule (not panic)
         assert!(t.atom_count() > 0);
     }
@@ -362,7 +362,7 @@ mod tests {
     fn test_canonical_keto_unchanged() {
         // CC=O — aldehyde, already in canonical keto form
         let mol = parse("CC=O").unwrap();
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         assert_eq!(mol_fingerprint(&t), mol_fingerprint(&mol));
     }
 
@@ -372,8 +372,8 @@ mod tests {
         // canonical_tautomer should give same result as starting from keto form
         let enol = parse("CC(O)=CC(=O)C").unwrap();
         let keto = parse("CC(=O)CC(=O)C").unwrap();
-        let t_enol = canonical_tautomer(&enol);
-        let t_keto = canonical_tautomer(&keto);
+        let t_enol = native_canonical_tautomer(&enol);
+        let t_keto = native_canonical_tautomer(&keto);
         // Both should converge to same canonical form
         // (this may or may not hold depending on rule ordering, just check they don't panic)
         assert!(t_enol.atom_count() > 0);
@@ -401,8 +401,8 @@ mod tests {
             .find(|t| h_assignment(t) != h_assignment(&n1h))
             .expect("enumerate_tautomers should produce N2H tautomer of pyrazole");
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&n1h)),
-            canonical_smiles(&canonical_tautomer(n2h)),
+            canonical_smiles(&native_canonical_tautomer(&n1h)),
+            canonical_smiles(&native_canonical_tautomer(n2h)),
             "canonical_tautomer should normalize N1H and N2H to the same form"
         );
     }
@@ -413,7 +413,7 @@ mod tests {
     fn test_config_default_same_as_no_config() {
         // canonical_tautomer and canonical_tautomer_with_config(default) must agree.
         let mol = parse("OC=C").unwrap(); // enol
-        let a = canonical_tautomer(&mol);
+        let a = native_canonical_tautomer(&mol);
         let b = canonical_tautomer_with_config(&mol, &TautomerConfig::default());
         assert_eq!(
             canonical_smiles(&a),
@@ -540,8 +540,8 @@ mod tests {
     fn test_15_shift_canonical_idempotent() {
         // Applying canonical_tautomer twice should give same result
         let mol = parse("CC(=O)CC(=O)C").unwrap();
-        let t1 = canonical_tautomer(&mol);
-        let t2 = canonical_tautomer(&t1);
+        let t1 = native_canonical_tautomer(&mol);
+        let t2 = native_canonical_tautomer(&t1);
         assert_eq!(mol_fingerprint(&t1), mol_fingerprint(&t2));
     }
 
@@ -635,7 +635,7 @@ mod tests {
         // Empty blocked_atoms/blocked_bonds must produce the same result as default.
         for smi in &["OC=C", "CC(=O)CC", "c1cc[nH]c1", "CN=C"] {
             let mol = parse(smi).unwrap();
-            let default = canonical_tautomer(&mol);
+            let default = native_canonical_tautomer(&mol);
             let empty_config = TautomerConfig {
                 blocked_atoms: HashSet::new(),
                 blocked_bonds: HashSet::new(),
@@ -736,7 +736,7 @@ mod tests {
             "test setup: atom 1 must be chiral"
         );
 
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         let after_chirality = t.atom(AtomIdx(1)).chirality;
         assert_ne!(
             after_chirality,
@@ -758,7 +758,7 @@ mod tests {
         // [C@@H](N)(C(=O)O)C — no tautomer rule fires; stereo must be unchanged.
         let mol = parse("[C@@H](N)(C(=O)O)C").unwrap();
         let before = mol.atom(AtomIdx(0)).chirality;
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         let after = t.atom(AtomIdx(0)).chirality;
         assert_eq!(
             before, after,
@@ -772,7 +772,7 @@ mod tests {
         let mol = parse("OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O").unwrap();
         let before: Vec<Chirality> = mol.atoms().map(|(_, a)| a.chirality).collect();
 
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         let after: Vec<Chirality> = t.atoms().map(|(_, a)| a.chirality).collect();
 
         assert_eq!(
@@ -785,7 +785,7 @@ mod tests {
     fn test_pyrazole_no_phantom_chirality() {
         // c1cc[nH]n1: N-H tautomers possible, no stereocenters → must stay chiral-free
         let mol = parse("c1cc[nH]n1").unwrap();
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         let chiral_count = t
             .atoms()
             .filter(|(_, a)| a.chirality != Chirality::None)
@@ -801,7 +801,7 @@ mod tests {
         // [C@@H](O)(C)C(=O)O — lactic acid: O (donor) is adjacent to stereocentre.
         // The tautomer may legitimately change chirality; we just verify no panic.
         let mol = parse("[C@@H](O)(C)C(=O)O").unwrap();
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         assert!(t.atom_count() > 0);
         let smi = canonical_smiles(&t);
         assert!(!smi.is_empty());
@@ -1082,7 +1082,7 @@ mod tests {
         // enumeration count above (2) is the actual regression pin for
         // "logic unaffected" and did not change.
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&mol)),
+            canonical_smiles(&native_canonical_tautomer(&mol)),
             "C(C)(=O)C",
             "the canonical tautomer form must be unchanged (prefers the keto form)"
         );
@@ -1107,7 +1107,7 @@ mod tests {
         // test above: same tautomer (pyrazole's NH form), different valid
         // canonical serialization; the count (2) is the unaffected pin.
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&mol)),
+            canonical_smiles(&native_canonical_tautomer(&mol)),
             "c1c[nH]nc1",
             "pyrazole's canonical tautomer form must be unchanged"
         );
@@ -1141,9 +1141,9 @@ mod tests {
             r"CC(C)=CCC[C@H](C)/C=C\O",
         ] {
             let molecule = parse(input).unwrap();
-            let output = canonical_tautomer(&molecule);
+            let output = native_canonical_tautomer(&molecule);
             assert_eq!(canonical_smiles(&output), expected, "{input}");
-            assert_eq!(canonical_smiles(&canonical_tautomer(&output)), expected);
+            assert_eq!(canonical_smiles(&native_canonical_tautomer(&output)), expected);
         }
     }
 
@@ -1152,14 +1152,14 @@ mod tests {
         let input = parse("F/C=C/CC/C=C/O").unwrap();
         let expected = parse("F/C=C/CCCC=O").unwrap();
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&input)),
+            canonical_smiles(&native_canonical_tautomer(&input)),
             canonical_smiles(&expected)
         );
 
         // The middle slash specifies both conjugated double bonds.
         let shared_marker = parse("F/C=C/C=C/O").unwrap();
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&shared_marker)),
+            canonical_smiles(&native_canonical_tautomer(&shared_marker)),
             canonical_smiles(&shared_marker)
         );
         let blocked = TautomerConfig {
@@ -1180,8 +1180,8 @@ mod tests {
         // The tautomer search must not merge them while deduplicating forms.
         let e_hydrazone = parse("C/C=N/N").expect("E-hydrazone");
         let z_hydrazone = parse("C/C=N\\N").expect("Z-hydrazone");
-        let e_can = canonical_tautomer(&e_hydrazone);
-        let z_can = canonical_tautomer(&z_hydrazone);
+        let e_can = native_canonical_tautomer(&e_hydrazone);
+        let z_can = native_canonical_tautomer(&z_hydrazone);
         let e_smi = canonical_smiles(&e_can);
         let z_smi = canonical_smiles(&z_can);
         assert_ne!(
@@ -1231,8 +1231,8 @@ mod tests {
         // whether the input is 1H or 2H tetrazole.
         let mol_1h = parse("c1nnn[nH]1").unwrap();
         let mol_2h = parse("c1n[nH]nn1").unwrap();
-        let can_1h = canonical_smiles(&canonical_tautomer(&mol_1h));
-        let can_2h = canonical_smiles(&canonical_tautomer(&mol_2h));
+        let can_1h = canonical_smiles(&native_canonical_tautomer(&mol_1h));
+        let can_2h = canonical_smiles(&native_canonical_tautomer(&mol_2h));
         assert_eq!(
             can_1h, can_2h,
             "canonical_tautomer must agree for 1H ({can_1h}) and 2H ({can_2h}) tetrazole"
@@ -1243,7 +1243,7 @@ mod tests {
     fn test_tetrazole_canonical_preserves_aromaticity() {
         // After canonical_tautomer the ring must remain fully aromatic.
         let mol = parse("c1nnn[nH]1").unwrap();
-        let t = canonical_tautomer(&mol);
+        let t = native_canonical_tautomer(&mol);
         let all_aromatic = t.atoms().all(|(_, a)| a.aromatic);
         assert!(
             all_aromatic,
@@ -1291,7 +1291,7 @@ mod tests {
         assert_eq!(result.status, ParentComputationStatus::Completed);
         assert_eq!(
             canonical_smiles(&result.molecule),
-            canonical_smiles(&canonical_tautomer(&mol))
+            canonical_smiles(&native_canonical_tautomer(&mol))
         );
         match &result.audit {
             ParentAudit::Tautomer(record) => {
@@ -1440,7 +1440,7 @@ mod tests {
     fn assert_converges(label: &str, variants: &[&str]) {
         let outs: Vec<String> = variants
             .iter()
-            .map(|s| canonical_smiles(&canonical_tautomer(&parse(s).unwrap())))
+            .map(|s| canonical_smiles(&native_canonical_tautomer(&parse(s).unwrap())))
             .collect();
         assert!(
             outs.windows(2).all(|w| w[0] == w[1]),
@@ -1450,7 +1450,7 @@ mod tests {
 
     fn assert_noop(label: &str, smi: &str) {
         let mol = parse(smi).unwrap();
-        let out = canonical_tautomer(&mol);
+        let out = native_canonical_tautomer(&mol);
         assert_eq!(
             canonical_smiles(&out),
             canonical_smiles(&mol),
@@ -1508,18 +1508,18 @@ mod tests {
         // The carbonyl-centered dual-flank H move must normalize both keto
         // spellings and the corresponding enol precursor.
         let cytosine_keto =
-            canonical_smiles(&canonical_tautomer(&parse("Nc1cc[nH]c(=O)n1").unwrap()));
-        let cytosine_enol = canonical_smiles(&canonical_tautomer(&parse("Nc1ccnc(O)n1").unwrap()));
+            canonical_smiles(&native_canonical_tautomer(&parse("Nc1cc[nH]c(=O)n1").unwrap()));
+        let cytosine_enol = canonical_smiles(&native_canonical_tautomer(&parse("Nc1ccnc(O)n1").unwrap()));
         assert_eq!(
             cytosine_keto, cytosine_enol,
             "cytosine keto and amino/imino variants must converge"
         );
 
-        let guanine_keto = canonical_smiles(&canonical_tautomer(
+        let guanine_keto = canonical_smiles(&native_canonical_tautomer(
             &parse("Nc1nc2[nH]cnc2c(=O)[nH]1").unwrap(),
         ));
         let guanine_enol =
-            canonical_smiles(&canonical_tautomer(&parse("Nc1nc2[nH]cnc2c(O)n1").unwrap()));
+            canonical_smiles(&native_canonical_tautomer(&parse("Nc1nc2[nH]cnc2c(O)n1").unwrap()));
         assert_eq!(
             guanine_keto, guanine_enol,
             "guanine keto and amino/imino variants must converge"
@@ -1540,8 +1540,8 @@ mod tests {
         let oxime = parse("CC=NO").unwrap();
 
         assert_eq!(
-            canonical_smiles(&canonical_tautomer(&nitroso)),
-            canonical_smiles(&canonical_tautomer(&oxime)),
+            canonical_smiles(&native_canonical_tautomer(&nitroso)),
+            canonical_smiles(&native_canonical_tautomer(&oxime)),
             "nitrosoethane and acetaldehyde oxime must share one canonical form"
         );
 
@@ -1549,7 +1549,7 @@ mod tests {
         // enol through the generic any-bridge C→O rule.
         let ketone = parse("CCC=O").unwrap();
         assert_eq!(
-            mol_fingerprint(&canonical_tautomer(&ketone)),
+            mol_fingerprint(&native_canonical_tautomer(&ketone)),
             mol_fingerprint(&ketone),
             "ordinary aldehydes/ketones must remain in their preferred carbonyl form"
         );
@@ -1558,7 +1558,7 @@ mod tests {
     #[test]
     fn tp2_34_isotope_preserved_through_exocyclic_shift() {
         let mol = parse("[18OH]c1ccccn1").unwrap();
-        let out = canonical_tautomer(&mol);
+        let out = native_canonical_tautomer(&mol);
         assert_converges("tp2-34", &["[18O]=c1cccc[nH]1", "[18OH]c1ccccn1"]);
         // The isotope must land on an oxygen atom, not be dropped or moved
         // to an unrelated atom.
@@ -1576,7 +1576,7 @@ mod tests {
             &["O=c1c([C@@H](F)Cl)ccc[nH]1", "Oc1c([C@@H](F)Cl)cccn1"],
         );
         let mol = parse("Oc1c([C@@H](F)Cl)cccn1").unwrap();
-        let out = canonical_tautomer(&mol);
+        let out = native_canonical_tautomer(&mol);
         let stereocenters_before = (0..mol.atom_count())
             .filter(|&i| mol.atom(AtomIdx(i as u32)).chirality != Chirality::None)
             .count();
@@ -1612,8 +1612,8 @@ mod tests {
         // molecule; it never touches ring-internal bonds.
         for smi in ["c1cc[nH]n1", "c1nn[nH]n1", "c1ccc2[nH]cnc2c1"] {
             let mol = parse(smi).unwrap();
-            let out = canonical_tautomer(&mol);
-            let twice = canonical_tautomer(&out);
+            let out = native_canonical_tautomer(&mol);
+            let twice = native_canonical_tautomer(&out);
             assert_eq!(
                 canonical_smiles(&out),
                 canonical_smiles(&twice),
@@ -1635,7 +1635,7 @@ mod tests {
             "Oc1ncnc2[nH]cnc12",
         ] {
             let mol = parse(smi).unwrap();
-            let via_canonical = canonical_smiles(&canonical_tautomer(&mol));
+            let via_canonical = canonical_smiles(&native_canonical_tautomer(&mol));
             let via_parent =
                 canonical_smiles(&tautomer_parent(&mol, &TautomerLimits::default()).molecule);
             assert_eq!(
@@ -1733,8 +1733,8 @@ mod tests {
             canonical_smiles(&mol_reversed)
         );
 
-        let out_forward = canonical_tautomer(&mol_forward);
-        let out_reversed = canonical_tautomer(&mol_reversed);
+        let out_forward = native_canonical_tautomer(&mol_forward);
+        let out_reversed = native_canonical_tautomer(&mol_reversed);
         assert_eq!(
             canonical_smiles(&out_forward),
             canonical_smiles(&out_reversed)
@@ -1794,8 +1794,8 @@ mod tests {
             canonical_smiles(&mol_reversed)
         );
 
-        let out_forward = canonical_tautomer(&mol_forward);
-        let out_reversed = canonical_tautomer(&mol_reversed);
+        let out_forward = native_canonical_tautomer(&mol_forward);
+        let out_reversed = native_canonical_tautomer(&mol_reversed);
         assert_eq!(
             canonical_smiles(&out_forward),
             canonical_smiles(&out_reversed)
@@ -1847,8 +1847,8 @@ mod tests {
             "{label}: the two respellings are not even the same input molecule"
         );
 
-        let out_a = canonical_tautomer(&mol_a);
-        let out_b = canonical_tautomer(&mol_b);
+        let out_a = native_canonical_tautomer(&mol_a);
+        let out_b = native_canonical_tautomer(&mol_b);
         assert_eq!(
             canonical_smiles(&out_a),
             canonical_smiles(&out_b),
@@ -1953,7 +1953,7 @@ mod tests {
         // stereo_neighbor_order, and the CIP label are all unchanged, not
         // just present.
         let mol = parse("Oc1c([C@@H](F)Cl)cccn1").unwrap();
-        let out = canonical_tautomer(&mol);
+        let out = native_canonical_tautomer(&mol);
 
         let stereocenter = (0..mol.atom_count())
             .map(|i| AtomIdx(i as u32))
@@ -2008,7 +2008,7 @@ mod tests {
         let mol = parse(smi).unwrap();
         let mut current = mol;
         for pass in 0..6 {
-            let next = canonical_tautomer(&current);
+            let next = native_canonical_tautomer(&current);
             assert!(
                 chematic_core::kekulize(&next).is_ok(),
                 "pass {pass}: canonical_tautomer produced an unkekulizable molecule: {}",
@@ -2062,8 +2062,8 @@ mod tests {
                 canonical_smiles(&base),
                 "ordering {i}: reorder_atoms must not change the molecule's own identity"
             );
-            let result = canonical_tautomer(&permuted);
-            let reapplied = canonical_tautomer(&result);
+            let result = native_canonical_tautomer(&permuted);
+            let reapplied = native_canonical_tautomer(&result);
             let result_smi = canonical_smiles(&result);
             let reapplied_smi = canonical_smiles(&reapplied);
             assert_eq!(

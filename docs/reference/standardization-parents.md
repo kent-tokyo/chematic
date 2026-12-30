@@ -1,17 +1,26 @@
 # Parent transformations
 
+`fragment_parent` and `charge_parent` return RDKit's molecules
+(`rdMolStandardize.FragmentParent` and `ChargeParent`, RDKit 2026.09). The
+other methods on this page keep chematic's own rules, and so do
+`native_fragment_parent` and `native_charge_parent`, which were
+`fragment_parent` and `charge_parent` up to 1.4. RDKit's result of every step
+is available as `rdkit_*_parent`.
+
 Parent methods reduce selected kinds of molecular variability for grouping or
 deduplication. They already run in chematic's Rust core. Their Python signatures
 and generated reference are now published together, addressing the discovery
 problem described in [RDKit #9651](https://github.com/rdkit/rdkit/issues/9651).
 
-The names below help locate related RDKit convenience functions. They do not
-imply identical chemistry, cleanup order, defaults or output strings.
+The names below help locate related RDKit convenience functions. Except for the
+first two rows they do not imply identical chemistry, cleanup order, defaults or output strings.
 
 | Related RDKit name | chematic method | Native scope / Python return |
 | --- | --- | --- |
-| FragmentParent | [`fragment_parent`](../api/chematic.md#chematic.Mol.fragment_parent) | Select one classified/ranked fragment → new `Mol` |
-| ChargeParent | [`charge_parent`](../api/chematic.md#chematic.Mol.charge_parent) | Fragment selection, then local charge neutralization → new `Mol` |
+| FragmentParent | [`fragment_parent`](../api/chematic.md#chematic.Mol.fragment_parent) | RDKit: cleanup, then the largest fragment → new `Mol` |
+| ChargeParent | [`charge_parent`](../api/chematic.md#chematic.Mol.charge_parent) | RDKit: fragment parent, uncharged → new `Mol` |
+| — | [`native_fragment_parent`](../api/chematic.md#chematic.Mol.native_fragment_parent) | Select one classified/ranked fragment → new `Mol` |
+| — | [`native_charge_parent`](../api/chematic.md#chematic.Mol.native_charge_parent) | Native fragment selection, then local charge neutralization → new `Mol` |
 | IsotopeParent | [`isotope_parent`](../api/chematic.md#chematic.Mol.isotope_parent) | Remove isotope labels across all fragments → new `Mol` |
 | StereoParent | [`stereo_parent`](../api/chematic.md#chematic.Mol.stereo_parent) | Remove stored stereo annotations across all fragments → new `Mol` |
 | TautomerParent | [`tautomer_parent`](../api/chematic.md#chematic.Mol.tautomer_parent) | Native bounded tautomer selection → `(Mol, str)` |
@@ -20,14 +29,19 @@ imply identical chemistry, cleanup order, defaults or output strings.
 
 ## Choose the axis you intend to remove
 
-`fragment_parent` uses the default native classification of water, ions and
+`fragment_parent` keeps the fragment with the most atoms, hydrogens included,
+after cleanup. Where cleanup refuses the molecule (see `cleanup`), it returns the
+native result instead of raising.
+
+`native_fragment_parent` uses the default native classification of water, ions and
 structural salts. It chooses among retained candidates by heavy-atom count,
 then carbon preference and canonical-SMILES tie breaking. When every fragment
 is classified for removal, it returns a size-ranked fallback. The Python method
 returns only the selected molecule; fragment selection reasons/warnings are
 available through the Rust transformation record, not this Python return.
 
-`charge_parent` first selects a fragment, then applies the native local rules
+`charge_parent` applies RDKit's uncharger to the fragment parent.
+`native_charge_parent` first selects a fragment, then applies the native local rules
 for carbon-bound O- and protonated N+/O+ motifs. A quaternary ammonium ion may
 remain charged. This is not a pH model or a promise of zero net charge. Isotope
 and stereo parent steps do not run here.
@@ -61,7 +75,8 @@ assert "@" not in unstereo.smiles and "." in unstereo.smiles
 
 ## Compose and inspect the stages
 
-The native composition order is **fragment → charge → isotope → stereo →
+`super_parent` uses the native steps, `native_fragment_parent` and
+`native_charge_parent` included. The composition order is **fragment → charge → isotope → stereo →
 tautomer**. Every stage consumes the previous stage's output. This order is
 specific to the Parent workflow and differs from `standardize`'s pipeline.
 
@@ -131,7 +146,7 @@ also differ from `rdkit_canonical_tautomer` / `rdkit_tautomers`, the separate
 RDKit-profile APIs. Completion is not proof that every chemical tautomer or
 RDKit standardization option is covered.
 
-The generated [API reference](../api/chematic.md) includes all seven signatures,
+The generated [API reference](../api/chematic.md) includes all these signatures,
 defaults, arguments and returns. A source gate checks native/stub coverage; a
 build gate checks the actual generated HTML anchors and this guide. Both run
 in CI, and the HTML gate also runs before the existing Pages deployment.

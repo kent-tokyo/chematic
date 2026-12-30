@@ -71,6 +71,8 @@ mod subgraphs;
 mod substruct;
 mod tautomer;
 mod tautomer_control;
+mod tautomer_molecule;
+pub use tautomer_molecule::rdkit_canonical_tautomer_molecule;
 mod tautomer_pick;
 mod write;
 mod xyz_read;

@@ -18,8 +18,10 @@ METHODS = (
     "tautomer_parent",
     "super_parent",
     "super_parent_report",
+    "native_fragment_parent",
+    "native_charge_parent",
 )
-BUDGETED = METHODS[4:]
+BUDGETED = METHODS[4:7]
 REPORT_TYPES = ("ParentStage", "SuperParentReport")
 
 
