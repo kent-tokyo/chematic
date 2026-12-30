@@ -12,6 +12,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::ops::Bound::{Excluded, Unbounded};
 use std::sync::OnceLock;
 
+mod written;
+
 use super::kekulize::{CANT_KEKULIZE, kekulize_full};
 use super::mol::{Atom, Bond, BondStereo, BondType, ChiralTag, Mol};
 use super::rank::rank_mol_atoms;
@@ -592,6 +594,9 @@ struct Seen {
     raw: SeenProducts,
     /// After sanitizing and stereo cleanup.
     finished: SeenProducts,
+    written: written::Written,
+    /// Whether the input is one fragment, so every product is.
+    connected: bool,
 }
 
 fn apply_match(
@@ -654,7 +659,9 @@ fn apply_match(
     if !seen.finished.insert(&product, 0) {
         return Ok(());
     }
-    let tsmiles = smiles(&product, !settings.reassign_stereo)?;
+    let tsmiles = seen
+        .written
+        .smiles(&product, !settings.reassign_stereo, seen.connected)?;
     if res.tautomers.contains_key(&tsmiles) {
         return Ok(());
     }
@@ -685,6 +692,7 @@ fn normalize_result(
     mol: &Mol,
     res: &mut EnumerateResult,
     settings: &Settings,
+    seen: &mut Seen,
 ) -> Result<bool, RdkitSmilesError> {
     let mut completed = true;
     let max_atoms = res.modified_atoms.iter().filter(|&&x| x).count();
@@ -708,7 +716,9 @@ fn normalize_result(
             let after = next_key(&res.tautomers, &key);
             stored.n_modified_atoms = max_atoms;
             stored.n_modified_bonds = max_bonds;
-            let new_key = smiles(&stored.mol, stored.flag_kept)?;
+            let new_key = seen
+                .written
+                .smiles(&stored.mol, stored.flag_kept, seen.connected)?;
             if res.tautomers.contains_key(&new_key) {
                 cursor = after;
             } else {
@@ -753,6 +763,8 @@ pub(crate) fn enumerate_with_callback(
         rings: aromaticity::aromaticity_rings(&taut),
         raw: SeenProducts::default(),
         finished: SeenProducts::default(),
+        written: written::Written::default(),
+        connected: write::mol_frags(&kekulized).len() == 1,
     };
     let mut res = EnumerateResult {
         tautomers: BTreeMap::new(),
@@ -812,7 +824,7 @@ pub(crate) fn enumerate_with_callback(
             }
             cursor = next_key(&res.tautomers, &key);
         }
-        completed = normalize_result(mol, &mut res, settings)?;
+        completed = normalize_result(mol, &mut res, settings, &mut seen)?;
         seen.raw.clear();
         seen.finished.clear();
         if bail_out
