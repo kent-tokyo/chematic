@@ -18,6 +18,7 @@
 //! | 5   | NegIonizable| O with charge ≤ 0 |
 
 use chematic_core::{AtomIdx, BondOrder, Molecule, implicit_hcount};
+use chematic_perception::with_perceived_aromaticity;
 use rustc_hash::FxHashMap;
 
 use crate::bitvec::BitVec2048;
@@ -159,6 +160,7 @@ fn expand_environments(mol: &Molecule, radius: u32, mut record: impl FnMut(u64, 
 
 /// Compute an FCFP fingerprint for `mol` using the given configuration.
 pub fn fcfp(mol: &Molecule, config: &EcfpConfig) -> BitVec2048 {
+    let mol = &*with_perceived_aromaticity(mol);
     let nbits = config.nbits;
     let mut fp = BitVec2048::new();
     expand_environments(mol, config.radius, |id, _, _| {
@@ -174,6 +176,7 @@ pub fn fcfp_with_bitinfo(
     mol: &Molecule,
     config: &EcfpConfig,
 ) -> (BitVec2048, FxHashMap<usize, Vec<(u32, u32)>>) {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut fp = BitVec2048::new();
     let mut info: FxHashMap<usize, Vec<(u32, u32)>> = FxHashMap::default();
     expand_environments(mol, config.radius, |id, atom, radius| {

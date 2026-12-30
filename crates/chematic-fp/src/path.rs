@@ -6,6 +6,7 @@
 
 use crate::bitvec::BitVec2048;
 use chematic_core::{AtomIdx, BondOrder, Molecule};
+use chematic_perception::with_perceived_aromaticity;
 
 const HASH_MOD: usize = 2048;
 
@@ -37,6 +38,7 @@ pub fn rdkit_path_fp(mol: &Molecule) -> BitVec2048 {
 
 /// RDKit path fingerprint with custom config.
 pub fn rdkit_path_fp_with_config(mol: &Molecule, config: &RdkitPathConfig) -> BitVec2048 {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut fp = BitVec2048::new();
 
     if mol.atom_count() == 0 {

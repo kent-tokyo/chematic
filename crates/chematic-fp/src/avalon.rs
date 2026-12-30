@@ -10,6 +10,7 @@
 
 use chematic_core::Molecule;
 use chematic_perception::find_sssr;
+use chematic_perception::with_perceived_aromaticity;
 
 use crate::bitvec::BitVec2048;
 use crate::ecfp::{EcfpInvariantMode, bond_type_int, fnv1a, initial_atom_id};
@@ -54,6 +55,7 @@ pub fn avalon_fp(mol: &Molecule) -> BitVec2048 {
 
 /// Compute an Avalon-style fingerprint for `mol` with explicit configuration.
 pub fn avalon_fp_with_config(mol: &Molecule, config: &AvalonConfig) -> BitVec2048 {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut fp = BitVec2048::new();
     if mol.atom_count() == 0 {
         return fp;

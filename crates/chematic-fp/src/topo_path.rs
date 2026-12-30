@@ -5,6 +5,7 @@
 //! each unique path is hashed only once.
 
 use chematic_core::{AtomIdx, BondIdx, Molecule};
+use chematic_perception::with_perceived_aromaticity;
 
 use crate::bitvec::BitVec2048;
 use crate::ecfp::{bond_type_int as bond_byte, fnv1a};
@@ -34,6 +35,7 @@ impl Default for TopoPathConfig {
 /// canonicalised (min of forward/reverse encoding), hashed with FNV-1a, and
 /// folded into a `BitVec2048` via `hash % nbits`.
 pub fn topo_path(mol: &Molecule, config: &TopoPathConfig) -> BitVec2048 {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut fp = BitVec2048::new();
     if mol.atom_count() == 0 {
         return fp;

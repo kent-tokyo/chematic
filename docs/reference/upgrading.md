@@ -29,6 +29,14 @@ Also since 0.4.29:
 - Do not rely on the numeric value of an enum variant (`as u8`); several changed.
 - `spectrophores` was removed from `chematic-3d`.
 
+## 1.4 to 1.5
+
+| Before | After |
+|---|---|
+| Fingerprints of SDF or Kekulé input depend on how the rings are written | Same as from aromatic SMILES; [recompute stored ones](fingerprint-compatibility.md) |
+| Saved indexes of `ecfp4`, `ecfp6`, `ecfp4_chiral`, `fcfp4`, `topo_path` | Refused; rebuild from the structures |
+| `find_mcs*` treats a Kekulé ring as non-aromatic | Perceives it as aromatic |
+
 ## 1.3 to 1.4
 
 1.4.0 contains breaking changes. Update code that does any of the following.

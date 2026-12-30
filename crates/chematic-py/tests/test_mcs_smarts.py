@@ -214,7 +214,7 @@ def test_rdkit_view_mcs_matches_kekule_and_aromatic_benzene():
     raw, raw_timeout = ch.find_mcs_smarts_checked(original, bond_compare="order", bond_count_first=True)
     smarts, timed_out = ch.find_mcs_smarts_checked(original, bond_compare="order", bond_count_first=True, rdkit_view=True)
     assert not raw_timeout and not timed_out
-    assert ch.compile_smarts(raw).atom_count < 6
+    assert ch.compile_smarts(raw).atom_count == 6
     query = ch.compile_smarts(smarts)
     assert query.atom_count == 6
     assert all(query.matches(m) for m in original)

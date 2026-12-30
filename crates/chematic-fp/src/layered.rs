@@ -1,6 +1,7 @@
 //! Layered fingerprint: RDKit-like structural layers encoding atom features.
 
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
+use chematic_perception::with_perceived_aromaticity;
 use chematic_perception::{RingSet, find_sssr};
 
 use crate::bitvec::BitVec2048;
@@ -54,6 +55,7 @@ pub fn layered_fp(mol: &Molecule) -> BitVec2048 {
 /// Useful for examining which layers contribute to similarity.
 /// Returns a vector of 7 BitVec2048 objects, one per layer.
 pub fn layered_fp_by_layer(mol: &Molecule) -> [BitVec2048; 7] {
+    let mol = &*with_perceived_aromaticity(mol);
     let mut layers: [BitVec2048; 7] = [
         BitVec2048::new(),
         BitVec2048::new(),

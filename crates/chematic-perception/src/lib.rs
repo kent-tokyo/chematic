@@ -9,6 +9,7 @@
 pub mod aromaticity;
 pub mod atropisomer;
 pub mod cip_priority;
+mod perceived;
 pub mod pharmacophore;
 pub mod rdkit_canon;
 pub mod rdkit_cleanup;
@@ -34,6 +35,7 @@ pub use aromaticity::{
     exhaustive_aromaticity_oracle, ring_bonds_all_aromatic, trace_ring_pi_electrons,
 };
 pub use chematic_core::{ValenceError, validate_valence};
+pub use perceived::with_perceived_aromaticity;
 pub use pharmacophore::{Feature, FeatureType, detect_features, features_to_bitvec};
 pub use rdkit_canon::{
     RdkitRankAtom, RdkitRankBond, rdkit_canonical_atom_ranks,

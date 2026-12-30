@@ -214,6 +214,8 @@ and `Quot.sound`). No Mathlib.
   inputs or renumbering either one must not change the size. With a planted
   subgraph `B`, the bounds and `embedding_iso` give MCS(A, B) ≅ B (counted as
   `iso_to_planted`).
+  The Rust MCS perceives aromaticity first, so the harness perceives the random
+  graphs before it exports them; Lean judges the labels the search compares.
 
 * The exact MCS test uses fixed cases and seeded labelled graph pairs with
   up to six atoms per input. The Lean reference enumerates partial injective correspondences

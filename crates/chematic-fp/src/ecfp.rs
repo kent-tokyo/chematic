@@ -4,6 +4,7 @@
 
 use chematic_core::{AtomIdx, BondOrder, Molecule, implicit_hcount};
 use chematic_perception::find_sssr;
+use chematic_perception::with_perceived_aromaticity;
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 
@@ -521,6 +522,7 @@ pub fn ecfp_with_invariant_mode(
     config: &EcfpConfig,
     mode: EcfpInvariantMode,
 ) -> BitVec2048 {
+    let mol = &*with_perceived_aromaticity(mol);
     let n = mol.atom_count();
     let nbits = config.nbits;
     // Cap radius to prevent `r as u8` truncation at r > 255 (hash collision bug).
@@ -592,6 +594,7 @@ pub fn ecfp_with_bitinfo_and_mode(
     config: &EcfpConfig,
     mode: EcfpInvariantMode,
 ) -> (BitVec2048, FxHashMap<usize, Vec<(u32, u32)>>) {
+    let mol = &*with_perceived_aromaticity(mol);
     let n = mol.atom_count();
     let nbits = config.nbits;
     let config = &EcfpConfig {
@@ -682,6 +685,7 @@ pub(crate) fn record_bit(
 /// This corresponds to `GetMorganFingerprint(mol, radius,
 /// useFeatures=False, includeRedundantEnvironments=True)` in RDKit.
 pub fn morgan_fp_counts(mol: &Molecule, radius: u32) -> FxHashMap<u64, u32> {
+    let mol = &*with_perceived_aromaticity(mol);
     const MAX_RADIUS: u32 = 20;
     let radius = radius.min(MAX_RADIUS);
 
@@ -807,6 +811,7 @@ pub fn ecfp_with_bitinfo_rdkit_environment_experimental(
     mol: &Molecule,
     config: &EcfpConfig,
 ) -> (BitVec2048, FxHashMap<usize, Vec<(u32, u32)>>) {
+    let mol = &*with_perceived_aromaticity(mol);
     crate::morgan_environment::ecfp_environments(
         mol,
         config,
@@ -823,6 +828,7 @@ pub fn ecfp_with_bitinfo_rdkit_environment_experimental(
 /// implementations (different hash functions), only whether two atoms get
 /// the *same* value as each other (the equivalence partition).
 pub fn atom_invariants(mol: &Molecule, mode: EcfpInvariantMode) -> Vec<u64> {
+    let mol = &*with_perceived_aromaticity(mol);
     let ring_set = find_sssr(mol);
     (0..mol.atom_count())
         .map(|i| initial_atom_id(mol, AtomIdx(i as u32), &ring_set, None, mode))

@@ -31,6 +31,7 @@ mod screen;
 mod screen_bonds;
 mod smarts_match;
 
+use std::borrow::Cow;
 use std::io::{BufWriter, Write};
 
 use chematic_core::{
@@ -38,6 +39,7 @@ use chematic_core::{
     StereoGroupKind,
     molecule::{AtomIdx, MoleculeBuilder},
 };
+use chematic_perception::with_perceived_aromaticity;
 use chematic_smarts::{
     AtomPrimitive, AtomQuery, BondPrimitive, BondQuery, McsAtomComparison, McsBondComparison,
     McsConfig, McsObjective, McsOutcome, McsRdkitOptions, QueryMolecule, find_matches_with_config,
@@ -624,9 +626,24 @@ fn renumbered(rng: &mut Rng, mol: &Molecule) -> (Molecule, Vec<usize>) {
     )
 }
 
+/// Whether MCS sees the labels of `mol` as they are. MCS perceives aromaticity
+/// first; the exported graphs must carry the labels it compares.
+fn labels_are_final(mol: &Molecule) -> bool {
+    matches!(with_perceived_aromaticity(mol), Cow::Borrowed(_))
+}
+
 /// A random connected induced subgraph of `mol`, in random atom order, and
 /// the planted embedding (subgraph atom -> `mol` atom).
 fn planted(rng: &mut Rng, mol: &Molecule) -> (Molecule, Vec<usize>) {
+    loop {
+        let (sub, chosen) = planted_once(rng, mol);
+        if labels_are_final(&sub) {
+            return (sub, chosen);
+        }
+    }
+}
+
+fn planted_once(rng: &mut Rng, mol: &Molecule) -> (Molecule, Vec<usize>) {
     let n = mol.atom_count();
     let target = 1 + rng.below(n as u64) as usize;
     let mut chosen = vec![rng.below(n as u64) as usize];
@@ -774,7 +791,8 @@ fn random_labelled(rng: &mut Rng, max_atoms: u64) -> Molecule {
             mol.set_atom_aromatic(x, true);
             mol.set_atom_aromatic(y, true);
         }
-        if connected(&mol) {
+        let mol = with_perceived_aromaticity(&mol).into_owned();
+        if connected(&mol) && labels_are_final(&mol) {
             return mol;
         }
     }
@@ -786,12 +804,14 @@ fn mcs_graph_ok(mol: &Molecule, limit: usize) -> bool {
         && mol
             .atoms()
             .all(|(_, a)| !a.wildcard && a.element.atomic_number() > 0)
+        && labels_are_final(mol)
         && mol.bonds().all(|(_, b)| bond_class(b.order).is_some())
 }
 
 /// Both orientations are compared with an independent maximum. The limited
 /// run exercises the validity-only verdict even when its size is smaller.
 fn exact_case(out: &mut impl Write, id: &str, a: &Molecule, b: &Molecule) -> std::io::Result<()> {
+    assert!(labels_are_final(a) && labels_are_final(b), "{id}");
     writeln!(out, "c {id}\nexact")?;
     emit_graph(out, "A", a)?;
     emit_graph(out, "B", b)?;

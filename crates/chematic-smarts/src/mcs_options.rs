@@ -190,8 +190,13 @@ pub fn find_mcs_with_options_checked(
             &prepared, config, objective, atom, bond, options, seed, needed,
         ));
     }
+    let perceived: Vec<_> = mols
+        .iter()
+        .map(|mol| chematic_perception::with_perceived_aromaticity(mol))
+        .collect();
+    let mols: Vec<&Molecule> = perceived.iter().map(AsRef::as_ref).collect();
     Ok(search_with_options(
-        mols, config, objective, atom, bond, options, seed, needed,
+        &mols, config, objective, atom, bond, options, seed, needed,
     ))
 }
 

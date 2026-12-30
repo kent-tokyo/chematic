@@ -12,6 +12,7 @@ use std::collections::{HashSet, VecDeque};
 
 use chematic_core::{AtomIdx, Molecule};
 use chematic_perception::find_sssr;
+use chematic_perception::with_perceived_aromaticity;
 
 use crate::bitvec::BitVec2048;
 use crate::ecfp::fnv1a;
@@ -75,6 +76,7 @@ fn all_pairs_dist(mol: &Molecule) -> Vec<Vec<u8>> {
 /// distance `d ∈ [1, MAX_DIST]`, hashes `(type_i, d, type_j)` (types ordered
 /// canonically) and sets the corresponding bit.
 pub fn atom_pair_fp(mol: &Molecule) -> BitVec2048 {
+    let mol = &*with_perceived_aromaticity(mol);
     let ring_set = ring_atom_set(mol);
     let dist = all_pairs_dist(mol);
     let mut fp = BitVec2048::new();
@@ -103,6 +105,7 @@ pub fn atom_pair_fp(mol: &Molecule) -> BitVec2048 {
 /// Enumerates all four-atom paths `(a–b–c–d)` where `b` and `c` both have
 /// degree ≥ 2.  The path is canonicalised as `min(fwd, rev)` and hashed.
 pub fn torsion_fp(mol: &Molecule) -> BitVec2048 {
+    let mol = &*with_perceived_aromaticity(mol);
     let n = mol.atom_count();
     let ring_set = ring_atom_set(mol);
     let mut fp = BitVec2048::new();

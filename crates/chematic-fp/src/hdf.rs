@@ -23,6 +23,7 @@
 #![forbid(unsafe_code)]
 
 use chematic_core::{AtomIdx, Molecule};
+use chematic_perception::with_perceived_aromaticity;
 
 // ─── Config & Output ─────────────────────────────────────────────────────────
 
@@ -62,6 +63,7 @@ pub fn hdf_default(mol: &Molecule) -> HdfFp {
 
 /// Compute an HDF fingerprint for `mol` using the given `config`.
 pub fn hdf(mol: &Molecule, config: &HdfConfig) -> HdfFp {
+    let mol = &*with_perceived_aromaticity(mol);
     let d = config.dim;
     let n = mol.atom_count();
 

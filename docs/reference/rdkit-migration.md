@@ -82,7 +82,8 @@ identifiers, not Standard InChI; see the boundaries below.
 
 `from_smiles`, `chematic_smiles::parse` and `parse_smiles` keep the molecule as
 written: hydrogens written as atoms stay atoms, and in Rust a Kekulé ring stays
-Kekulé. SMARTS matches and canonical SMILES answer for that graph. To compare
+Kekulé. SMARTS matches and canonical SMILES answer for that graph; fingerprints
+and MCS perceive aromatic rings first. To compare
 with `Chem.MolFromSmiles`, read with `chematic.from_smiles_rdkit(s)`,
 `chematic_smiles::parse_rdkit_smiles(s)?` or `parse_smiles_rdkit(s)` instead.
 Atom indices then follow RDKit's order.
