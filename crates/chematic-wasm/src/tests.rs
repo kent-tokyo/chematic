@@ -2482,12 +2482,31 @@ fn enumerate_stereo_isomers_keeps_specified_centers() {
 
 #[test]
 fn enumerate_stereo_isomers_does_not_count_ch2() {
-    for smiles in ["CCCCCCCCC", "CS(=O)CC"] {
+    for smiles in ["CCCCCCCCC", "CC(C)CC(C)C"] {
         let mol = parse(smiles);
         let json = enumerate_stereo_isomers_json(&mol).unwrap();
         assert_eq!(json.matches("\"smiles\"").count(), 1, "{json}");
         let own = chematic_smiles::canonical_smiles(&mol.inner);
         assert!(json.contains(&format!("\"{own}\"")), "{json}");
+    }
+}
+
+#[test]
+fn enumerate_stereo_isomers_covers_sulfur_phosphorus_and_double_bonds() {
+    for (smiles, isomers) in [
+        ("CS(=O)CC", 2),
+        ("CCP(=O)(C)OC", 2),
+        ("CC=CC", 2),
+        ("CC=CC(F)Cl", 4),
+        ("C/C=C/C", 1),
+    ] {
+        let mol = parse(smiles);
+        let json = enumerate_stereo_isomers_json(&mol).unwrap();
+        assert_eq!(json.matches("\"smiles\"").count(), isomers, "{json}");
+        assert_eq!(
+            chematic_chem::enumerate_stereoisomers(&mol.inner).len(),
+            isomers
+        );
     }
 }
 

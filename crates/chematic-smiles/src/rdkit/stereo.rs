@@ -1191,7 +1191,7 @@ mod coverage_boundary_tests {
     }
 
     fn model(text: &str) -> Mol {
-        let molecule = crate::parse(text).expect("test SMILES parses");
+        let molecule = crate::parser::parse_template(text).expect("test SMILES parses");
         super::super::parse::from_chematic(&molecule).expect("RDKit model projection succeeds")
     }
 

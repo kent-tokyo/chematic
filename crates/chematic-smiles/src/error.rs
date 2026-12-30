@@ -53,6 +53,11 @@ pub enum SmilesError {
         valence: u32,
         max: u32,
     },
+    /// The `/` and `\` marks at one end of a double bond contradict each
+    /// other: they put both substituents on the same side, as in
+    /// `C/C(\F)=C/F`. `atom` is the zero-based index of that end in input
+    /// order.
+    ConflictingBondDirections { atom: usize },
 }
 
 impl fmt::Display for SmilesError {
@@ -107,6 +112,10 @@ impl fmt::Display for SmilesError {
             } => write!(
                 f,
                 "explicit valence {valence} for neutral {element} atom #{atom} is greater than permitted ({max})"
+            ),
+            Self::ConflictingBondDirections { atom } => write!(
+                f,
+                "conflicting '/' and '\\' marks at double-bond atom #{atom}: both substituents are on the same side"
             ),
         }
     }

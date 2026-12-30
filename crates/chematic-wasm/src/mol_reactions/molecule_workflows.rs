@@ -69,13 +69,21 @@ pub fn generic_murcko_scaffold(mol: &MolHandle) -> MolHandle {
     }
 }
 
-/// Canonical tautomer of `mol`.
-///
-/// Applies a rule-based tautomer normalisation and returns the canonical form
-/// as a new `MolHandle`.
+/// RDKit's canonical tautomer of `mol` (`TautomerEnumerator.Canonicalize`) as
+/// a new `MolHandle` with the same atom order.
 #[wasm_bindgen]
 pub fn canonical_tautomer(mol: &MolHandle) -> MolHandle {
     let t = chematic_chem::canonical_tautomer(&mol.inner);
+    MolHandle {
+        inner: std::rc::Rc::new(t),
+    }
+}
+
+/// Canonical tautomer of `mol` by chematic's own rules (`canonical_tautomer`
+/// up to 1.4). It keeps stereocenters.
+#[wasm_bindgen]
+pub fn native_canonical_tautomer(mol: &MolHandle) -> MolHandle {
+    let t = chematic_chem::native_canonical_tautomer(&mol.inner);
     MolHandle {
         inner: std::rc::Rc::new(t),
     }
@@ -108,16 +116,28 @@ fn parent_transform_json(
     format!(r#"{{"smiles":"{smiles}","status":"completed"}}"#)
 }
 
-/// Compute the fragment Parent and return a status-shaped JSON result.
+/// Compute RDKit's fragment Parent and return a status-shaped JSON result.
 #[wasm_bindgen]
 pub fn fragment_parent_json(mol: &MolHandle) -> String {
     parent_transform_json(mol, chematic_chem::fragment_parent)
 }
 
-/// Compute the charge Parent and return a status-shaped JSON result.
+/// Compute RDKit's charge Parent and return a status-shaped JSON result.
 #[wasm_bindgen]
 pub fn charge_parent_json(mol: &MolHandle) -> String {
     parent_transform_json(mol, chematic_chem::charge_parent)
+}
+
+/// Fragment Parent by chematic's own rules (`fragment_parent_json` up to 1.4).
+#[wasm_bindgen]
+pub fn native_fragment_parent_json(mol: &MolHandle) -> String {
+    parent_transform_json(mol, chematic_chem::native_fragment_parent)
+}
+
+/// Charge Parent by chematic's own rules (`charge_parent_json` up to 1.4).
+#[wasm_bindgen]
+pub fn native_charge_parent_json(mol: &MolHandle) -> String {
+    parent_transform_json(mol, chematic_chem::native_charge_parent)
 }
 
 /// Compute the isotope Parent and return a status-shaped JSON result.
@@ -202,8 +222,8 @@ pub fn super_parent_report_json(
     limits.max_transforms = max_transforms;
     limits.max_tautomers = max_tautomers;
     limits.timeout_ms = timeout_ms;
-    let (fragment, _) = chematic_chem::fragment_parent(&mol.inner);
-    let (charge, _) = chematic_chem::charge_parent(&fragment);
+    let (fragment, _) = chematic_chem::native_fragment_parent(&mol.inner);
+    let (charge, _) = chematic_chem::native_charge_parent(&fragment);
     let (isotope, _) = chematic_chem::isotope_parent(&charge);
     let (stereo, _) = chematic_chem::stereo_parent(&isotope);
     let result = chematic_chem::super_parent(&mol.inner, &limits);

@@ -2581,7 +2581,32 @@ class Mol:
         ...
 
     def fragment_parent(self) -> Mol:
+        """RDKit's fragment parent: cleanup, then the largest fragment.
+
+        The same molecule as :meth:`rdkit_fragment_parent`. Where cleanup
+        refuses the input (see :meth:`cleanup`), the result is that of
+        :meth:`native_fragment_parent` instead of an exception.
+
+        Returns:
+            New Mol. Python properties are not copied.
+        """
+        ...
+
+    def charge_parent(self) -> Mol:
+        """RDKit's charge parent: the fragment parent, uncharged and cleaned up.
+
+        The same molecule as :meth:`rdkit_charge_parent`, with the fallback of
+        :meth:`fragment_parent`. A quaternary ammonium ion stays charged.
+
+        Returns:
+            New Mol. Python properties are not copied.
+        """
+        ...
+
+    def native_fragment_parent(self) -> Mol:
         """Select one fragment using chematic's native fragment policy.
+
+        This was :meth:`fragment_parent` up to 1.4.
 
         Returns:
             New Mol selected by salt/water/ion classification, then heavy-atom
@@ -2591,8 +2616,10 @@ class Mol:
         """
         ...
 
-    def charge_parent(self) -> Mol:
+    def native_charge_parent(self) -> Mol:
         """Select a fragment, then apply native local charge neutralization.
+
+        This was :meth:`charge_parent` up to 1.4.
 
         Returns:
             New Mol. Neutralizes supported carbon-bound O- and protonated N+/O+
@@ -2746,7 +2773,22 @@ class Mol:
         ...
 
     def canonical_tautomer(self) -> Mol:
-        """Return the canonical tautomer as a new Mol."""
+        """RDKit's canonical tautomer as a new Mol with the same atom order.
+
+        The molecule of ``TautomerEnumerator().Canonicalize(mol)``;
+        :meth:`rdkit_canonical_tautomer` gives its RDKit SMILES. As in RDKit, a
+        stereocentre through which a proton can move loses its configuration
+        (L-alanine comes back without ``@``). Explicit hydrogen atoms are merged
+        into their neighbours. Where RDKit cannot sanitize the
+        molecule, the result is that of :meth:`native_canonical_tautomer`.
+        """
+        ...
+
+    def native_canonical_tautomer(self) -> Mol:
+        """Canonical tautomer by chematic's own rules, as :meth:`standardize` uses.
+
+        It keeps stereocentres. This was :meth:`canonical_tautomer` up to 1.4.
+        """
         ...
 
     def enumerate_tautomers(self) -> list[Mol]:

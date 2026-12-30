@@ -1307,7 +1307,7 @@ fn tp2_17_charge_parent_ammonium_acetate_single_fragment_result() {
     // parent first (acetate: 4 heavy atoms, has carbon, over ammonium:
     // 1 heavy atom, no carbon), THEN neutralizes that one fragment.
     let mol = parse("CC(=O)[O-].[NH4+]").unwrap();
-    let (result, record) = charge_parent(&mol);
+    let (result, record) = native_charge_parent(&mol);
     assert_eq!(chematic_smiles::canonical_smiles(&result), canon("CC(O)=O"));
     assert_eq!(record.rule_id, "charge_parent_v1");
     assert_eq!(
@@ -1320,7 +1320,7 @@ fn tp2_17_charge_parent_ammonium_acetate_single_fragment_result() {
 #[test]
 fn tp2_18_charge_parent_zwitterion_amino_acid() {
     let mol = parse("[NH3+]CC(=O)[O-]").unwrap();
-    let (result, _) = charge_parent(&mol);
+    let (result, _) = native_charge_parent(&mol);
     assert_eq!(
         chematic_smiles::canonical_smiles(&result),
         canon("NCC(O)=O")
@@ -1371,7 +1371,7 @@ fn tp2_21_stereo_parent_alanine() {
 #[test]
 fn tp2_22_fragment_parent_hcl_salt() {
     let mol = parse("CN1CCC(CC1)Nc1ccccc1.Cl").unwrap();
-    let (result, _) = fragment_parent(&mol);
+    let (result, _) = native_fragment_parent(&mol);
     assert_eq!(
         chematic_smiles::canonical_smiles(&result),
         canon("N(c2ccccc2)C1CCN(CC1)C")
@@ -1383,11 +1383,11 @@ fn holdout_04_parent_functions_noop_on_toluene() {
     let mol = parse("Cc1ccccc1").unwrap();
     let expected = chematic_smiles::canonical_smiles(&mol);
     assert_eq!(
-        chematic_smiles::canonical_smiles(&fragment_parent(&mol).0),
+        chematic_smiles::canonical_smiles(&native_fragment_parent(&mol).0),
         expected
     );
     assert_eq!(
-        chematic_smiles::canonical_smiles(&charge_parent(&mol).0),
+        chematic_smiles::canonical_smiles(&native_charge_parent(&mol).0),
         expected
     );
     assert_eq!(

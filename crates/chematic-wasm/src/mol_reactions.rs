@@ -544,22 +544,23 @@ pub fn brics_fragments_json(mol: &MolHandle) -> String {
     format!("[{}]", parts.join(","))
 }
 
-/// Enumerate all stereoisomers arising from unspecified tetrahedral stereocenters.
+/// Enumerate all stereoisomers arising from unspecified stereocenters and
+/// double bonds, like Python's `Mol.enumerate_stereoisomers`.
 ///
-/// Only considers carbon stereocenters without explicit `@`/`@@` annotation;
-/// CH2 and carbons with identical terminal substituents are not centers.
-/// Already-specified centers and E/Z double-bond geometry are unchanged.
+/// Considers carbon, nitrogen, phosphorus and sulfur centers without `@`/`@@`
+/// and double bonds without E/Z. CH2 and carbons with identical terminal
+/// substituents are not centers. What is already specified stays unchanged.
 /// Returns a JSON array of objects with the canonical SMILES and identifiers.
 ///
 /// At most 2^6 = 64 combinations are enumerated; if more than 6 unspecified
-/// centers are present this function returns a JS error to avoid combinatorial
+/// centers and double bonds are present this function returns a JS error to avoid combinatorial
 /// explosion.
 #[wasm_bindgen]
 pub fn enumerate_stereo_isomers_json(mol: &MolHandle) -> Result<String, JsValue> {
-    let isomers = chematic_chem::enumerate_carbon_stereoisomers(&mol.inner);
+    let isomers = chematic_chem::enumerate_stereoisomers(&mol.inner);
     if isomers.is_empty() {
         return Err(JsValue::from_str(
-            "enumerate_stereo_isomers_json: more than 6 unspecified centers (limit 2^6 = 64 combinations)",
+            "enumerate_stereo_isomers_json: more than 6 unspecified centers and double bonds (limit 2^6 = 64 combinations)",
         ));
     }
     let results: Vec<String> = isomers

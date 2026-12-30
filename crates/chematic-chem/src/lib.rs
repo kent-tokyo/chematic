@@ -215,10 +215,11 @@ pub use standardize::{
     StandardizationReport, StandardizationStep, StandardizationStepReport, StandardizationWarning,
     StandardizeOptions, TransformationRecord, ZwitterionHandling, charge_parent, cleanup,
     cleanup_checked, cleanup_unchecked, fragment_parent, has_zwitterion, isotope_parent,
-    largest_fragment, neutralize_charges, normalize_groups, normalize_zwitterion, prefer_organic,
-    rdkit_charge_parent, rdkit_fragment_parent, rdkit_isotope_parent, rdkit_largest_fragment,
-    rdkit_stereo_parent, rdkit_super_parent, rdkit_tautomer_parent, rdkit_uncharge, reionize,
-    remove_isotopes, remove_stereo, select_fragment, standardize, stereo_parent, uncharge,
+    largest_fragment, native_charge_parent, native_fragment_parent, neutralize_charges,
+    normalize_groups, normalize_zwitterion, prefer_organic, rdkit_charge_parent,
+    rdkit_fragment_parent, rdkit_isotope_parent, rdkit_largest_fragment, rdkit_stereo_parent,
+    rdkit_super_parent, rdkit_tautomer_parent, rdkit_uncharge, reionize, remove_isotopes,
+    remove_stereo, select_fragment, standardize, stereo_parent, uncharge,
 };
 pub use stereo::{
     assign_complete_stereochemistry, enumerate_carbon_stereoisomers, enumerate_stereoisomers,
@@ -227,7 +228,8 @@ pub use stereo::{
 pub use tautomer::{
     AppliedTransform, ScoreContribution, TautomerAuditRecord, TautomerConfig, TautomerLimits,
     TautomerRuleId, TautomerScoreTerm, canonical_tautomer, canonical_tautomer_with_config,
-    enumerate_tautomers, enumerate_tautomers_with_config, tautomer_parent,
+    enumerate_tautomers, enumerate_tautomers_with_config, native_canonical_tautomer,
+    tautomer_parent,
 };
 pub use topo_descriptors::{
     TopologyBundle, bertz_ct, chi_all, chi0, chi0v, chi1, chi1v, chi2, chi2v, chi3, chi3v, chi4,

@@ -3,12 +3,18 @@
 //! RDKit-parity stages: `Cleanup`, `LargestFragmentChooser`, `Uncharger`,
 //! isotope and stereo removal, and the ported `TautomerEnumerator`.
 //!
-//! The native [`super::fragment_parent`], [`super::charge_parent`],
-//! [`crate::tautomer_parent`] and their pipeline keep chematic's own rules.
+//! [`fragment_parent`] and [`charge_parent`] return the same molecules with an
+//! audit record. [`super::native_fragment_parent`],
+//! [`super::native_charge_parent`], [`crate::tautomer_parent`] and
+//! [`crate::super_parent`] keep chematic's own rules.
 
 use chematic_core::{AtomIdx, Molecule};
 
-use super::{cleanup_checked, isotope_parent, rdkit_uncharge, stereo_parent};
+use super::{
+    FragmentDecision, FragmentRecord, FragmentSnapshot, MoleculeSnapshot, StandardizationWarning,
+    TransformationRecord, cleanup_checked, isotope_parent, native_charge_parent,
+    native_fragment_parent, rdkit_uncharge, stereo_parent,
+};
 
 /// A stage the RDKit-compatible parent could not reproduce.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,6 +49,10 @@ pub fn rdkit_largest_fragment(mol: &Molecule) -> Molecule {
     if fragments.len() <= 1 {
         return mol.clone();
     }
+    fragments.swap_remove(largest_fragment_index(&fragments))
+}
+
+fn largest_fragment_index(fragments: &[Molecule]) -> usize {
     let mut best: Option<(usize, u32, f64, String)> = None;
     for (index, fragment) in fragments.iter().enumerate() {
         let mut atoms = 0u32;
@@ -71,8 +81,104 @@ pub fn rdkit_largest_fragment(mol: &Molecule) -> Molecule {
             best = Some((index, atoms, weight, smiles));
         }
     }
-    let index = best.map_or(0, |(index, ..)| index);
-    fragments.swap_remove(index)
+    best.map_or(0, |(index, ..)| index)
+}
+
+/// RDKit's fragment parent of `mol` ([`rdkit_fragment_parent`]) with an audit
+/// record: Cleanup, then the fragment with the most atoms.
+///
+/// Where Cleanup refuses the molecule, the result is that of
+/// [`super::native_fragment_parent`], the rules this function used up to 1.4,
+/// and the record carries the warning `rdkit_parent_unavailable`.
+pub fn fragment_parent(mol: &Molecule) -> (Molecule, TransformationRecord) {
+    let cleaned = match cleanup(mol) {
+        Ok(cleaned) if mol.atom_count() > 0 => cleaned,
+        Ok(_) => return native_fragment_parent(mol),
+        Err(error) => return unavailable(native_fragment_parent(mol), &error),
+    };
+    let output = rdkit_largest_fragment(&cleaned);
+    let record = parent_record("rdkit_fragment_parent", mol, &cleaned, &output);
+    (output, record)
+}
+
+/// RDKit's charge parent of `mol` ([`rdkit_charge_parent`]) with an audit
+/// record: the fragment parent, uncharged and cleaned up again.
+///
+/// Falls back to [`super::native_charge_parent`] like [`fragment_parent`].
+pub fn charge_parent(mol: &Molecule) -> (Molecule, TransformationRecord) {
+    if mol.atom_count() == 0 {
+        return native_charge_parent(mol);
+    }
+    let parent = cleanup(mol).and_then(|cleaned| {
+        let output = charge_parent_of_cleaned(&cleaned)?;
+        let record = parent_record("rdkit_charge_parent", mol, &cleaned, &output);
+        Ok((output, record))
+    });
+    parent.unwrap_or_else(|error| unavailable(native_charge_parent(mol), &error))
+}
+
+fn unavailable(
+    (molecule, mut record): (Molecule, TransformationRecord),
+    error: &RdkitParentError,
+) -> (Molecule, TransformationRecord) {
+    record.warnings.push(StandardizationWarning::new(
+        "rdkit_parent_unavailable",
+        error.to_string(),
+    ));
+    (molecule, record)
+}
+
+/// `fragments` describes the fragments after Cleanup, before any charge is
+/// removed.
+fn parent_record(
+    rule_id: &str,
+    input: &Molecule,
+    cleaned: &Molecule,
+    output: &Molecule,
+) -> TransformationRecord {
+    let fragments = cleaned.fragments();
+    let kept = largest_fragment_index(&fragments);
+    let fragments = fragments
+        .iter()
+        .enumerate()
+        .map(|(i, fragment)| {
+            let atoms = fragment.atom_count()
+                + (0..fragment.atom_count() as u32)
+                    .map(|a| usize::from(chematic_core::implicit_hcount(fragment, AtomIdx(a))))
+                    .sum::<usize>();
+            let decision = if i == kept {
+                FragmentDecision::Kept {
+                    rank_key: format!("atoms_with_hydrogens={atoms}"),
+                }
+            } else {
+                FragmentDecision::Removed {
+                    rule_id: "rdkit_largest_fragment".to_string(),
+                    reason: format!("not the largest fragment ({atoms} atoms with hydrogens)"),
+                }
+            };
+            FragmentRecord {
+                snapshot: FragmentSnapshot {
+                    atom_count: fragment.atom_count(),
+                    heavy_atom_count: fragment
+                        .atoms()
+                        .filter(|(_, atom)| atom.element != chematic_core::Element::H)
+                        .count(),
+                    formula: fragment.formula(),
+                    canonical_smiles: chematic_smiles::canonical_smiles(fragment),
+                },
+                decision,
+            }
+        })
+        .collect();
+    TransformationRecord {
+        rule_id: rule_id.to_string(),
+        rule_version: 1,
+        fragments,
+        abstained: None,
+        before: MoleculeSnapshot::from_mol(input),
+        after: MoleculeSnapshot::from_mol(output),
+        warnings: Vec::new(),
+    }
 }
 
 /// `rdMolStandardize.FragmentParent(mol)`: cleanup, then the largest
@@ -197,5 +303,81 @@ mod tests {
         let err = RdkitParentError("stage".into());
         assert_eq!(err.to_string(), "stage");
         let _: &dyn std::error::Error = &err;
+    }
+}
+
+#[cfg(test)]
+mod default_parent_tests {
+    use super::*;
+    use crate::{canonical_tautomer, native_canonical_tautomer};
+    use chematic_smiles::{canonical_smiles, parse};
+
+    #[test]
+    fn default_parents_are_rdkits_with_a_record() {
+        for smiles in ["CC(=O)[O-].[Na+]", "O.CC[NH3+].[Cl-]", "c1ccccc1"] {
+            let mol = parse(smiles).unwrap();
+            let (fragment, record) = fragment_parent(&mol);
+            let expected = canonical_smiles(&rdkit_fragment_parent(&mol).unwrap());
+            assert_eq!(canonical_smiles(&fragment), expected);
+            assert_eq!(record.rule_id, "rdkit_fragment_parent");
+            assert_eq!(record.after.atoms, fragment.atom_count());
+            let kept = record
+                .fragments
+                .iter()
+                .filter(|f| matches!(f.decision, FragmentDecision::Kept { .. }))
+                .count();
+            assert_eq!(kept, 1, "{smiles}");
+
+            let (charge, record) = charge_parent(&mol);
+            assert_eq!(
+                canonical_smiles(&charge),
+                canonical_smiles(&rdkit_charge_parent(&mol).unwrap())
+            );
+            assert!(record.warnings.is_empty());
+        }
+    }
+
+    #[test]
+    fn default_parents_fall_back_where_cleanup_refuses() {
+        let mol = parse("F[Cl](F)(F)F.O").unwrap();
+        for (parent, record) in [fragment_parent(&mol), charge_parent(&mol)] {
+            assert!(parent.atom_count() > 0);
+            assert_eq!(
+                cleanup(&mol).is_err(),
+                record
+                    .warnings
+                    .iter()
+                    .any(|w| w.code == "rdkit_parent_unavailable")
+            );
+        }
+    }
+
+    #[test]
+    fn empty_molecule_has_an_empty_parent() {
+        let empty = chematic_core::MoleculeBuilder::new().build();
+        assert_eq!(fragment_parent(&empty).0.atom_count(), 0);
+        assert_eq!(charge_parent(&empty).0.atom_count(), 0);
+        assert_eq!(canonical_tautomer(&empty).atom_count(), 0);
+    }
+
+    #[test]
+    fn default_tautomer_keeps_atom_order_and_annotations() {
+        let mut mol = parse("[*]c1ccc(O)nc1").unwrap();
+        let label = chematic_core::RGroupLabel::numbered(1).unwrap();
+        mol.set_r_group(AtomIdx(0), label);
+        let tautomer = canonical_tautomer(&mol);
+        assert_eq!(tautomer.r_group_label(AtomIdx(0)), Some(label));
+        for (idx, atom) in mol.atoms() {
+            assert_eq!(tautomer.atom(idx).element, atom.element);
+        }
+        assert_eq!(chematic_core::implicit_hcount(&tautomer, AtomIdx(5)), 0);
+        assert_eq!(chematic_core::implicit_hcount(&tautomer, AtomIdx(6)), 1);
+    }
+
+    #[test]
+    fn default_tautomer_drops_movable_stereo_and_native_keeps_it() {
+        let mol = parse("N[C@@H](C)C(=O)O").unwrap();
+        assert!(!canonical_smiles(&canonical_tautomer(&mol)).contains('@'));
+        assert!(canonical_smiles(&native_canonical_tautomer(&mol)).contains('@'));
     }
 }

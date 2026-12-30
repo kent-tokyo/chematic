@@ -63,7 +63,8 @@ pub fn parse_with_limits(input: &str, limits: &SmilesParseLimits) -> Result<Mole
 ///
 /// The same grammar and limits as [`parse`], without the check that rejects
 /// a neutral oxygen or fluorine with too many bonds
-/// ([`SmilesError::InvalidValence`], #769): a template atom is a pattern, not
+/// ([`SmilesError::InvalidValence`], #769) or contradictory `/` and `\` marks
+/// ([`SmilesError::ConflictingBondDirections`]): a template atom is a pattern, not
 /// an atom of a molecule (RDKit does not sanitize templates either), and a
 /// product it would write with an impossible valence is refused when the
 /// template is applied.
@@ -107,6 +108,9 @@ fn parse_checked(
     }
     if check_valence {
         check_neutral_valence(&mol)?;
+        if input.contains(['/', '\\']) {
+            crate::ez_conflict::reject_conflicting_marks(&mol)?;
+        }
         // Every RDKit-compatible descriptor/fingerprint asks the same
         // question before deciding whether it must reconstruct RDKit's
         // sanitized molecule.  A parsed SMILES is immutable on return and

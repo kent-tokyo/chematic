@@ -16,7 +16,8 @@
 use chematic_core::Molecule;
 
 use crate::standardize::{
-    TransformationRecord, charge_parent, fragment_parent, isotope_parent, stereo_parent,
+    TransformationRecord, isotope_parent, native_charge_parent, native_fragment_parent,
+    stereo_parent,
 };
 use crate::tautomer::{TautomerLimits, tautomer_parent};
 
@@ -124,8 +125,8 @@ pub fn super_parent(mol: &Molecule, limits: &TautomerLimits) -> ParentResult {
         };
     }
 
-    let (after_fragment, fragment_record) = fragment_parent(mol);
-    let (after_charge, charge_record) = charge_parent(&after_fragment);
+    let (after_fragment, fragment_record) = native_fragment_parent(mol);
+    let (after_charge, charge_record) = native_charge_parent(&after_fragment);
     let (after_isotope, isotope_record) = isotope_parent(&after_charge);
     let (after_stereo, stereo_record) = stereo_parent(&after_isotope);
     let tautomer_result = tautomer_parent(&after_stereo, limits);
@@ -158,14 +159,14 @@ mod tests {
         let input = "[NH3+][C@@H]([2H])C(=O)[O-].Cl";
         let mol = parse(input).unwrap();
 
-        let (after_fragment, _) = fragment_parent(&mol);
+        let (after_fragment, _) = native_fragment_parent(&mol);
         assert_eq!(
             canonical_smiles(&after_fragment),
             canonical_smiles(&parse("[2H][C@@H](C(=O)[O-])[NH3+]").unwrap()),
             "after fragment_parent: HCl salt dropped"
         );
 
-        let (after_charge, _) = charge_parent(&after_fragment);
+        let (after_charge, _) = native_charge_parent(&after_fragment);
         assert_eq!(
             canonical_smiles(&after_charge),
             canonical_smiles(&parse("[2H][C@@H](C(O)=O)N").unwrap()),

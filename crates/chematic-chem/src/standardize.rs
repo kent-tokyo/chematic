@@ -21,8 +21,9 @@ mod reionize;
 pub use cleanup::{CleanupError, cleanup, cleanup_checked, cleanup_unchecked};
 pub use groups::normalize_groups;
 pub use rdkit_parents::{
-    RdkitParentError, rdkit_charge_parent, rdkit_fragment_parent, rdkit_isotope_parent,
-    rdkit_largest_fragment, rdkit_stereo_parent, rdkit_super_parent, rdkit_tautomer_parent,
+    RdkitParentError, charge_parent, fragment_parent, rdkit_charge_parent, rdkit_fragment_parent,
+    rdkit_isotope_parent, rdkit_largest_fragment, rdkit_stereo_parent, rdkit_super_parent,
+    rdkit_tautomer_parent,
 };
 
 /// Salt removal catalog: common salt patterns (counterions and solvates).
@@ -726,7 +727,7 @@ pub fn select_fragment(
 
 /// [`select_fragment`] with the default [`FragmentPolicy`] -- the "Parent"
 /// framing of Phase 1's fragment-selection logic.
-pub fn fragment_parent(mol: &Molecule) -> (Molecule, TransformationRecord) {
+pub fn native_fragment_parent(mol: &Molecule) -> (Molecule, TransformationRecord) {
     select_fragment(mol, &FragmentPolicy::default())
 }
 
@@ -734,17 +735,17 @@ pub fn fragment_parent(mol: &Molecule) -> (Molecule, TransformationRecord) {
 ///
 /// **Not** the same as [`neutralize_charges`], which neutralizes every
 /// fragment in a possibly-multi-fragment molecule and leaves them all in
-/// the output. `charge_parent` first resolves fragment-selection ambiguity
+/// the output. `native_charge_parent` first resolves fragment-selection ambiguity
 /// down to one representative structure, matching this module's definition
 /// of a Parent: an idempotent reduction to *one* structure, not a
 /// multi-fragment mechanical transform.
 ///
-/// The returned record's `fragments` (inherited from `fragment_parent`)
+/// The returned record's `fragments` (inherited from `native_fragment_parent`)
 /// describe each candidate fragment **as selected**, before neutralization
 /// -- a record of what was chosen and why. Only the record's own `after`
 /// snapshot is updated to reflect the neutralized result.
-pub fn charge_parent(mol: &Molecule) -> (Molecule, TransformationRecord) {
-    let (selected, mut record) = fragment_parent(mol);
+pub fn native_charge_parent(mol: &Molecule) -> (Molecule, TransformationRecord) {
+    let (selected, mut record) = native_fragment_parent(mol);
     let neutralized = neutralize_charges(&selected);
     record.rule_id = "charge_parent_v1".to_string();
     record.after = MoleculeSnapshot::from_mol(&neutralized);

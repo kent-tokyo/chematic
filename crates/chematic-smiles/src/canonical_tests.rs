@@ -1703,7 +1703,10 @@ mod tests {
         let input = r"CCOC(=O)c1cc2ccccn2/c(=N/c2ccc(Br)cc2)n1";
         let old_conflicting = r"N(/c3ccc(Br)cc3)=c/1/n2ccccc2cc(n1)C(=O)OCC";
         assert!(
-            !ez_direction_assignments_consistent(&parse(old_conflicting).unwrap()),
+            matches!(
+                parse(old_conflicting),
+                Err(crate::SmilesError::ConflictingBondDirections { .. })
+            ),
             "the historical spelling has two same-side carriers at one alkene end"
         );
 
@@ -1720,7 +1723,10 @@ mod tests {
         let old_conflicting =
             r"c/3(c(/c(/c3=N\CC)=N\[C@@H](Cc1ccc(NC(=O)c2c(cncc2Cl)Cl)cc1)C(O)=O)O)O";
         assert!(
-            !ez_direction_assignments_consistent(&parse(old_conflicting).unwrap()),
+            matches!(
+                parse(old_conflicting),
+                Err(crate::SmilesError::ConflictingBondDirections { .. })
+            ),
             "the historical spelling has two same-side carriers at one alkene end"
         );
 
@@ -2713,9 +2719,13 @@ mod tests {
                             })
                             .collect();
                         let output = writer.write_all();
-                        let reparsed = parse(&output).unwrap_or_else(|e| {
-                            panic!("{spelling}: full-slot candidate did not parse: {e}: {output}")
-                        });
+                        let reparsed = match parse(&output) {
+                            Ok(reparsed) => reparsed,
+                            Err(crate::SmilesError::ConflictingBondDirections { .. }) => continue,
+                            Err(e) => panic!(
+                                "{spelling}: full-slot candidate did not parse: {e}: {output}"
+                            ),
+                        };
                         if geometry_fingerprint(&reparsed) == geometry {
                             outputs.insert(output.clone());
                             let (_, reranked) = winning_individualized_ranks_single(&reparsed);
