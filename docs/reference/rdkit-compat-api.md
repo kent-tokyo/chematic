@@ -12,7 +12,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `Chem.Atom` | 17 | 2 | 48 |
 | `Chem.Bond` | 12 | 2 | 30 |
 | `Chem.RingInfo` | 3 | 2 | 21 |
-| `Chem.rdMolDescriptors` | 28 | 24 | 83 |
+| `Chem.rdMolDescriptors` | 29 | 23 | 83 |
 | `Chem.Descriptors` | 51 | 167 | 194 |
 | `Chem.Crippen` | 0 | 2 | 0 |
 | `Chem.Lipinski` | 8 | 17 | 0 |
@@ -142,7 +142,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.rdMolDescriptors
 
-**Has all arguments:** `CalcFractionCSP3`, `CalcKappa1`, `CalcKappa2`, `CalcKappa3`, `CalcNumAliphaticCarbocycles`, `CalcNumAliphaticHeterocycles`, `CalcNumAliphaticRings`, `CalcNumAmideBonds`, `CalcNumAromaticCarbocycles`, `CalcNumAromaticHeterocycles`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumHeterocycles`, `CalcNumLipinskiHBA`, `CalcNumLipinskiHBD`, `CalcNumRadicalElectrons`, `CalcNumRings`, `CalcNumSaturatedCarbocycles`, `CalcNumSaturatedHeterocycles`, `CalcNumSaturatedRings`, `CalcNumUnspecifiedAtomStereoCenters`, `CalcNumValenceElectrons`, `CalcPhi`, `GetMACCSKeysFingerprint`
+**Has all arguments:** `CalcFractionCSP3`, `CalcKappa1`, `CalcKappa2`, `CalcKappa3`, `CalcNumAliphaticCarbocycles`, `CalcNumAliphaticHeterocycles`, `CalcNumAliphaticRings`, `CalcNumAmideBonds`, `CalcNumAromaticCarbocycles`, `CalcNumAromaticHeterocycles`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumHeterocycles`, `CalcNumLipinskiHBA`, `CalcNumLipinskiHBD`, `CalcNumRadicalElectrons`, `CalcNumRings`, `CalcNumSaturatedCarbocycles`, `CalcNumSaturatedHeterocycles`, `CalcNumSaturatedRings`, `CalcNumUnspecifiedAtomStereoCenters`, `CalcNumValenceElectrons`, `CalcPhi`, `CalcTPSA`, `GetMACCSKeysFingerprint`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
@@ -166,7 +166,6 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `CalcNumRotatableBonds` | `strict` |
 | `CalcNumSpiroAtoms` | `atoms` |
 | `CalcSPS` | `normalize` |
-| `CalcTPSA` | `force` |
 | `GetHashedAtomPairFingerprintAsBitVect` | `minLength`, `maxLength`, `fromAtoms`, `ignoreAtoms`, `atomInvariants`, `nBitsPerEntry`, `includeChirality`, `use2D`, `confId` |
 | `GetHashedTopologicalTorsionFingerprintAsBitVect` | `targetSize`, `fromAtoms`, `ignoreAtoms`, `atomInvariants`, `nBitsPerEntry`, `includeChirality` |
 | `GetMorganFingerprintAsBitVect` | `invariants`, `fromAtoms`, `includeRedundantEnvironments` |

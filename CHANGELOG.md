@@ -38,7 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `Descriptors` functions with `descList` and `CalcMolDescriptors`; the
   `Crippen`, `Lipinski`, `GraphDescriptors`, `MolSurf`, `Fragments` and `QED`
   modules; more `rdMolDescriptors` functions; `Chem.Atom(number)` for `RWMol`.
-  63 programs run unchanged against RDKit in CI.
+  76 programs run unchanged against RDKit in CI.
 - `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
