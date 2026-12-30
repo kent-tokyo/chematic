@@ -41,6 +41,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Rust `find_mcs*` use RDKit's defaults**, as Python, WASM and MCP already do: a
   single bond may match an aromatic one, and bonds are maximized before atoms.
   The previous search is `find_mcs_order_exact_checked`.
+- `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
+  weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
+  (symmetrized SSSR), and the bond indices of molecules read from SMILES.
 
 ### Performance
 
@@ -89,12 +92,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   store next to its bits.
 - `examples/upgrade_to_1_4.py`: report the stored SA scores and canonical SMILES
   that 1.4.0 computes differently.
-
-### Changed
-
-- `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
-  weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
-  (symmetrized SSSR), and the bond indices of molecules read from SMILES.
 
 ### Fixed
 
