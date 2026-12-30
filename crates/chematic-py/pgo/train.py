@@ -1,13 +1,21 @@
 """Training run for the profile-guided build of the Linux wheels.
 
 ``maturin build --pgo`` installs an instrumented wheel and runs this file (see
-``pgo-command`` in pyproject.toml). It needs only chematic and numpy, and reads
-molecules from the repository. It exercises the paths people run in volume:
+``pgo-command`` in pyproject.toml). It needs only chematic and reads molecules
+from the repository. The release builds skip numpy (see uv-overrides.txt), so a
+stand-in lets chematic be imported; nothing here returns an array. It exercises the paths people run in volume:
 SMILES reading and writing, fingerprints, descriptors, SDF and 3D embedding.
 """
 
 from pathlib import Path
+import sys
 import tempfile
+from unittest.mock import MagicMock
+
+try:
+    import numpy  # noqa: F401
+except ImportError:
+    sys.modules["numpy"] = MagicMock()
 
 import chematic
 

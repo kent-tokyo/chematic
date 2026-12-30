@@ -268,6 +268,9 @@ jobs:
           # crates/chematic-py/pgo/train.py on it, and rebuilds from the profile.
           args: --release --pgo --out dist --manifest-path crates/chematic-py/Cargo.toml -i python${{ matrix.python-version }}
           rustup-components: llvm-tools-preview
+          # The training venv installs the package's dependencies: skip numpy,
+          # which has no wheel for this glibc on the newest Pythons.
+          docker-options: -e UV_OVERRIDE=${{ github.workspace }}/crates/chematic-py/pgo/uv-overrides.txt
           manylinux: auto
       - name: Validate packaged Python stubs before upload
         run: python scripts/checks/check_python_stubs.py --wheel "dist/chematic-*.whl"
