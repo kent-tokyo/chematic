@@ -40,7 +40,7 @@ for index, smiles in enumerate(rows):
         ('smarts', (lambda: cset.get_matches(cm), lambda: [i for i, q in enumerate(rqueries) if rm.HasSubstructMatch(q)])),
         ('morgan', (lambda: list(cm.rdkit_ecfp4_numpy().nonzero()[0]), lambda: list(generator.GetFingerprint(rm).GetOnBits()))),
         ('rdkit_tautomer', (lambda: cm.rdkit_canonical_tautomer(), lambda: Chem.MolToSmiles(enumerator.Canonicalize(rm)))),
-        ('native_tautomer', (lambda: cm.canonical_tautomer().rdkit_smiles, lambda: Chem.MolToSmiles(enumerator.Canonicalize(rm)))),
+        ('native_tautomer', (lambda: cm.native_canonical_tautomer().rdkit_smiles, lambda: Chem.MolToSmiles(enumerator.Canonicalize(rm)))),
     ]:
         outcomes = []
         for side, call in zip(('chematic', 'rdkit'), operation):
