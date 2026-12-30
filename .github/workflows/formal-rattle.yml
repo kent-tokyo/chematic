@@ -37,7 +37,7 @@ jobs:
         id: antt
         with:
           path: formal/rattle/.rattle
-          key: rattle-antt-${{ runner.os }}-${{ hashFiles('formal/rattle/RATTLE_COMMIT') }}
+          key: rattle-antt-${{ runner.os }}-${{ hashFiles('formal/rattle/RATTLE_COMMIT', 'formal/rattle/setup.sh') }}
       - name: Build AnTT at the pinned Rattle commit
         if: steps.antt.outputs.cache-hit != 'true'
         run: formal/rattle/setup.sh

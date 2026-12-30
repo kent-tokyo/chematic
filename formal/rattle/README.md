@@ -3,10 +3,12 @@
 Status: **experimental**. Not part of the Cargo workspace, not a required CI
 check, not shipped in any package.
 
-[Rattle](https://github.com/anthropics/rattle) is a research preview: it is not
-maintained, has known holes and is not security audited. Only its proof checker,
-AnTT, is used here, at the commit in [`RATTLE_COMMIT`](RATTLE_COMMIT). The
-Rattle compiler is not used, so **no theorem here is about the Rust code**.
+[Rattle](https://github.com/anthropics/rattle) is a research preview that its
+authors do not maintain. [rattlelang/rattle](https://github.com/rattlelang/rattle)
+is an independent fork that fixes faults in it. Only the proof checker, AnTT, is
+used here, built from the fork at the commit in [`RATTLE_COMMIT`](RATTLE_COMMIT);
+see [How far to trust the checker](#how-far-to-trust-the-checker). The Rattle
+compiler is not used, so **no theorem here is about the Rust code**.
 They are about models in AnTT, and the Rust output is judged by those models.
 See [`formal/README.md`](../README.md) for the levels.
 
@@ -86,6 +88,47 @@ eighteen wrong steps into `bitvec.rs`, `open_rings.rs`, `builder.rs` and
 
 Not covered: the parser around `OpenRings` (matching bond symbols, ring-closure
 order, errors), and `u32` overflow (labels are natural numbers in the model).
+
+## How far to trust the checker
+
+AnTT is new, and faults that let it accept a false statement have been found
+and are listed in its
+[soundness record](https://github.com/rattlelang/rattle/blob/4bed969d2885e2b49e3a6c574a9b2766eb4ce058/antt/docs/soundness-record.md).
+Until 2026-12-30 the proofs here were checked only with the original commit
+`3237c149`, which has faults that the fork has fixed since. On 2026-12-30 they
+were checked with both builds:
+
+| | `3237c149` (original) | `4bed969d` (fork) |
+| --- | --- | --- |
+| `antt check`: 195 declarations | all accepted | all accepted |
+| `antt-core`, second kernel | passed, no axioms | passed, no axioms |
+| The 27 theorems, as `antt-core` prints them | the same text and content hashes | the same text and content hashes |
+| Differential test: 5 seeds of 200 cases | all agree | all agree |
+| A text that misuses a fixed fault (row E172: one operator brought in with two precedences) | accepted | refused |
+
+So the fixed faults did not affect these proofs. The kernels and the standard
+library are the same files in both commits; the fixes are in the code that reads
+source text and keeps the cache.
+
+What `run.sh` does about the faults that are still open:
+
+- Most of them need an axiom that the project accepts. This project accepts
+  none. `run.sh` first makes sure that `antt check` and `antt-core` each refuse
+  a proof of `0 ≡ 1` that rests on an axiom.
+- Others come from stale or mixed cache files. The cache folder is emptied
+  before each check of the proofs.
+- `antt-core` checks every finished term again with a second kernel, without
+  the elaborator. That kernel's authors state a Lean theorem that it accepts no
+  proof of a contradiction, but the proof is not published, and the kernel was
+  ported from the first one, so this is a second check and not an independent
+  one.
+
+What is left on trust: both kernels where that theorem is silent, the native
+code for natural numbers (`nat`), and that AnTT reads each statement as it is
+written. A wrong reading is the most common kind of open fault. `run.sh` leaves
+the statements as `antt-core` prints them in
+`target/formal-rattle/statements.txt`, to compare with
+[`Statements.antt`](antt/src/Statements.antt) by eye.
 
 ## Running
 

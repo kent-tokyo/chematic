@@ -65,8 +65,11 @@ Every check found 0 failures on its latest run.
 
 [`formal/rattle/`](https://github.com/kent-tokyo/chematic/tree/main/formal/rattle)
 holds proofs in AnTT, the proof checker of
-[Rattle](https://github.com/anthropics/rattle), a research preview that is not
-maintained. They are also about models, and the Rust output is compared with
+[Rattle](https://github.com/anthropics/rattle), built from a
+[maintained fork](https://github.com/rattlelang/rattle) of that research preview.
+The checker is new and has known faults; the page says
+[how far to trust it](https://github.com/kent-tokyo/chematic/tree/main/formal/rattle#how-far-to-trust-the-checker).
+They are also about models, and the Rust output is compared with
 them. They are not in the theorem list below.
 
 | Area | Proved (in short) |

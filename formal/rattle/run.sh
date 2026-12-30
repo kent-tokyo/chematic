@@ -20,8 +20,34 @@ cat > "$work/antt-project.json" <<EOF
 EOF
 export ANTT_CACHE_DIR="$work/cache"
 
-echo "== proofs: every module, no cache, no holes, no added axioms"
-"$antt" check --no-cache "$work/src"
+echo "== control: both checkers refuse a proof that rests on an axiom"
+bad="$work/control"
+mkdir -p "$bad/src"
+sed 's/"chematic"/"control"/' "$work/antt-project.json" > "$bad/antt-project.json"
+echo "pub mod Bad" > "$bad/src/Lib.antt"
+cat > "$bad/src/Bad.antt" <<EOF
+from Prim.Native.Nat use ℕ
+from std.Path use ◌≡◌
+axiom cheat : ◌≡◌ {A = ℕ} 0 1
+pub bad : ◌≡◌ {A = ℕ} 0 1
+bad = cheat
+EOF
+control() { ANTT_CACHE_DIR="$bad/$1" "$antt" check "${@:2}" "$bad/src" > "$bad/$1.txt" 2>&1; }
+if control refused; then echo "antt check accepted an axiom" >&2; exit 1; fi
+# (allowed by name, the same text passes: it was refused for the axiom alone)
+control allowed --allow-axioms control.Bad.cheat || { cat "$bad/allowed.txt" >&2; exit 1; }
+if "$rattle/antt/target/release/antt-core" --allow-native-ext nat --show control.Bad.bad "$bad/allowed" > "$bad/core.txt" 2>&1; then
+  echo "antt-core accepted an axiom" >&2
+  exit 1
+fi
+grep -i cheat "$bad/core.txt" || { cat "$bad/core.txt" >&2; exit 1; }
+
+# (its cache folder is new, so nothing is taken from an earlier run)
+echo "== proofs: every module, empty cache, no holes, no added axioms"
+"$antt" check "$work/src"
+echo "== proofs again: every finished term, by the second kernel"
+"$here/recheck.sh" "$ANTT_CACHE_DIR" > "$work/statements.txt" || { tail -n 20 "$work/statements.txt" >&2; exit 1; }
+tail -n 1 "$work/statements.txt"
 
 (cd "$here/harness" && cargo build --release --quiet)
 echo "pub mod Cases" >> "$work/src/Lib.antt"
