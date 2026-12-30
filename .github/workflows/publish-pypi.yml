@@ -19,6 +19,11 @@ on:
         type: boolean
         required: false
         default: false
+      linux_wheel_dry_run:
+        description: Build the Linux x86-64 and AArch64 wheels only; publish nothing.
+        type: boolean
+        required: false
+        default: false
       riscv64_wheel_dry_run:
         description: Build and test the Linux riscv64 wheels only; publish nothing.
         type: boolean
@@ -98,7 +103,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.recover_tag }}
           RUN_ID: ${{ inputs.recover_run_id }}
-          OTHER_INPUTS: ${{ inputs.names_cjk_tag }}${{ inputs.macos_wheel_dry_run && 'x' || '' }}${{ inputs.riscv64_wheel_dry_run && 'x' || '' }}
+          OTHER_INPUTS: ${{ inputs.names_cjk_tag }}${{ inputs.macos_wheel_dry_run && 'x' || '' }}${{ inputs.linux_wheel_dry_run && 'x' || '' }}${{ inputs.riscv64_wheel_dry_run && 'x' || '' }}
         run: |
           test "$GITHUB_REF" = refs/heads/main
           test -z "$OTHER_INPUTS"
@@ -228,7 +233,10 @@ jobs:
     secrets: inherit
 
   linux:
-    if: ${{ !cancelled() && needs.qualified.result == 'success' && !contains(github.ref_name, '-') }}
+    if: >-
+      ${{ !cancelled() && (
+        (needs.qualified.result == 'success' && !contains(github.ref_name, '-'))
+        || (github.event_name == 'workflow_dispatch' && inputs.linux_wheel_dry_run)) }}
     needs: [preflight, qualified]
     # The tag trigger also matches v1.0.15-rc.2. RCs qualify source only;
     # distribution artifacts and registry publication remain skipped.
@@ -256,7 +264,13 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
         with:
           target: ${{ matrix.platform.target }}
-          args: --release --out dist --manifest-path crates/chematic-py/Cargo.toml -i python${{ matrix.python-version }}
+          # Profile-guided: maturin builds an instrumented wheel, runs
+          # crates/chematic-py/pgo/train.py on it, and rebuilds from the profile.
+          args: --release --pgo --out dist --manifest-path crates/chematic-py/Cargo.toml -i python${{ matrix.python-version }}
+          rustup-components: llvm-tools-preview
+          # The training venv installs the package's dependencies: skip numpy,
+          # which has no wheel for this glibc on the newest Pythons.
+          docker-options: -e UV_OVERRIDE=${{ github.workspace }}/crates/chematic-py/pgo/uv-overrides.txt
           manylinux: auto
       - name: Validate packaged Python stubs before upload
         run: python scripts/checks/check_python_stubs.py --wheel "dist/chematic-*.whl"
