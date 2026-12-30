@@ -102,11 +102,9 @@ def check_python_dependencies(baseline: str) -> None:
         raise SystemExit("\n".join(errors))
 
 
-# Removals intended for 1.4.0 (listed in the changelog under "Removed"). Empty this
-# set once the baseline is v1.4.0.
-INTENDED_REMOVALS = {
-    "sa_score",  # WASM: use approximate_sa_score
-}
+# WASM removals intended for the next release and listed in the changelog under
+# "Removed". Empty this set once that release is the baseline.
+INTENDED_REMOVALS: set[str] = set()
 
 
 def dts_surface(text: str) -> set[str]:
