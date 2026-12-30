@@ -6,6 +6,7 @@ use crate::fingerprint_similarity::{
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use rayon::prelude::*;
 
 fn parse_indexed_smiles(smiles: &[String]) -> (Vec<usize>, Vec<chematic_core::Molecule>) {
     smiles
@@ -90,6 +91,45 @@ fn counted_tanimoto(a: &(chematic_fp::BitVec2048, u32), b: &(chematic_fp::BitVec
     a.0.tanimoto_with_counts_f64(&b.0, a.1, b.1)
 }
 
+/// For each entry, the others at least `cutoff` similar to it, ascending.
+fn neighbour_lists(fingerprints: &[(chematic_fp::BitVec2048, u32)], cutoff: f64) -> Vec<Vec<u32>> {
+    let later: Vec<Vec<u32>> = fingerprints
+        .par_iter()
+        .enumerate()
+        .map(|(i, a)| {
+            (i + 1..fingerprints.len())
+                .filter(|&j| counted_tanimoto(a, &fingerprints[j]) >= cutoff)
+                .map(|j| j as u32)
+                .collect()
+        })
+        .collect();
+    let mut all: Vec<Vec<u32>> = vec![Vec::new(); later.len()];
+    for (i, list) in later.iter().enumerate() {
+        for &j in list {
+            all[j as usize].push(i as u32);
+        }
+    }
+    for (list, mut after) in all.iter_mut().zip(later) {
+        list.append(&mut after);
+    }
+    all
+}
+
+/// The default first MaxMin pick: the entry with the largest total distance to
+/// all others, the last of them on a tie, as in `chematic_chem`.
+fn most_distant(fingerprints: &[(chematic_fp::BitVec2048, u32)]) -> Option<usize> {
+    let totals: Vec<f64> = fingerprints
+        .par_iter()
+        .map(|a| {
+            fingerprints
+                .iter()
+                .map(|b| 1.0 - counted_tanimoto(a, b))
+                .sum()
+        })
+        .collect();
+    (0..totals.len()).max_by(|&a, &b| totals[a].total_cmp(&totals[b]))
+}
+
 /// Butina clustering — group molecules by ECFP4 Tanimoto similarity.
 ///
 /// Returns a list of clusters; each cluster is a list of SMILES indices (centroid first).
@@ -105,10 +145,10 @@ fn counted_tanimoto(a: &(chematic_fp::BitVec2048, u32), b: &(chematic_fp::BitVec
 ///         print(f"cluster centroid: {smiles[c[0]]}, size: {len(c)}")
 #[pyfunction]
 #[pyo3(signature = (smiles, cutoff = 0.65))]
-fn butina_cluster(smiles: Vec<String>, cutoff: f64) -> Vec<Vec<usize>> {
+fn butina_cluster(py: Python<'_>, smiles: Vec<String>, cutoff: f64) -> Vec<Vec<usize>> {
     let (original_indices, mols) = parse_indexed_smiles(&smiles);
     let fingerprints = counted_fingerprints(&mols);
-    chematic_chem::butina_cluster_by(&fingerprints, cutoff, counted_tanimoto)
+    py.detach(|| chematic_chem::butina_cluster_neighbors(&neighbour_lists(&fingerprints, cutoff)))
         .into_iter()
         .map(|cluster| {
             cluster
@@ -137,19 +177,39 @@ fn butina_cluster_distances(
 /// Uses ECFP4 Tanimoto distance.
 /// Invalid SMILES are skipped without renumbering the remaining entries.
 ///
+/// ``first`` is the index of the first pick. Without it, the entry with the
+/// largest total distance is taken, which compares every pair; with it, the
+/// selection takes about ``n * len(smiles)`` comparisons.
+///
 ///     picks = chematic.maxmin_picks(smiles, 100)
 ///     diverse_set = [smiles[i] for i in picks]
 #[pyfunction]
-fn maxmin_picks(smiles: Vec<String>, n: usize) -> Vec<usize> {
+#[pyo3(signature = (smiles, n, first = None))]
+fn maxmin_picks(
+    py: Python<'_>,
+    smiles: Vec<String>,
+    n: usize,
+    first: Option<usize>,
+) -> PyResult<Vec<usize>> {
     let (original_indices, mols) = parse_indexed_smiles(&smiles);
+    let first = match first {
+        Some(index) => Some(original_indices.binary_search(&index).map_err(|_| {
+            PyValueError::new_err(format!("first={index} is not the index of a valid SMILES"))
+        })?),
+        None => None,
+    };
     if n == 0 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let fingerprints = counted_fingerprints(&mols);
-    chematic_chem::maxmin_picks_by(&fingerprints, n, counted_tanimoto)
+    let picks = py.detach(|| {
+        let first = first.or_else(|| most_distant(&fingerprints));
+        chematic_chem::maxmin_picks_from_by(&fingerprints, n, first, counted_tanimoto)
+    });
+    Ok(picks
         .into_iter()
         .map(|parsed_index| original_indices[parsed_index])
-        .collect()
+        .collect())
 }
 
 /// Cosine similarity between two ERG feature vectors.

@@ -84,7 +84,24 @@ pub fn maxmin_picks_by<T, F>(mols: &[T], n: usize, sim_fn: F) -> Vec<usize>
 where
     F: Fn(&T, &T) -> f64,
 {
-    if mols.is_empty() || n == 0 {
+    maxmin_picks_from_by(mols, n, None, sim_fn)
+}
+
+/// [`maxmin_picks_by`] with a chosen first pick.
+///
+/// Giving `first` skips the seed scan, which compares every pair, so that the
+/// whole selection takes `n * mols.len()` comparisons. `None` keeps the
+/// default seed. A `first` outside `mols` selects nothing.
+pub fn maxmin_picks_from_by<T, F>(
+    mols: &[T],
+    n: usize,
+    first: Option<usize>,
+    sim_fn: F,
+) -> Vec<usize>
+where
+    F: Fn(&T, &T) -> f64,
+{
+    if mols.is_empty() || n == 0 || first.is_some_and(|i| i >= mols.len()) {
         return Vec::new();
     }
     let n = n.min(mols.len());
@@ -94,16 +111,18 @@ where
 
     // Seed: pick the molecule with highest average distance to all others
     // (most "isolated"). A cheap O(n²) seed scan; each sum is computed once.
-    let totals: Vec<f64> = if mols.len() > 1 {
+    let totals: Vec<f64> = if first.is_none() && mols.len() > 1 {
         mols.iter()
             .map(|a| mols.iter().map(|m| 1.0 - sim_fn(a, m)).sum())
             .collect()
     } else {
         Vec::new()
     };
-    let seed = (0..totals.len())
-        .max_by(|&a, &b| totals[a].partial_cmp(&totals[b]).unwrap())
-        .unwrap_or(0);
+    let seed = first.unwrap_or_else(|| {
+        (0..totals.len())
+            .max_by(|&a, &b| totals[a].partial_cmp(&totals[b]).unwrap())
+            .unwrap_or(0)
+    });
 
     let mut picked = vec![seed];
     let mut is_picked = vec![false; mols.len()];
@@ -166,16 +185,26 @@ where
 
     // Build neighbour lists: for each mol, which others are ≥ cutoff similar.
     let n = mols.len();
-    let mut neighbours: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut neighbours: Vec<Vec<u32>> = vec![Vec::new(); n];
     for i in 0..n {
         for j in (i + 1)..n {
             if sim_fn(&mols[i], &mols[j]) >= cutoff {
-                neighbours[i].push(j);
-                neighbours[j].push(i);
+                neighbours[i].push(j as u32);
+                neighbours[j].push(i as u32);
             }
         }
     }
+    butina_cluster_neighbors(&neighbours)
+}
 
+/// The clustering step of [`butina_cluster_by`], for neighbour lists computed
+/// elsewhere (in parallel, say).
+///
+/// `neighbours[i]` lists, in ascending order, the entries within the cutoff of
+/// `i`; the relation is symmetric and excludes `i` itself. Every index must be
+/// below `neighbours.len()`, else this panics.
+pub fn butina_cluster_neighbors(neighbours: &[Vec<u32>]) -> Vec<Vec<usize>> {
+    let n = neighbours.len();
     // Butina: repeatedly pick the mol with most neighbours as centroid,
     // remove it and its neighbours from the pool.
     let mut assigned = vec![false; n];
@@ -189,6 +218,7 @@ where
         assigned[centroid] = true;
 
         for &nb in &neighbours[centroid] {
+            let nb = nb as usize;
             if !assigned[nb] {
                 cluster.push(nb);
                 assigned[nb] = true;
@@ -196,7 +226,7 @@ where
         }
         for &member in &cluster {
             for &nb in &neighbours[member] {
-                free[nb] -= 1;
+                free[nb as usize] -= 1;
             }
         }
 
@@ -352,6 +382,14 @@ mod tests {
         }
         clusters.sort_by_key(|b| std::cmp::Reverse(b.len()));
         clusters
+    }
+
+    #[test]
+    fn maxmin_from_a_given_first_pick() {
+        let values = [0.0_f64, 0.1, 0.9, 0.5];
+        let sim = |a: &f64, b: &f64| 1.0 - (a - b).abs();
+        assert_eq!(maxmin_picks_from_by(&values, 3, Some(1), sim), [1, 2, 3]);
+        assert!(maxmin_picks_from_by(&values, 3, Some(4), sim).is_empty());
     }
 
     #[test]
