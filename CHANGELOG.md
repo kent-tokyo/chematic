@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Performance
+
+Results are unchanged.
+
+- RDKit's canonical tautomer (`canonical_tautomer`, `rdkit_canonical_tautomer`,
+  tautomer enumeration) is about 1.2 times as fast: products that differ only
+  in how their hydrogens are stored are written to SMILES once.
+- `fragment_parent` and `charge_parent` are about twice as fast.
+- Fingerprints and MCS on Kekulé or Mol block input perceive aromaticity once
+  per molecule; later calls on the same molecule reuse it.
+
 ### Changed
 
 - **Canonical SMILES no longer adds E/Z to an unspecified double bond.**
