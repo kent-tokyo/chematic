@@ -136,6 +136,13 @@ fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
             );
         }
     }
+    // The sibling bond can also lead to a double bond without E/Z
+    // (`F/C=C/C=CC(/Cl)=C/Br`): a marker there states a geometry the input
+    // left open, so keep only spellings with the input's own E/Z.
+    if !alternates.is_empty() {
+        let expected = ez_semantic_signature(mol);
+        alternates.retain(|alternate| ez_semantic_signature(alternate) == expected);
+    }
     alternates
 }
 

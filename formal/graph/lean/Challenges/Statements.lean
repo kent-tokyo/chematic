@@ -12,6 +12,7 @@ import Graph.Ring
 import Graph.CycleSpace
 import Graph.Canon
 import Graph.CanonStereo
+import Graph.CanonEZ
 
 /-!
 # Frozen statements of the main graph theorems
@@ -214,5 +215,16 @@ def sameCanonStereo_iso : Prop :=
     IsIso G H (g ∘ f) ∧ StereoIso cG cH (g ∘ f)
 
 end CanonStereo
+
+section CanonEZ
+open _root_.Graph.Canon _root_.Graph.CanonEZ
+
+def sameCanonEZ_iso : Prop :=
+  ∀ {G H P : LGraph} {fG fH fP : List Fact} {f g : Nat → Nat},
+    checkIso G P f = true → checkIso P H g = true →
+    checkEZ G P fG fP f = true → checkEZ P H fP fH g = true →
+    IsIso G H (g ∘ f) ∧ EZIso G H fG fH (g ∘ f)
+
+end CanonEZ
 
 end Challenges.Graph

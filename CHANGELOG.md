@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Canonical SMILES no longer adds E/Z to an unspecified double bond.**
+  `F/C=C/C=CC(/Cl)=C/Br` (middle double bond unspecified) was written as
+  `C(=C/C=C/C(=C/Br)Cl)\F`, which gives it a configuration. The canonical
+  string of molecules like this changes; recompute stored strings or keys made
+  from them. None of 20,670 corpus molecules was affected.
+
 - **Fingerprints and MCS perceive aromaticity first.** `ecfp4`, `ecfp6`,
   `fcfp4`, `topo_path`, `mhfp`, `layered_fp`, `erg`, `hdf`, `atom_pair`,
   `torsion`, `pattern`, `avalon`, the native path fingerprint and all

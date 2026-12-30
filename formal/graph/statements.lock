@@ -54,6 +54,9 @@ Graph.CycleSpace.peel_zero aada1318ca1649f6 9
 Graph.CycleSpace.inSpace_comb a658f05f0bac719e 11
 Graph.CycleSpace.restrict_comb 14e0813e8ee9cedf 7
 Graph.CycleSpace.comb_assoc 3f68f3ec2c5ef9a8 5
+Graph.CanonEZ.sameCanonEZ_iso c245aa35bfdf7da3 28
+Graph.CanonEZ.ez_trans d52794b0d6cc0d97 17
+Graph.CanonEZ.checkEZ_sound 32ddd60a6b76ed59 21
 Graph.Canon.sameCanon_iso a8657ab9c4bf7f31 12
 Graph.Canon.checkIso_sound bb0c8130d4917c09 12
 Graph.Canon.iso_trans 93ed93052dfd8755 10

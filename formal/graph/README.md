@@ -34,7 +34,7 @@ judges.
 | `mutate-screen-bonds.sh` | Temporarily puts a wrong bond/path screen into `prefilter.rs` (restored on exit) and requires the check to fail (run last by `run.sh`). |
 | `mutate-smarts-match.sh` | The same for `smarts-match` in `match_vf2/primitives.rs`: an unspecified bond that also matches a double bond. |
 | `mutate-ring-atoms.sh` | The same for `ring-atoms`: `[R]` answered by the 2-core, which also keeps a chain joining two rings. |
-| `mutate-canon.sh` | The same for `canon`, in `chematic-smiles`' canonical writer: ties left to input atom order, a +1 charge not written, chirality tags not corrected for the written neighbour order, `@` written as `@@`. |
+| `mutate-canon.sh` | The same for `canon`, in `chematic-smiles`' canonical writer: ties left to input atom order, a +1 charge not written, chirality tags not corrected for the written neighbour order, `@` written as `@@`, a marker that adds E/Z kept, no `/` `\` written. |
 | `mutate-cycle-basis.sh` | The same for `cycle-basis`, in `chematic-perception`'s SSSR: a dependent ring accepted, one ring short, ring atoms out of order. |
 
 No `sorry`; `#print axioms` on the main theorems reports only `propext`,
@@ -141,8 +141,14 @@ and `Quot.sound`). No Mathlib.
   the map reverses) and `flips_perm` (that number does not depend on the
   listing order) give `stereo_trans`, and `sameCanonStereo_iso` extends
   `sameCanon_iso`: equal canonical strings with checked certificates mean
-  the same molecule with every tetrahedral configuration kept. E/Z (`/`
-  `\`), allene and non-tetrahedral stereo are not modelled yet.
+  the same molecule with every tetrahedral configuration kept.
+  `CanonEZ.lean` adds double bonds `(a, b, ra, rb, cis)`: whether one chosen
+  substituent on each end is on the same side. A match is required on every
+  pair of substituents, `ez_trans` composes it, `checkEZ_sound` covers the
+  executable check, and `sameCanonEZ_iso` extends `sameCanon_iso`: equal
+  canonical strings with checked certificates mean the same molecule with
+  every E/Z configuration kept, and none added. Allene and non-tetrahedral
+  stereo are not modelled.
 
 * SMARTS matches with bonds (`BondMatch.lean`). A query is a list of atom
   predicates (as in `Screen.lean`) and bonds that are single (`-`), double
@@ -316,17 +322,21 @@ and `Quot.sound`). No Mathlib.
   Atom labels: element, charge, total hydrogens, isotope, aromatic flag;
   bond labels: order (dative bonds keep their direction). Centers are read
   from the chirality tag and the stored neighbour frame (with the SMILES
-  reader's trivalent-N ring-closure convention undone); molecules with
-  `/` `\`, allene or non-tetrahedral stereo are skipped. Stereo molecules
+  reader's trivalent-N ring-closure convention undone). The specified double
+  bonds of `G` and `P` go through `checkEZ` both ways (`NOT_EZ_G_TO_P`,
+  `NOT_EZ_P_TO_G`). Molecules with allene or non-tetrahedral stereo are
+  skipped. Stereo molecules
   are renumbered with `renumber_atoms` (which remaps the frames), others are
-  rebuilt with the bond list shuffled too. Inputs: 20 fixtures (6 with
-  tetrahedral centers, 14 tie-heavy: benzene, cubane,
+  rebuilt with the bond list shuffled too. Inputs: 30 fixtures (tetrahedral
+  centers, E/Z, and tie-heavy ones: benzene, cubane,
   adamantane, prism, two identical components, …), seeded random molecules
   of up to 9 atoms (C/N/O/S, some charges and double bonds; graphs that
   break valence rules are skipped, they have no SMILES that parses back),
-  and stereo-free molecules of up to 80 atoms from ChEMBL, the RDKit split,
+  seeded random
+  acyclic alkenes with `/` `\`, and molecules of up to 80 atoms from ChEMBL, the RDKit split,
   the stress corpus and the rdkit-js 10k set. `mutate-canon.sh` writes from
   plain Morgan ranks (ties then follow input order), drops `+1` charges,
+  keeps a marker that adds E/Z, writes no `/` `\`,
   writes stored chirality tags without correcting them for the written
   neighbour order, and writes `@` as `@@`; all four are caught.
 

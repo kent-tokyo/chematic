@@ -12,6 +12,7 @@ import Graph.Ring
 import Graph.CycleSpace
 import Graph.Canon
 import Graph.CanonStereo
+import Graph.CanonEZ
 /-!
 # Differential checker
 
@@ -875,13 +876,14 @@ def gf2Inverse (A : Array (Array Bool)) : Option (Array (Array Bool)) := Id.run 
 One line per written variant (a renumbering of a molecule):
 
     id variant | smiles | G labels | G bonds (u v label) | P labels | P bonds | order
-      | G centers | P centers
+      | G centers | P centers | G double bonds | P double bonds
 
 `P` is the graph Rust parses back from the canonical string and `order[k]`
 the atom of `G` written `k`-th (atom `k` of `P`). Both certificates
 `G → P` and `P → G` must pass `Canon.checkIso` (sound: `checkIso_sound`) and
-`CanonStereo.checkStereo` (tetrahedral centers, sound: `checkStereo_sound`), and
-every variant of one molecule must give the same string. -/
+`CanonStereo.checkStereo` (tetrahedral centers, sound: `checkStereo_sound`),
+`CanonEZ.checkEZ` (E/Z, sound: `checkEZ_sound`), and every variant of one
+molecule must give the same string. -/
 
 def lgraph (labels bonds : String) : Option Canon.LGraph := do
   let rec triples : List Nat → Option (List Canon.LBond)
@@ -897,9 +899,17 @@ def centers (field : String) : Option (List CanonStereo.Center) :=
     | [a, t, l1, l2, l3, l4] => some (a, [l1, l2, l3, l4], t == 1)
     | _ => none
 
+/-- Double-bond field: `a b ra rb cis ,` repeated (`cis` 1 when `ra` and
+`rb` are on the same side). -/
+def ezFacts (field : String) : Option (List CanonEZ.Fact) :=
+  if (words field).contains "UNSUPPORTED" then none else
+  ((field.splitOn ",").map (nums ∘ words)).filter (· ≠ []) |>.mapM fun
+    | [a, b, ra, rb, c] => some ⟨a, b, ra, rb, c == 1⟩
+    | _ => none
+
 open Graph.Canon in
-def judgeCanon (line : String) : Except String (String × String × Nat) := do
-  let [head, smi, gl, gb, pl, pb, ord, gc, pc] := line.splitOn "|" | throw s!"BAD_INPUT {line}"
+def judgeCanon (line : String) : Except String (String × String × Nat × Nat) := do
+  let [head, smi, gl, gb, pl, pb, ord, gc, pc, ge, pe] := line.splitOn "|" | throw s!"BAD_INPUT {line}"
   let id := (words head).headD ""
   let smi := smi.trimAscii.toString
   let (some G, some P) := (lgraph gl gb, lgraph pl pb) | throw s!"BAD_INPUT {id}"
@@ -913,7 +923,10 @@ def judgeCanon (line : String) : Except String (String × String × Nat) := do
   let (some cG, some cP) := (centers gc, centers pc) | throw s!"BAD_INPUT {id} (centers)"
   if !CanonStereo.checkStereo cG cP f P.atoms.length then throw s!"NOT_STEREO_G_TO_P {words head}"
   if !CanonStereo.checkStereo cP cG g G.atoms.length then throw s!"NOT_STEREO_P_TO_G {words head}"
-  return (id, smi, cG.length)
+  let (some eG, some eP) := (ezFacts ge, ezFacts pe) | throw s!"BAD_INPUT {id} (double bonds)"
+  if !CanonEZ.checkEZ G P eG eP f then throw s!"NOT_EZ_G_TO_P {words head}"
+  if !CanonEZ.checkEZ P G eP eG g then throw s!"NOT_EZ_P_TO_G {words head}"
+  return (id, smi, cG.length, eG.length)
 
 def runCanon (lines : Array String) : IO UInt32 := do
   let mut bugs := 0
@@ -923,12 +936,14 @@ def runCanon (lines : Array String) : IO UInt32 := do
   let mut seen : Std.HashMap String String := {}
   let mut shared := 0
   let mut stereoCenters := 0
+  let mut stereoBonds := 0
   for line in lines do
     match judgeCanon line with
     | .error e => IO.println e; bugs := bugs + 1
-    | .ok (id, smi, nc) =>
+    | .ok (id, smi, nc, ne) =>
       variants := variants + 1
       stereoCenters := stereoCenters + nc
+      stereoBonds := stereoBonds + ne
       match last with
       | some (lid, lsmi) =>
         if lid == id then
@@ -941,7 +956,7 @@ def runCanon (lines : Array String) : IO UInt32 := do
         match seen.get? smi with
         | some other => if other != id then shared := shared + 1; seen := seen.insert smi id
         | none => seen := seen.insert smi id
-  IO.println s!"canon_molecules: {mols} variants: {variants} distinct_strings: {seen.size} tetrahedral_centers_checked: {stereoCenters}"
+  IO.println s!"canon_molecules: {mols} variants: {variants} distinct_strings: {seen.size} tetrahedral_centers_checked: {stereoCenters} double_bonds_checked: {stereoBonds}"
   IO.println s!"inputs sharing a string with another input (all certified isomorphic): {shared}"
   IO.println s!"BUGS: {bugs}"
   return if lines.isEmpty || bugs > 0 then 1 else 0

@@ -38,5 +38,6 @@ theorem checkBasis_sound : Challenges.Graph.checkBasis_sound :=
 theorem sameCanon_iso : Challenges.Graph.sameCanon_iso := @_root_.Graph.Canon.sameCanon_iso
 theorem sameCanonStereo_iso : Challenges.Graph.sameCanonStereo_iso :=
   @_root_.Graph.CanonStereo.sameCanonStereo_iso
+theorem sameCanonEZ_iso : Challenges.Graph.sameCanonEZ_iso := @_root_.Graph.CanonEZ.sameCanonEZ_iso
 
 end Challenges.Graph.Check

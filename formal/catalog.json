@@ -38,6 +38,7 @@
         "Graph.CycleSpace",
         "Graph.Canon",
         "Graph.CanonStereo",
+        "Graph.CanonEZ",
         "Graph.Remap",
         "Challenges.Check"
       ]
@@ -1470,6 +1471,67 @@
       "evidence": [
         "formal/kekule/run.sh",
         "formal/kekule/mutate-roundtrip.sh"
+      ]
+    },
+    {
+      "id": "canon.same_canon_ez_iso",
+      "declaration": "Graph.CanonEZ.sameCanonEZ_iso",
+      "project": "graph",
+      "file": "Graph/CanonEZ.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates including double bonds, are isomorphic with every E/Z configuration kept.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs",
+        "crates/chematic-smiles/src/canonical/ez_planning.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ],
+      "comparator": "Challenges.Graph.sameCanonEZ_iso"
+    },
+    {
+      "id": "canon.ez_trans",
+      "declaration": "Graph.CanonEZ.ez_trans",
+      "project": "graph",
+      "file": "Graph/CanonEZ.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "Double-bond configurations compose along isomorphisms.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs",
+        "crates/chematic-smiles/src/canonical/ez_planning.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ]
+    },
+    {
+      "id": "canon.check_ez_sound",
+      "declaration": "Graph.CanonEZ.checkEZ_sound",
+      "project": "graph",
+      "file": "Graph/CanonEZ.lean",
+      "role": "supporting",
+      "area": "canon",
+      "claim": "The executable double-bond check implies that every specified double bond maps to one with the same configuration.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs",
+        "crates/chematic-smiles/src/canonical/ez_planning.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
       ]
     },
     {
