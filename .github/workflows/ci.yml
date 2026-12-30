@@ -142,7 +142,7 @@ jobs:
       - name: Verify integration shard inventory and workflow pins
         run: |
           python3 scripts/checks/ci_integration_shard.py --shards 2
-          python3 -m unittest scripts.tests.test_ci_integration_shard scripts.tests.test_ci_changed_scope scripts.tests.test_check_workflow_pins scripts.tests.test_check_release_recovery scripts.tests.test_run_windows_pytest_batches -v
+          python3 -m unittest scripts.tests.test_ci_integration_shard scripts.tests.test_ci_changed_scope scripts.tests.test_check_workflow_pins scripts.tests.test_check_release_recovery scripts.tests.test_mcpb_bundle scripts.tests.test_run_windows_pytest_batches -v
           python3 scripts/checks/check_workflow_pins.py
       - name: Unit tests
         # The Python extension uses PyO3's non-linking extension-module mode.

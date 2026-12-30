@@ -1,8 +1,9 @@
 name: Publish to MCP Registry
 
 # Lists chematic-mcp on registry.modelcontextprotocol.io. The Release workflow
-# calls this after crates.io; run it by hand to list a version that is already
-# on crates.io. GitHub OIDC proves the io.github.kent-tokyo/* namespace, so no
+# calls this after the GitHub Release; run it by hand to list a version that is
+# already on crates.io. The entry offers the crate and, when the GitHub Release
+# has one, the .mcpb file. GitHub OIDC proves the io.github.kent-tokyo/* namespace, so no
 # secret is stored.
 
 on:
@@ -46,6 +47,20 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           jq --arg v "$VERSION" '.version = $v | .packages[].version = $v' \
             crates/chematic-mcp/server.json > "$RUNNER_TEMP/server.json"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/chematic-mcp-$VERSION.mcpb"
+          status="$(curl -sSL --retry 3 -o "$RUNNER_TEMP/chematic.mcpb" -w '%{http_code}' "$url")"
+          case "$status" in
+            200)
+              sha="$(sha256sum "$RUNNER_TEMP/chematic.mcpb" | cut -d' ' -f1)"
+              jq --arg url "$url" --arg sha "$sha" '.packages |= [{
+                  registryType: "mcpb", identifier: $url, fileSha256: $sha,
+                  transport: {type: "stdio"}}] + .' \
+                "$RUNNER_TEMP/server.json" > "$RUNNER_TEMP/with-mcpb.json"
+              mv "$RUNNER_TEMP/with-mcpb.json" "$RUNNER_TEMP/server.json"
+              ;;
+            404) echo "::notice::v$VERSION has no .mcpb file; listing the crate only" ;;
+            *) echo "::error::HTTP $status for $url"; exit 1 ;;
+          esac
           cat "$RUNNER_TEMP/server.json"
 
       - name: Install mcp-publisher

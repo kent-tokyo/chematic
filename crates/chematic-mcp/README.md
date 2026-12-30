@@ -14,6 +14,28 @@ property ranges; see the [element search reference](../../docs/reference/element
 
 ## Install and configure
 
+### Without Rust: MCP Bundle
+
+Releases after 1.4.0 include `chematic-mcp-X.Y.Z.mcpb` on the
+[GitHub Releases page](https://github.com/kent-tokyo/chematic/releases/latest).
+Download it and open it with Claude Desktop (double-click it, or use Settings >
+Extensions > Advanced settings > Install Extension), or with another client that
+supports [MCP Bundles](https://github.com/modelcontextprotocol/mcpb). There is
+nothing else to install or configure.
+
+The one file holds the server for macOS 11 or later (Apple silicon and Intel),
+Windows x86-64 and Linux x86-64. On other systems, use Cargo. The servers are not
+signed with an Apple or Microsoft certificate. You can check that the file was
+built by this repository's release workflow:
+
+```bash
+gh attestation verify chematic-mcp-X.Y.Z.mcpb --repo kent-tokyo/chematic
+```
+
+To update, install the file of the newer release.
+
+### With Cargo
+
 ```bash
 cargo install chematic-mcp --version 1.4.0 --locked
 ```

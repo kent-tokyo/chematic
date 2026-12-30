@@ -24,6 +24,10 @@ is the authoritative inventory and schema source.
 
 ## Install and run over stdio
 
+Releases after 1.4.0 include an
+[MCP Bundle](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mcp/README.md#without-rust-mcp-bundle)
+(`.mcpb`), which clients such as Claude Desktop install without Rust. With Cargo:
+
 ```bash
 cargo install chematic-mcp --locked
 ```

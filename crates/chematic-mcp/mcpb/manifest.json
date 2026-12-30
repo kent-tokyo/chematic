@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.3",
+  "name": "chematic",
+  "display_name": "chematic",
+  "description": "Local cheminformatics tools: SMILES, properties, ADMET, substructure search, 3D and retrosynthesis",
+  "long_description": "Cheminformatics tools that run on your computer: parse and canonicalize SMILES, calculate properties, check drug-likeness and structural alerts, search substructures, generate 3D coordinates and plan retrosynthesis.\n\nTwo tools, `name_to_smiles` and `resolve_compound`, send the name or identifier you give them to the public PubChem service. The other tools make no network requests.",
+  "author": {
+    "name": "Kentaro Tanabe (kent-tokyo)",
+    "url": "https://github.com/kent-tokyo"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kent-tokyo/chematic"
+  },
+  "homepage": "https://kent-tokyo.github.io/chematic/",
+  "documentation": "https://kent-tokyo.github.io/chematic/reference/mcp-protocol-reference/",
+  "support": "https://github.com/kent-tokyo/chematic/issues",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["cheminformatics", "chemistry", "smiles", "drug-discovery"],
+  "privacy_policies": ["https://www.ncbi.nlm.nih.gov/home/about/policies/"],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/darwin/chematic-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/darwin/chematic-mcp",
+      "args": [],
+      "platform_overrides": {
+        "win32": { "command": "${__dirname}/server/win32/chematic-mcp.exe" },
+        "linux": { "command": "${__dirname}/server/linux/chematic-mcp" }
+      }
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"]
+  }
+}

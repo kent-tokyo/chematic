@@ -59,13 +59,21 @@ plus sdist against the build hashes. Check the published wheel
 smoke and chemistry jobs, the GitHub Release and its metadata asset, and the
 version shown on docs.rs and the project site.
 
-After crates.io, the run lists `chematic-mcp` in the
+The run also builds `chematic-mcp-X.Y.Z.mcpb`, the MCP server for macOS (both
+CPUs), Windows and Linux x86-64 in one file
+([`mcpb.yml`](../../.github/workflows/mcpb.yml),
+[`mcpb_bundle.py`](mcpb_bundle.py)), and starts it on each system. The GitHub
+Release waits for it, because files cannot be added to a published Release; the
+package registries do not wait. The provenance bundle of the Release covers the
+file too.
+
+After the GitHub Release, the run lists `chematic-mcp` in the
 [MCP Registry](https://registry.modelcontextprotocol.io/) as
 `io.github.kent-tokyo/chematic`, from
 [`server.json`](../../crates/chematic-mcp/server.json) with the version set to
-the release. The registry accepts it only while the crate README shows
-`mcp-name: io.github.kent-tokyo/chematic` as visible text. A failure does not
-fail the release; run the
+the release and the hash of the `.mcpb` file added. The registry accepts it only
+while the crate README shows `mcp-name: io.github.kent-tokyo/chematic` as
+visible text. A failure does not fail the release; run the
 [Publish to MCP Registry](../../.github/workflows/publish-mcp-registry.yml)
 workflow with the version to retry.
 
