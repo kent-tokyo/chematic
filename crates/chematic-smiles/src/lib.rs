@@ -49,8 +49,6 @@ pub use batch::{
     SmilesBatchStream, SmilesIdentityIndex, StreamTerminalReason,
 };
 pub use canonical::are_atoms_equivalent;
-#[doc(hidden)]
-pub use canonical::orbit_search_and_exhaustive;
 pub use canonical::{
     canonical_atom_order, canonical_smiles, canonical_smiles_stable_key,
     canonical_smiles_with_atom_order, equivalent_atom_classes, morgan_ranks,

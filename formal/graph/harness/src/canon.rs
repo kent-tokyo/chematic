@@ -410,7 +410,7 @@ const MAX_LEAF_NODES: usize = 20_000;
 
 fn emit_orbit(out: &mut impl Write, id: &str, mol: &Molecule) -> io::Result<()> {
     if let Some((pruned, exhaustive)) =
-        chematic_smiles::orbit_search_and_exhaustive(mol, MAX_LEAF_NODES)
+        chematic_smiles::canonical::orbit_search_and_exhaustive(mol, MAX_LEAF_NODES)
     {
         writeln!(out, "{id}|{pruned}|{exhaustive}")?;
     }
