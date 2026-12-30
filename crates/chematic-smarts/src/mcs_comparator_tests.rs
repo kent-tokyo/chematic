@@ -444,7 +444,7 @@ fn bond_first_reaches_dense_component_after_finding_larger_chain() {
 
 #[test]
 fn bond_first_can_grow_through_a_later_common_edge() {
-    use crate::{McsObjective, find_mcs_with_objective_checked};
+    use crate::McsObjective;
 
     for (left, right, expected) in [
         ("C1NOS1", "CSON", (4, 3)),

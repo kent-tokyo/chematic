@@ -14,12 +14,12 @@ CASES = [
 
 @pytest.mark.parametrize("spelling, agreed, rdkit_differs", CASES)
 def test_each_function_gives_its_reading(spelling, agreed, rdkit_differs):
-    agreed = chematic.from_smiles(agreed).canonical_smiles()
+    agreed = chematic.from_smiles(agreed).smiles
     as_hydrogen = chematic.from_smiles_lone_pair_as_hydrogen(spelling)
     rdkit = chematic.from_smiles_lone_pair_rdkit(spelling)
-    assert as_hydrogen.canonical_smiles() == agreed
-    assert (rdkit.canonical_smiles() != agreed) is rdkit_differs
-    assert rdkit.canonical_smiles() == chematic.from_smiles(spelling).canonical_smiles()
+    assert as_hydrogen.smiles == agreed
+    assert (rdkit.smiles != agreed) is rdkit_differs
+    assert rdkit.smiles == chematic.from_smiles(spelling).smiles
 
 
 @pytest.mark.parametrize("bad", ["C(", "CO(C)C"])

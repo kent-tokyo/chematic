@@ -30,8 +30,8 @@ def test_matched_and_limits():
 
 def test_chirality_and_svg():
     mol = chematic.from_smiles("F[C@](Cl)(Br)I")
-    assert mol.explain_substructure("F[C@@](Cl)(Br)I").status == "matched"
-    report = mol.explain_substructure("F[C@@](Cl)(Br)I", use_chirality=True)
+    assert mol.explain_substructure("F[C@@](Cl)(Br)I", use_chirality=False).status == "matched"
+    report = mol.explain_substructure("F[C@@](Cl)(Br)I")
     assert report.causes[0]["relaxed"][0]["kind"] == "stereo"
     svg = chematic.from_smiles("CC=O").explain_substructure_svg("CC-O")
     assert svg.lstrip().startswith("<")
