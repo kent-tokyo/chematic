@@ -424,6 +424,61 @@ impl Mol {
         })
     }
 
+    /// RDKit's per-atom and per-bond perception for ``rdkit_compat``:
+    /// ``(atoms, bonds)`` with atoms as ``(hybridization, chiral tag, total
+    /// H count, bracket H count, isotope, map number)`` in atom order and
+    /// bonds as ``(bond index, conjugated, stereo, stereo atoms)``. ``None``
+    /// where the molecule has hydrogen graph atoms or RDKit's model cannot be
+    /// built.
+    #[allow(clippy::type_complexity)]
+    fn _rdkit_atom_bond_info(
+        &self,
+    ) -> Option<(
+        Vec<(u8, u8, u32, u8, u16, u16)>,
+        Vec<(usize, bool, u8, Vec<usize>)>,
+    )> {
+        let n = self.inner.atom_count();
+        if self
+            .inner
+            .atoms()
+            .any(|(_, a)| !a.wildcard && a.element == chematic_core::Element::H)
+        {
+            return None;
+        }
+        let expanded = chematic_chem::add_hydrogens(&self.inner);
+        let view = chematic_smiles::rdkit_mol_view(&expanded).ok()?;
+        let atoms = self
+            .inner
+            .atoms()
+            .zip(&view.atoms)
+            .map(|((idx, a), v)| {
+                // RDKit's stereo cleanup turns the bracket H of a removed
+                // chiral tag back into an implicit one.
+                let dropped_tag = a.chirality != chematic_core::Chirality::None
+                    && v.chiral_tag == 0
+                    && a.hydrogen_count == Some(1)
+                    && a.charge == 0
+                    && self.inner.neighbors(idx).count() == 3;
+                (
+                    v.hybridization,
+                    v.chiral_tag,
+                    v.total_num_hs_with_neighbors,
+                    if dropped_tag { 0 } else { a.hydrogen_count.unwrap_or(0) },
+                    a.isotope.unwrap_or(0),
+                    a.atom_map.unwrap_or(0),
+                )
+            })
+            .collect();
+        let bonds = view
+            .bonds
+            .iter()
+            .zip(&view.chematic_bond)
+            .filter(|(b, _)| b.begin < n && b.end < n)
+            .map(|(b, &i)| (i, b.is_conjugated, b.stereo, b.stereo_atoms.clone()))
+            .collect();
+        Some((atoms, bonds))
+    }
+
     /// Neutral isotope masses and relative intensities. Choose RDKit-compatible
     /// masses (default) or NUBASE2020 masses; natural abundances remain RDKit's.
     /// Missing isotope data or a peak limit violation raises ValueError.

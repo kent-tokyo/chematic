@@ -282,6 +282,58 @@ class BondType:
     OTHER    = "OTHER"
 
 
+class HybridizationType:
+    """RDKit-compatible hybridization constants."""
+    UNSPECIFIED = "UNSPECIFIED"
+    S = "S"
+    SP = "SP"
+    SP2 = "SP2"
+    SP3 = "SP3"
+    SP2D = "SP2D"
+    SP3D = "SP3D"
+    SP3D2 = "SP3D2"
+
+
+class ChiralType:
+    """RDKit-compatible chiral tag constants."""
+    CHI_UNSPECIFIED = "CHI_UNSPECIFIED"
+    CHI_TETRAHEDRAL_CW = "CHI_TETRAHEDRAL_CW"
+    CHI_TETRAHEDRAL_CCW = "CHI_TETRAHEDRAL_CCW"
+    CHI_SQUAREPLANAR = "CHI_SQUAREPLANAR"
+    CHI_TRIGONALBIPYRAMIDAL = "CHI_TRIGONALBIPYRAMIDAL"
+    CHI_OCTAHEDRAL = "CHI_OCTAHEDRAL"
+
+
+class BondStereo:
+    """RDKit-compatible double-bond stereo constants."""
+    STEREONONE = "STEREONONE"
+    STEREOANY = "STEREOANY"
+    STEREOZ = "STEREOZ"
+    STEREOE = "STEREOE"
+
+
+_HYBRIDIZATION = {
+    0: HybridizationType.UNSPECIFIED, 1: HybridizationType.S, 2: HybridizationType.SP,
+    3: HybridizationType.SP2, 4: HybridizationType.SP3, 5: HybridizationType.SP3D,
+    6: HybridizationType.SP3D2, 7: HybridizationType.SP2D,
+}
+_CHIRAL_TAG = {
+    0: ChiralType.CHI_UNSPECIFIED, 1: ChiralType.CHI_TETRAHEDRAL_CW,
+    2: ChiralType.CHI_TETRAHEDRAL_CCW, 6: ChiralType.CHI_SQUAREPLANAR,
+    7: ChiralType.CHI_TRIGONALBIPYRAMIDAL, 8: ChiralType.CHI_OCTAHEDRAL,
+}
+_BOND_STEREO = {
+    0: BondStereo.STEREONONE, 1: BondStereo.STEREOANY,
+    2: BondStereo.STEREOZ, 3: BondStereo.STEREOE,
+}
+
+# RDKit's allowed valences of the elements that can be aromatic.
+_AROMATIC_VALENCES = {
+    5: (3,), 6: (4,), 7: (3,), 8: (2,), 14: (4,), 15: (3, 5), 16: (2, 4, 6),
+    33: (3, 5), 34: (2, 4, 6), 52: (2, 4, 6),
+}
+
+
 # ---------------------------------------------------------------------------
 # Atom wrapper
 # ---------------------------------------------------------------------------
@@ -320,6 +372,37 @@ class Atom:
     def GetDegree(self) -> int:        return self._d()[5]
     def GetTotalDegree(self) -> int:   return self._d()[5] + self._d()[4]
     def IsInRing(self) -> bool:        return self._d()[6]
+
+    def _info(self):
+        return self._mol._get_perception()[0][self._idx]
+
+    def GetHybridization(self) -> str:    return _HYBRIDIZATION[self._info()[0]]
+    def GetChiralTag(self) -> str:        return _CHIRAL_TAG[self._info()[1]]
+    def GetNumExplicitHs(self) -> int:    return self._info()[3]
+    def GetNumImplicitHs(self) -> int:    return self._info()[2] - self._info()[3]
+    def GetIsotope(self) -> int:          return self._info()[4]
+    def GetAtomMapNum(self) -> int:       return self._info()[5]
+
+    def GetBonds(self) -> tuple:
+        return tuple(Bond(self._mol, i) for i in self._mol._get_adjacency()[self._idx])
+
+    def GetNeighbors(self) -> tuple:
+        return tuple(b.GetOtherAtom(self) for b in self.GetBonds())
+
+    def GetTotalValence(self) -> int:
+        total_hs = self._info()[2]
+        valence = float(total_hs)
+        for bond in self.GetBonds():
+            if bond.GetBondType() == BondType.OTHER:  # dative: counts for the acceptor
+                valence += 1.0 if bond.GetEndAtomIdx() == self._idx else 0.0
+            else:
+                valence += bond.GetBondTypeAsDouble()
+        allowed = _AROMATIC_VALENCES.get(self.GetAtomicNum() - self.GetFormalCharge())
+        if self.GetIsAromatic() and allowed and valence > allowed[0]:
+            lower = max(v for v in allowed if v <= valence)
+            if valence - lower <= 1.5:
+                valence = float(lower)
+        return int(valence + 0.1)
 
     def IsInRingSize(self, n: int) -> bool:
         ri = self._mol._get_ring_info()
@@ -368,6 +451,18 @@ class Bond:
 
     def IsInRing(self) -> bool:
         return self._mol._get_ring_info().NumBondRings(self._idx) > 0
+
+    def GetOtherAtom(self, atom: Atom) -> Atom:
+        return Atom(self._mol, self.GetOtherAtomIdx(atom.GetIdx()))
+
+    def _info(self):
+        # (conjugated, stereo, stereo atoms), by the bond's two atoms
+        a1, a2 = self._d()[0], self._d()[1]
+        return self._mol._get_perception()[1][frozenset((a1, a2))]
+
+    def GetIsConjugated(self) -> bool:  return self._info()[0]
+    def GetStereo(self) -> str:         return _BOND_STEREO[self._info()[1]]
+    def GetStereoAtoms(self) -> list:   return list(self._info()[2])
 
     def __repr__(self) -> str:
         d = self._d()
@@ -455,6 +550,18 @@ def _rdkit_bond_table(mol) -> list:
     return reordered if len(reordered) == len(table) else table
 
 
+def _rdkit_atom_table(mol) -> list:
+    """``atom_table`` with the charges RDKit's sanitization leaves (as in perchlorate)."""
+    table = mol.atom_table
+    try:
+        parsed = mol.rdkit_parsed().atom_table
+    except ValueError:
+        return table
+    if len(parsed) != len(table) or any(a[1] != b[1] for a, b in zip(table, parsed)):
+        return table
+    return [a[:2] + (b[2],) + a[3:] for a, b in zip(table, parsed)]
+
+
 # ---------------------------------------------------------------------------
 # Mol wrapper
 # ---------------------------------------------------------------------------
@@ -463,7 +570,7 @@ class Mol:
     """Thin wrapper around ``chematic.Mol`` with RDKit-compatible methods."""
 
     __slots__ = ("_mol", "_atom_cache", "_bond_cache", "_ring_info_cache", "_descriptor_cache",
-                 "_from_smiles")
+                 "_from_smiles", "_perception_cache", "_adjacency_cache")
 
     def __init__(self, mol: _ch.Mol) -> None:
         self._mol = mol
@@ -471,6 +578,8 @@ class Mol:
         self._bond_cache = None
         self._ring_info_cache = None
         self._descriptor_cache = None
+        self._perception_cache = None
+        self._adjacency_cache = None
         self._from_smiles = False
 
     def _descriptors(self) -> dict:
@@ -483,7 +592,8 @@ class Mol:
 
     def _get_atom_cache(self):
         if self._atom_cache is None:
-            self._atom_cache = self._mol.atom_table
+            mol = self._mol
+            self._atom_cache = _rdkit_atom_table(mol) if self._from_smiles else mol.atom_table
         return self._atom_cache
 
     def _get_bond_cache(self):
@@ -491,6 +601,39 @@ class Mol:
             mol = self._mol
             self._bond_cache = _rdkit_bond_table(mol) if self._from_smiles else mol.bond_table
         return self._bond_cache
+
+    def _get_perception(self):
+        """``(atoms, bonds)`` as RDKit perceives them, bonds keyed by atom pair."""
+        if self._perception_cache is None:
+            info = self._mol._rdkit_atom_bond_info()
+            if info is None:
+                raise NotImplementedError(
+                    "atom and bond perception is not available for a molecule with "
+                    "hydrogen graph atoms or one that RDKit's reading rejects"
+                )
+            atoms, bonds = info
+            table = self._mol.bond_table
+            self._perception_cache = (atoms, {
+                frozenset(table[i][:2]): (conjugated, stereo, stereo_atoms)
+                for i, conjugated, stereo, stereo_atoms in bonds
+            })
+        return self._perception_cache
+
+    def _get_adjacency(self):
+        if self._adjacency_cache is None:
+            adjacency = [[] for _ in range(self.GetNumAtoms())]
+            for i, bond in enumerate(self._get_bond_cache()):
+                adjacency[bond[0]].append(i)
+                adjacency[bond[1]].append(i)
+            self._adjacency_cache = adjacency
+        return self._adjacency_cache
+
+    def GetBondBetweenAtoms(self, i: int, j: int):
+        for b in self._get_adjacency()[i]:
+            bond = self._get_bond_cache()[b]
+            if j in (bond[0], bond[1]):
+                return Bond(self, b)
+        return None
 
     def _get_ring_info(self) -> "RingInfo":
         if self._ring_info_cache is None:
