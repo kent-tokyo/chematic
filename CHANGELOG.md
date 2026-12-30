@@ -8,12 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Performance
+
+- The Linux x86-64 and AArch64 wheels are built with profile-guided
+  optimization. In a Linux x86-64 measurement, SMILES, ECFP4, SDF and 3D embedding
+  runs took 7–19% less time.
+
 ### Added
 
 - `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
   restricted to carbon centres.
+- `chematic.fingerprint_spec(name, ...)`: every setting of a fingerprint, to
+  store next to its bits.
+- `examples/upgrade_to_1_4.py`: report the stored SA scores and canonical SMILES
+  that 1.4.0 computes differently.
 
 ### Fixed
 

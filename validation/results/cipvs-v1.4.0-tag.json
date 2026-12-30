@@ -1,0 +1,12 @@
+{
+  "version": "1.4.0",
+  "source_sha": "241e185eeca534ccd94700ce4c14959a9d39b4fd",
+  "run_url": "https://github.com/kent-tokyo/chematic/actions/runs/52651062836",
+  "suite": "CIP Validation Suite v1.0",
+  "note": "Run on the v1.4.0 tag itself. release-stereo-v1.4.0.json is the pre-tag run on the release-preparation commit; the tag adds an E/Z canonical SMILES change.",
+  "items": 6378,
+  "correct": 6366,
+  "stereo_loss": 12,
+  "stereo_flip": 0,
+  "false_assignment": 0
+}

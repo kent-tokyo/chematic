@@ -1,0 +1,4 @@
+# For the training venv of `maturin build --pgo` in the manylinux containers:
+# skip numpy. Newer Pythons have no numpy wheel for that glibc, a source build
+# fails there, and pgo/train.py does not use numpy.
+numpy ; python_version < "0"
