@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use chematic_core::{AtomIdx, BondOrder, Molecule};
+use chematic_core::{AtomIdx, BondOrder, DerivedSlot, Molecule};
 
 use crate::aromaticity::finish_molecule_with_flags;
 use crate::rdkit_parity::apply_aromaticity_rdkit_parity_shared;
@@ -16,18 +16,24 @@ use crate::rdkit_parity::apply_aromaticity_rdkit_parity_shared;
 /// hydrogen counts are unchanged.
 ///
 /// Flags are only added, never removed: a molecule read from a SMILES whose
-/// aromatic rings are all written as aromatic is returned as it is
-/// (borrowed). So is one that RDKit's model cannot perceive.
+/// aromatic rings are all written as aromatic is returned as it is. So is
+/// one that RDKit's model cannot perceive. The result is borrowed: the flagged
+/// copy is kept with `mol`, so later calls, and what they derive from it, are
+/// not computed again.
 pub fn with_perceived_aromaticity(mol: &Molecule) -> Cow<'_, Molecule> {
     if !may_have_kekule_ring(mol) {
         return Cow::Borrowed(mol);
     }
+    let flagged = mol.derived_ref(DerivedSlot::PerceivedAromatic, || flag_kekule_rings(mol));
+    Cow::Borrowed(flagged.as_ref().unwrap_or(mol))
+}
+
+/// `mol` with the flags RDKit's model adds; `None` when it adds none.
+fn flag_kekule_rings(mol: &Molecule) -> Option<Molecule> {
     let view = apply_aromaticity_rdkit_parity_shared(mol);
-    let Ok(view) = view.as_ref() else {
-        return Cow::Borrowed(mol);
-    };
+    let view = view.as_ref().as_ref().ok()?;
     if view.atom_count() != mol.atom_count() || view.bond_count() != mol.bond_count() {
-        return Cow::Borrowed(mol);
+        return None;
     }
     let mut added = false;
     let atoms: Vec<bool> = mol
@@ -49,10 +55,7 @@ pub fn with_perceived_aromaticity(mol: &Molecule) -> Cow<'_, Molecule> {
             }
         })
         .collect();
-    if !added {
-        return Cow::Borrowed(mol);
-    }
-    Cow::Owned(finish_molecule_with_flags(mol, &atoms, &bonds))
+    added.then(|| finish_molecule_with_flags(mol, &atoms, &bonds))
 }
 
 /// Whether some ring could be an aromatic ring that is not flagged: a double
@@ -146,6 +149,16 @@ mod tests {
     }
 
     #[test]
+    fn the_flagged_copy_is_kept_until_the_molecule_changes() {
+        let mut mol = parse("C1=CC=CC=C1").unwrap();
+        let first: *const Molecule = &*with_perceived_aromaticity(&mol);
+        assert!(std::ptr::eq(first, &*with_perceived_aromaticity(&mol)));
+        mol.set_tag(AtomIdx(0), Some(3));
+        let tagged = with_perceived_aromaticity(&mol);
+        assert_eq!(tagged.atom_tag(AtomIdx(0)).map(|tag| tag.get()), Some(3));
+    }
+
+    #[test]
     fn nothing_to_add_borrows_the_input() {
         for smiles in [
             "c1ccccc1",
@@ -156,7 +169,7 @@ mod tests {
         ] {
             let mol = parse(smiles).unwrap();
             assert!(
-                matches!(with_perceived_aromaticity(&mol), Cow::Borrowed(_)),
+                std::ptr::eq(&*with_perceived_aromaticity(&mol), &mol),
                 "{smiles}"
             );
         }

@@ -38,6 +38,16 @@ impl Molecule {
         self.derived.get_or_compute(slot, compute)
     }
 
+    /// [`Self::derived`], borrowing the memoized value from the molecule.
+    #[doc(hidden)]
+    pub fn derived_ref<T, F>(&self, slot: crate::derived_cache::DerivedSlot, compute: F) -> &T
+    where
+        T: std::any::Any + Send + Sync + std::panic::RefUnwindSafe + std::panic::UnwindSafe,
+        F: FnOnce() -> T,
+    {
+        self.derived.get_or_compute_ref(slot, compute)
+    }
+
     /// Seed `slot` with a value computed on another molecule. Only valid when
     /// that value is exactly what the slot's own computation would produce on
     /// `self` (for example ring-bond flags of an index-aligned copy with the
