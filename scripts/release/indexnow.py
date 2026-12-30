@@ -18,7 +18,7 @@ SITE_URL = "https://kent-tokyo.github.io/chematic/"
 ENDPOINT = "https://api.indexnow.org/indexnow"
 # Public by design: the file of the same name under docs/ proves ownership.
 KEY = "93bc8221af76ff7cb216b8f0cd3975ac"
-EVERY_PAGE = ("mkdocs.yml", "docs/overrides/", "scripts/docs/seo_hooks.py")
+EVERY_PAGE = ("mkdocs.yml", "docs/overrides/", "scripts/generators/docs_seo_hooks.py")
 
 
 def page_url(path: str) -> str | None:

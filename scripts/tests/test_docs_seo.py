@@ -6,15 +6,16 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / "docs" / f"{name}.py")
+def load(path):
+    name = Path(path).stem
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-hooks = load("seo_hooks")
-indexnow = load("indexnow")
+hooks = load("generators/docs_seo_hooks.py")
+indexnow = load("release/indexnow.py")
 
 
 class Files:

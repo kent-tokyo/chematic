@@ -10,7 +10,8 @@ on:
       - 'crates/chematic-py/python/chematic/**'
       - 'scripts/checks/check_parent_api_docs.py'
       - 'mkdocs.yml'
-      - 'scripts/docs/**'
+      - 'scripts/generators/docs_seo_hooks.py'
+      - 'scripts/release/indexnow.py'
       - 'scripts/checks/check_docs_discoverability.py'
       - 'requirements-docs.txt'
       - '.github/workflows/pages.yml'
@@ -128,4 +129,4 @@ jobs:
       - name: Submit changed pages to IndexNow
         env:
           BEFORE: ${{ github.event.before }}
-        run: python3 scripts/docs/indexnow.py --since "$BEFORE"
+        run: python3 scripts/release/indexnow.py --since "$BEFORE"

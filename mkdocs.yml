@@ -33,7 +33,7 @@ theme:
     - content.code.copy
 
 hooks:
-  - scripts/docs/seo_hooks.py
+  - scripts/generators/docs_seo_hooks.py
 
 plugins:
   - search
