@@ -46,6 +46,10 @@ class CheckReleaseRecovery(unittest.TestCase):
         both = jobs(**{"macos (aarch64, part 2)": "cancelled"})
         self.assertEqual(check_run(run(), both, TAG, COMMIT), ["x86_64", "aarch64"])
 
+    def test_mcp_bundle_is_built_again_so_it_may_have_failed(self):
+        results = jobs(**{"MCPB / Build server (darwin)": "cancelled", "MCPB / Pack the bundle": "skipped"})
+        self.assertEqual(check_run(run(), results, TAG, COMMIT), ["x86_64"])
+
     def test_wrong_or_unfinished_run_is_refused(self):
         for changes in [
             {"head_sha": "b" * 40},

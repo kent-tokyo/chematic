@@ -9,7 +9,8 @@ run. This check allows it only when
 
 * the tag is on ``main`` and its workspace version matches,
 * the given run is that tag's Release run, is finished and did not succeed,
-* everything in that run except a macOS wheel job passed, and
+* everything in that run except a macOS wheel job and the MCP Bundle, which
+  is built again, passed, and
 * the version is on no registry and has no GitHub Release.
 
 Any other answer, including a registry that does not respond, is an error.
@@ -40,6 +41,9 @@ PYTHONS = ("3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15")
 MACOS_JOBS = {
     target: tuple(f"macos ({target}, part {part})" for part in (1, 2)) for target in ("x86_64", "aarch64")
 }
+# The recovery builds the whole MCP Bundle again, so none of its jobs need to
+# have passed.
+REBUILT_PREFIX = "MCPB / "
 REQUIRED = {
     "Verify release tag",
     "Release source qualified",
@@ -81,7 +85,9 @@ def check_run(run: dict, jobs: list[dict], tag: str, commit: str) -> list[str]:
         raise RecoveryRefused("all macOS wheel jobs passed; re-run the failed jobs of the Release run instead")
     allowed = REQUIRED.union(*MACOS_JOBS.values())
     other = sorted(
-        name for name, result in results.items() if name not in allowed and result not in ("success", "skipped")
+        name
+        for name, result in results.items()
+        if name not in allowed and not name.startswith(REBUILT_PREFIX) and result not in ("success", "skipped")
     )
     if other:
         raise RecoveryRefused(f"other jobs did not pass: {', '.join(other)}")

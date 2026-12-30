@@ -203,17 +203,32 @@ jobs:
       commit: ${{ needs.recover-check.outputs.commit || github.sha }}
     secrets: inherit
 
-  # Nothing waits for this job, and its failure does not fail the release.
+  # The chematic-mcp server as one file that needs no Rust. It is attached to
+  # the GitHub Release, which cannot be changed later, so the Release waits for
+  # it; the registries do not. A recovery builds it again.
+  mcpb:
+    name: MCPB
+    if: >-
+      ${{ !cancelled() && !contains(github.ref_name, '-')
+      && (needs.qualified.result == 'success' || needs.recover-check.result == 'success') }}
+    needs: [recover-check, qualified]
+    uses: ./.github/workflows/mcpb.yml
+    with:
+      commit: ${{ needs.recover-check.outputs.commit || github.sha }}
+
+  # Runs after the GitHub Release because the entry names the hash of the .mcpb
+  # file there. Nothing waits for this job, and its failure does not fail the
+  # release.
   mcp-registry:
     name: MCP Registry
-    if: ${{ !cancelled() && needs.publish-crates.result == 'success' }}
-    needs: [preflight, publish-crates]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    needs: [preflight, recover-check, release]
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/publish-mcp-registry.yml
     with:
-      version: ${{ needs.preflight.outputs.version }}
+      version: ${{ needs.recover-check.outputs.version || needs.preflight.outputs.version }}
 
   publish-npm:
     name: Publish npm
@@ -657,11 +672,13 @@ jobs:
       - publish
       - published-wheel-smoke
       - published-wheel-chemistry
+      - mcpb
     if: >-
       ${{ !cancelled() && needs.publish-crates.result == 'success'
       && needs.publish-npm.result == 'success' && needs.publish.result == 'success'
       && needs.published-wheel-smoke.result == 'success'
-      && needs.published-wheel-chemistry.result == 'success' }}
+      && needs.published-wheel-chemistry.result == 'success'
+      && needs.mcpb.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -692,7 +709,11 @@ jobs:
             --commit "$COMMIT" \
             --released-at "$RELEASED_AT" \
             --output "/tmp/chematic-release-metadata-${VERSION}.json"
-      # Sigstore-signed SLSA provenance for the release asset. The bundle is
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: chematic-mcpb
+          path: /tmp/mcpb
+      # Sigstore-signed SLSA provenance for the release assets. The bundle is
       # attached to the Release in the same `gh release create` call because
       # releases are immutable once published. Verify with:
       #   gh attestation verify chematic-release-metadata-X.json \
@@ -702,7 +723,9 @@ jobs:
         id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: /tmp/chematic-release-metadata-*.json
+          subject-path: |
+            /tmp/chematic-release-metadata-*.json
+            /tmp/mcpb/*.mcpb
       - name: Write provenance bundle for the Release
         env:
           BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
@@ -718,7 +741,8 @@ jobs:
             --notes-file /tmp/release_notes.md \
             --verify-tag \
             "/tmp/chematic-release-metadata-${RELEASE_TAG#v}.json" \
-            "/tmp/chematic-release-metadata-${RELEASE_TAG#v}.json.intoto.jsonl"
+            "/tmp/chematic-release-metadata-${RELEASE_TAG#v}.json.intoto.jsonl" \
+            "/tmp/mcpb/chematic-mcp-${RELEASE_TAG#v}.mcpb"
 
   recover-v122-pypi:
     name: Recover v1.2.2 PyPI publication

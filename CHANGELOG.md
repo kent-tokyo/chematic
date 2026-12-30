@@ -53,6 +53,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **The MCP server installs without Rust.** Each GitHub Release now has
+  `chematic-mcp-X.Y.Z.mcpb`, an MCP Bundle that Claude Desktop and other clients
+  open directly. One file holds the server for macOS (Apple silicon and Intel),
+  Windows x86-64 and Linux x86-64, and the MCP Registry entry lists it next to
+  the crate. See the [server README](crates/chematic-mcp/README.md).
+
 - `maxmin_picks(smiles, n, first=None)` takes the first pick, which skips the
   all-pairs seed scan. Rust: `maxmin_picks_from_by` and
   `butina_cluster_neighbors`.
