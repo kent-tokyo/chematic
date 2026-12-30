@@ -1795,12 +1795,6 @@ def RDKFingerprint(mol: Mol, fpSize: int = 2048) -> ExplicitBitVect:
     return _packed(mol, "rdkit_rdk_fp")
 
 
-def PatternFingerprint(mol: Mol, fpSize: int = 2048) -> ExplicitBitVect:
-    """RDKit's pattern fingerprint with default parameters."""
-    _only_2048("fpSize", fpSize)
-    return _from_array(mol, "rdkit_pattern_fp_numpy")
-
-
 def _maccs_keys(mol: Mol) -> ExplicitBitVect:
     """RDKit's 167-bit MACCS keys (bit 0 is never set)."""
     packed = mol._mol.maccs()

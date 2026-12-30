@@ -6,7 +6,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 | RDKit namespace | Has all arguments | Some arguments missing or named differently | Not provided |
 |---|---:|---:|---:|
-| `Chem` | 25 | 15 | 267 |
+| `Chem` | 26 | 14 | 267 |
 | `Chem.Mol` | 13 | 15 | 18 |
 | `Chem.RWMol (its own methods)` | 4 | 1 | 7 |
 | `Chem.Atom` | 17 | 2 | 48 |
@@ -27,7 +27,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem
 
-**Has all arguments:** `Atom`, `Bond`, `BondStereo`, `BondType`, `ChiralType`, `DeleteSubstructs`, `ForwardSDMolSupplier`, `GetAdjacencyMatrix`, `GetDistanceMatrix`, `HybridizationType`, `LayeredFingerprint`, `Mol`, `MolFromMrvBlock`, `MolFromMrvFile`, `RWMol`, `RenumberAtoms`, `ReplaceSidechains`, `ReplaceSubstructs`, `RingInfo`, `SDMolSupplier`, `SDWriter`, `SmilesMolSupplier`, `SmilesWriter`, `TDTMolSupplier`, `TDTWriter`
+**Has all arguments:** `Atom`, `Bond`, `BondStereo`, `BondType`, `ChiralType`, `DeleteSubstructs`, `ForwardSDMolSupplier`, `GetAdjacencyMatrix`, `GetDistanceMatrix`, `HybridizationType`, `LayeredFingerprint`, `Mol`, `MolFromMrvBlock`, `MolFromMrvFile`, `PatternFingerprint`, `RWMol`, `RenumberAtoms`, `ReplaceSidechains`, `ReplaceSubstructs`, `RingInfo`, `SDMolSupplier`, `SDWriter`, `SmilesMolSupplier`, `SmilesWriter`, `TDTMolSupplier`, `TDTWriter`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
@@ -42,7 +42,6 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `MolToMrvBlock` | `params` |
 | `MolToMrvFile` | `params` |
 | `MolToSmiles` | `params`, `rootedAtAtom`, `allBondsExplicit`, `allHsExplicit`, `doRandom`, `ignoreAtomMapNumbers` |
-| `PatternFingerprint` | `atomCounts`, `setOnlyBits`, `tautomerFingerprints` |
 | `RDKFingerprint` | `minPath`, `maxPath`, `nBitsPerHash`, `useHs`, `tgtDensity`, `minSize`, `branchedPaths`, `useBondOrder`, `atomInvariants`, `fromAtoms`, `atomBits`, `bitInfo` |
 | `RemoveHs` | `implicitOnly`, `updateExplicitCount`, `sanitize`, `params` |
 | `SanitizeMol` | `sanitizeOps`, `catchErrors` |

@@ -28,8 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `GetBonds`, `GetBondBetweenAtoms`, `GetIsConjugated`, `GetStereo` and
   `GetStereoAtoms`. A molecule with hydrogen graph atoms raises
   `NotImplementedError` for these.
-- `rdkit_compat` has `RDKFingerprint`, `PatternFingerprint`,
-  `MACCSkeys.GenMACCSKeys`, the atom-pair, topological-torsion and RDKit
+- `rdkit_compat` has `RDKFingerprint`, `MACCSkeys.GenMACCSKeys`, the atom-pair, topological-torsion and RDKit
   fingerprint generators (2048 bits, default parameters), and the other
   `DataStructs` similarities.
 - `rdkit_compat`: RDKit's import paths, so that replacing `from rdkit` with
