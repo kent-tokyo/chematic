@@ -83,6 +83,36 @@ fn lone_pair_centres_follow_the_smiles_reader() {
 }
 
 #[test]
+fn one_query_can_match_a_hydrogen_centre_and_a_lone_pair_centre() {
+    // Raised in OpenSMILES issue #14. The matched atom, not the expression,
+    // says whether a fourth ligand is missing. With the centre written first
+    // the C and S matches are opposite arrangements in space, because the
+    // SMILES reader places the lone pair last; after a preceding atom they
+    // are the same arrangement.
+    for (smarts, targets) in [
+        (
+            "[C,S;@](~O)(CC)C",
+            [
+                ("[C@H](O)(CC)C", "[C@@H](O)(CC)C"),
+                ("[S@](=O)(CC)C", "[S@@](=O)(CC)C"),
+            ],
+        ),
+        (
+            "C[C,S;@](~O)CC",
+            [
+                ("C[C@H](O)CC", "C[C@@H](O)CC"),
+                ("C[S@](=O)CC", "C[S@@](=O)CC"),
+            ],
+        ),
+    ] {
+        for (target, mirror) in targets {
+            assert!(native(smarts, target), "{smarts} {target}");
+            assert!(!native(smarts, mirror), "{smarts} {mirror}");
+        }
+    }
+}
+
+#[test]
 fn rdkit_parity_matcher_keeps_rdkits_reading() {
     // RDKit 2026.09.3 GetSubstructMatches(query, useChirality=True).
     for (smarts, itself, mirror) in [
