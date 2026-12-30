@@ -37,6 +37,14 @@ class TrajectoryRmsf:
     def rmsf(self) -> list[float]: ...
 
 def fingerprint_version(name: str) -> int: ...
+def fingerprint_spec(
+    name: str,
+    *,
+    radius: Optional[int] = None,
+    n_bits: Optional[int] = None,
+    use_chirality: Optional[bool] = None,
+    use_features: Optional[bool] = None,
+) -> dict[str, Any]: ...
 def trajectory_aligned_rmsd(
     reference: list[tuple[float, float, float]],
     mobile: list[tuple[float, float, float]],
