@@ -12,11 +12,11 @@
 //! ligands are skipped.
 use std::io::{self, Write};
 
+use chematic_core::ez_markers::{EzFactEnd, read_ez_facts};
 use chematic_core::{
     Atom, BondOrder, Chirality, Element, Molecule, STEREO_H_SENTINEL,
     molecule::{AtomIdx, MoleculeBuilder},
 };
-use chematic_core::ez_markers::{EzFactEnd, read_ez_facts};
 use chematic_smiles::canonical_smiles_with_atom_order;
 
 use super::{Rng, random_simple_edges};
@@ -89,7 +89,13 @@ fn double_bonds(mol: &Molecule) -> Option<Vec<[u32; 5]>> {
         .iter()
         .map(|fact| {
             let [x, y] = &fact.ends;
-            Some([x.atom.0, y.atom.0, far(x)?, far(y)?, u32::from(x.up == y.up)])
+            Some([
+                x.atom.0,
+                y.atom.0,
+                far(x)?,
+                far(y)?,
+                u32::from(x.up == y.up),
+            ])
         })
         .collect()
 }
