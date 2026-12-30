@@ -18,6 +18,8 @@ Results are unchanged.
 - `fragment_parent` and `charge_parent` are about twice as fast.
 - Fingerprints and MCS on Kekulé or Mol block input perceive aromaticity once
   per molecule; later calls on the same molecule reuse it.
+  `with_perceived_aromaticity` therefore returns `Cow::Borrowed` also when it
+  adds flags; compare pointers to tell whether the input was left as it was.
 
 ### Changed
 
