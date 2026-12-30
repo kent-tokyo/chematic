@@ -23,7 +23,7 @@ struct ExplainOptions {
 impl Default for ExplainOptions {
     fn default() -> Self {
         Self {
-            use_chirality: false,
+            use_chirality: true,
             examples: 1,
             use_isotopes: true,
             max_relaxed_conditions: 3,

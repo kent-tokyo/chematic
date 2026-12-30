@@ -688,9 +688,7 @@ class Mol:
             return _ch.has_mol_substruct(self._mol, query._mol, useChirality)
         pattern = query._pattern if isinstance(query, _SmartsQuery) else query
         if isinstance(pattern, str):
-            if useChirality:
-                return self._mol.has_substructure(pattern, use_chirality=True)
-            return _ch.smarts_match(pattern, self._mol)
+            return _ch.smarts_match(pattern, self._mol, useChirality)
         return False
 
     def _smarts_find(self, query, uniquify: bool = True, maxMatches: int = 1000,
@@ -700,9 +698,7 @@ class Mol:
                 self._mol, query._mol, uniquify, maxMatches, useChirality)
         pattern = query._pattern if isinstance(query, _SmartsQuery) else query
         if isinstance(pattern, str):
-            if useChirality:
-                return self._mol.find_matches(pattern, use_chirality=True)
-            return _ch.smarts_find(pattern, self._mol)
+            return _ch.smarts_find(pattern, self._mol, useChirality)
         return []
 
     def GetSubstructMatch(self, query, useChirality: bool = False) -> tuple:

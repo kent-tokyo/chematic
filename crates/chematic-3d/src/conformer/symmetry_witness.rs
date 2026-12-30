@@ -21,7 +21,7 @@ impl ConformerEnsemble {
         let config = MatchConfig {
             uniquify: false,
             max_visit_budget: Some(max_visits),
-            ..MatchConfig::default()
+            ..MatchConfig::ignoring_stereo()
         };
         let mut incomplete = false;
         for (index, existing) in self.conformers.iter().enumerate() {

@@ -53,10 +53,11 @@ fn is_early_atom(z: u8) -> bool {
 
 /// Atoms matched by a one-atom query, in atom-index order.
 fn matched_atoms(query: &QueryMolecule, mol: &Molecule) -> Vec<usize> {
-    let mut atoms: Vec<usize> = find_matches_with_config(query, mol, &MatchConfig::default())
-        .into_iter()
-        .filter_map(|m| m.get(&0).map(|a| a.0 as usize))
-        .collect();
+    let mut atoms: Vec<usize> =
+        find_matches_with_config(query, mol, &MatchConfig::ignoring_stereo())
+            .into_iter()
+            .filter_map(|m| m.get(&0).map(|a| a.0 as usize))
+            .collect();
     atoms.sort_unstable();
     atoms.dedup();
     atoms

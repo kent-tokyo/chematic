@@ -323,21 +323,21 @@ class SmartsQuery:
         """Fold eligible H nodes; source retains original text. Reject ambiguous stereo."""
         ...
 
-    def matches(self, mol: Mol, use_chirality: bool = False) -> bool: ...
+    def matches(self, mol: Mol, use_chirality: bool = True) -> bool: ...
 
-    def matches_many(self, molecules: Iterable[Mol], use_chirality: bool = False) -> list[bool]: ...
+    def matches_many(self, molecules: Iterable[Mol], use_chirality: bool = True) -> list[bool]: ...
 
-    def matches_batch(self, batch: MoleculeBatch, use_chirality: bool = False) -> list[bool]: ...
+    def matches_batch(self, batch: MoleculeBatch, use_chirality: bool = True) -> list[bool]: ...
     def match_indices_rdkit_parity_batch(
         self,
         batch: MoleculeBatch,
         profile: str = "2026.09.1",
-        use_chirality: bool = False,
+        use_chirality: bool = True,
     ) -> tuple[list[int], list[tuple[int, str]]]:
         """Sorted hit indices and (index, reason) refusals."""
         ...
 
-    def find_matches(self, mol: Mol, use_chirality: bool = False) -> list[list[int]]: ...
+    def find_matches(self, mol: Mol, use_chirality: bool = True) -> list[list[int]]: ...
 
 def compile_smarts(smarts: str) -> SmartsQuery:
     """Compile a SMARTS query for repeated matching."""
@@ -2430,7 +2430,7 @@ class Mol:
         """
         ...
 
-    def has_substructure(self, smarts: str) -> bool:
+    def has_substructure(self, smarts: str, use_chirality: bool = True) -> bool:
         """Return True if this molecule matches the SMARTS pattern.
 
         Raises ``ValueError`` for invalid SMARTS.
@@ -2445,7 +2445,7 @@ class Mol:
     def explain_substructure(
         self,
         smarts: str,
-        use_chirality: bool = False,
+        use_chirality: bool = True,
         *,
         max_relaxed_conditions: int = 3,
         max_attempts: int = 4096,
@@ -2468,7 +2468,7 @@ class Mol:
     def explain_substructure_svg(
         self,
         smarts: str,
-        use_chirality: bool = False,
+        use_chirality: bool = True,
         *,
         max_relaxed_conditions: int = 3,
         max_attempts: int = 4096,
@@ -2492,7 +2492,7 @@ class Mol:
         ``EnumerateStereoisomers(onlyUnassigned=True)``)?"""
         ...
 
-    def find_matches(self, smarts: str) -> list[list[int]]:
+    def find_matches(self, smarts: str, use_chirality: bool = True) -> list[list[int]]:
         """Return atom-index lists for all SMARTS matches in this molecule.
 
         Each inner list contains sorted atom indices for one match.
@@ -2508,7 +2508,7 @@ class Mol:
         ...
 
     def find_cxsmarts_matches(
-        self, cxsmarts: str, use_chirality: bool = False
+        self, cxsmarts: str, use_chirality: bool = True
     ) -> list[list[int]]:
         """Return target atoms (in query-atom order) for each CXSMARTS match.
 
@@ -5219,8 +5219,10 @@ def tanimoto(a: bytes, b: bytes) -> float:
     """
     ...
 
-def smarts_match(smarts: str, mol: Mol) -> bool:
+def smarts_match(smarts: str, mol: Mol, use_chirality: bool = True) -> bool:
     """Test whether a SMARTS pattern matches a molecule.
+
+    ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's default.
 
     Raises:
         ValueError: on invalid SMARTS.
@@ -5232,8 +5234,10 @@ def smarts_match(smarts: str, mol: Mol) -> bool:
     """
     ...
 
-def smarts_find(smarts: str, mol: Mol) -> list[list[int]]:
+def smarts_find(smarts: str, mol: Mol, use_chirality: bool = True) -> list[list[int]]:
     """Return all substructure matches of a SMARTS pattern in a molecule.
+
+    ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's default.
 
     Each inner list contains atom indices (in query-atom order).
     Returns an empty list when there are no matches.
@@ -6451,7 +6455,7 @@ def compare_smarts_rewrite(
     old: str,
     new: str,
     mols: Sequence[Mol],
-    use_chirality: bool = False,
+    use_chirality: bool = True,
     *,
     examples: int = 1,
     max_relaxed_conditions: int = 3,
@@ -6472,7 +6476,7 @@ class SmartsSet:
     computed with exact feature screens and shared per-molecule work."""
 
     def __init__(
-        self, patterns: Iterable[str], use_chirality: bool = False, use_isotopes: bool = True
+        self, patterns: Iterable[str], use_chirality: bool = True, use_isotopes: bool = True
     ) -> None: ...
     def __len__(self) -> int: ...
     def get_matches(self, mol: Mol) -> list[int]: ...

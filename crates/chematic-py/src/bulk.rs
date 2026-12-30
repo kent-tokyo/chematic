@@ -378,8 +378,12 @@ pub fn hdf<'py>(
 ///     hits = chematic.bulk.substructure_search("[nH]", smiles_list)
 ///     actives = [s for s, h in zip(smiles_list, hits) if h]
 #[pyfunction]
-#[pyo3(signature = (smarts, smiles))]
-pub fn substructure_search(smarts: &str, smiles: Vec<String>) -> PyResult<Vec<bool>> {
+#[pyo3(signature = (smarts, smiles, use_chirality=true))]
+pub fn substructure_search(
+    smarts: &str,
+    smiles: Vec<String>,
+    use_chirality: bool,
+) -> PyResult<Vec<bool>> {
     let query = chematic_smarts::parse_smarts(smarts)
         .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
     // Stop at the first embedding per molecule instead of enumerating every
@@ -387,6 +391,7 @@ pub fn substructure_search(smarts: &str, smiles: Vec<String>) -> PyResult<Vec<bo
     let config = chematic_smarts::MatchConfig {
         max_matches: Some(1),
         uniquify: false,
+        use_chirality,
         ..chematic_smarts::MatchConfig::default()
     };
 
@@ -418,8 +423,12 @@ pub fn substructure_search(smarts: &str, smiles: Vec<String>) -> PyResult<Vec<bo
 ///     hits = chematic.bulk.substructure_match("[OH]", mols)
 ///     # hits = [2, 5, 11, ...]  — indices into mols
 #[pyfunction]
-#[pyo3(signature = (smarts, mols))]
-pub fn substructure_match(smarts: &str, mols: Vec<Mol>) -> PyResult<Vec<usize>> {
+#[pyo3(signature = (smarts, mols, use_chirality=true))]
+pub fn substructure_match(
+    smarts: &str,
+    mols: Vec<Mol>,
+    use_chirality: bool,
+) -> PyResult<Vec<usize>> {
     let query = chematic_smarts::parse_smarts(smarts)
         .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
     // Stop at the first embedding per molecule instead of enumerating every
@@ -427,6 +436,7 @@ pub fn substructure_match(smarts: &str, mols: Vec<Mol>) -> PyResult<Vec<usize>> 
     let config = chematic_smarts::MatchConfig {
         max_matches: Some(1),
         uniquify: false,
+        use_chirality,
         ..chematic_smarts::MatchConfig::default()
     };
 

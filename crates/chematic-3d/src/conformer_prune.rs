@@ -94,7 +94,7 @@ fn self_matches(mol: &Molecule, use_symmetry: bool) -> Vec<Vec<usize>> {
     let config = MatchConfig {
         uniquify: false,
         max_matches: Some(MAX_SELF_MATCHES),
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     };
     let matches = find_matches_with_config(&query, &stripped, &config);
     if matches.is_empty() {

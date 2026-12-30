@@ -100,7 +100,7 @@ pub(super) fn reaction_match_config() -> MatchConfig {
         uniquify: false,
         // Reactant templates are exact molecular specifications.
         use_isotopes: true,
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     }
 }
 

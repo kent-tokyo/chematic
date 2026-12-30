@@ -896,7 +896,8 @@ fn rdkit_rejects_and_accepts_like_rdkit(/* issue #754 */) {
     // `@SP1` is one chirality primitive, not `@` followed by S and P.
     let q = parse_smarts("[C;@SP1]").unwrap();
     let mol = chematic_smiles::parse("ClCCBr").unwrap();
-    assert_eq!(crate::find_matches(&q, &mol).len(), 2);
+    let config = crate::MatchConfig::ignoring_stereo();
+    assert_eq!(crate::find_matches_with_config(&q, &mol, &config).len(), 2);
 }
 
 #[test]

@@ -221,7 +221,7 @@ fn fragment_count(mol: &Molecule, i: usize) -> usize {
     chematic_smarts::find_match_atom_sets_perceived(
         &queries()[i],
         mol,
-        &chematic_smarts::MatchConfig::default(),
+        &chematic_smarts::MatchConfig::ignoring_stereo(),
     )
     .len()
 }

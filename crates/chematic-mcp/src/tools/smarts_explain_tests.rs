@@ -105,9 +105,10 @@ const FEATURE_CASES: &[(&str, &str, &str)] = &[
     ("[13CH4]", "[13C]", "matched"),
     ("C", "[13C]", "explained"),
     ("CC[2H]", "[2H]", "matched"),
-    // stereo (smarts_match does not use chirality, so stereo terms never block)
+    // stereo
     ("C[C@H](N)O", "[C@@H](C)(N)O", "matched"),
-    ("C/C=C/C", "C/C=C\\C", "matched"),
+    ("C[C@H](N)O", "[C@H](C)(N)O", "explained"),
+    ("C/C=C/C", "C/C=C\\C", "explained"),
     // recursive SMARTS
     ("CCO", "[$(CO)]", "matched"),
     ("CCN", "[$(CO)]", "explained"),

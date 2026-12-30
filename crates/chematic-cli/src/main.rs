@@ -390,9 +390,13 @@ enum Command {
         smiles: String,
         /// SMARTS query.
         smarts: String,
-        /// Enforce atom and bond stereochemistry in the SMARTS query.
-        #[arg(long)]
+        /// Enforce atom and bond stereochemistry in the SMARTS query. The default,
+        /// except with `--rdkit-parity`.
+        #[arg(long, conflicts_with = "ignore_stereo")]
         use_chirality: bool,
+        /// Ignore atom and bond stereochemistry in the SMARTS query.
+        #[arg(long)]
+        ignore_stereo: bool,
         /// Use RDKit 2026.09.1-aligned aromaticity and ring-query models.
         #[arg(long)]
         rdkit_parity: bool,
@@ -511,9 +515,13 @@ enum Command {
         /// Read tab-separated pairs from this file instead of stdin.
         #[arg(short, long)]
         input: Option<PathBuf>,
-        /// Enforce atom and bond stereochemistry in each SMARTS query.
-        #[arg(long)]
+        /// Enforce atom and bond stereochemistry in each SMARTS query. The default,
+        /// except with `--rdkit-parity`.
+        #[arg(long, conflicts_with = "ignore_stereo")]
         use_chirality: bool,
+        /// Ignore atom and bond stereochemistry in each SMARTS query.
+        #[arg(long)]
+        ignore_stereo: bool,
         /// Use RDKit 2026.09.1-aligned aromaticity and ring-query models.
         #[arg(long)]
         rdkit_parity: bool,
@@ -835,9 +843,12 @@ fn substructure_json(
     use_chirality: bool,
     rdkit_parity: bool,
 ) -> Result<String, String> {
-    let (mol, stereo) =
-        smarts_explain_cli::substructure_target(smiles, use_chirality, rdkit_parity)?;
     let query = chematic_smarts::parse_smarts(smarts).map_err(|e| e.to_string())?;
+    let (mol, stereo) = smarts_explain_cli::substructure_target(
+        smiles,
+        use_chirality && query.has_stereo(),
+        rdkit_parity,
+    )?;
     let config = chematic_smarts::MatchConfig {
         use_chirality,
         ..Default::default()

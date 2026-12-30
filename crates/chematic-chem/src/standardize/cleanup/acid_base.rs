@@ -60,7 +60,7 @@ fn queries() -> &'static Vec<Option<(QueryMolecule, QueryMolecule)>> {
 }
 
 fn first_site(query: &QueryMolecule, mol: &Molecule) -> Option<AtomIdx> {
-    find_matches_with_config(query, mol, &MatchConfig::default())
+    find_matches_with_config(query, mol, &MatchConfig::ignoring_stereo())
         .into_iter()
         .min_by_key(|mapping| {
             (0..query.atoms.len())
@@ -263,9 +263,14 @@ impl Transfer {
                 .flatten()
                 .any(|(acid, _)| {
                     let mut found = false;
-                    for_each_embedding(acid, target, &MatchConfig::default(), |embedding| {
-                        found |= embedding.last().copied() == Some(self.base.0);
-                    });
+                    for_each_embedding(
+                        acid,
+                        target,
+                        &MatchConfig::ignoring_stereo(),
+                        |embedding| {
+                            found |= embedding.last().copied() == Some(self.base.0);
+                        },
+                    );
                     found
                 })
         });
@@ -284,7 +289,7 @@ fn ranked_sites(mol: &Molecule, positions: &[usize], acids: bool) -> Vec<(usize,
         };
         let query = if acids { acid } else { base };
         let mut group = Vec::new();
-        for_each_embedding(query, mol, &MatchConfig::default(), |embedding| {
+        for_each_embedding(query, mol, &MatchConfig::ignoring_stereo(), |embedding| {
             if let Some(&atom) = embedding.last()
                 && seen.insert(atom)
             {

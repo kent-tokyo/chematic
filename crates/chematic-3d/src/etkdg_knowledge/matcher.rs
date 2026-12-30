@@ -203,7 +203,7 @@ pub fn build_torsion_knowledge(
     // `resolve_same_tier` sees them all and can pick deterministically.
     let match_config = MatchConfig {
         uniquify: false,
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     };
 
     let mut classifications: HashMap<BondKey, BondClassification> = HashMap::new();
@@ -818,7 +818,7 @@ mod tests {
             None,
             ("rule:broken", "[C", "source row 3"),
             &mol,
-            &MatchConfig::default(),
+            &MatchConfig::ignoring_stereo(),
             &classifications,
             &mut report,
         );

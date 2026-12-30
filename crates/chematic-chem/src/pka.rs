@@ -252,7 +252,7 @@ fn compiled_rules() -> &'static [CompiledRule] {
 pub fn predict_pka(mol: &Molecule) -> Vec<PkaSite> {
     let rules = compiled_rules();
     let rings = find_sssr(mol);
-    let config = MatchConfig::default();
+    let config = MatchConfig::ignoring_stereo();
     let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
     let mut sites: Vec<PkaSite> = Vec::new();
 

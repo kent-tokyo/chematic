@@ -150,6 +150,29 @@ pub struct QueryMolecule {
 }
 
 impl QueryMolecule {
+    /// Whether the query, or a recursive sub-query, has a `@` atom or a `/` or
+    /// `\` bond.
+    pub fn has_stereo(&self) -> bool {
+        fn atom(q: &AtomQuery) -> bool {
+            match q {
+                AtomQuery::Primitive(AtomPrimitive::Chirality(_)) => true,
+                AtomQuery::Primitive(AtomPrimitive::Recursive(sub)) => sub.has_stereo(),
+                AtomQuery::Primitive(_) => false,
+                AtomQuery::And(a, b) | AtomQuery::Or(a, b) => atom(a) || atom(b),
+                AtomQuery::Not(a) => atom(a),
+            }
+        }
+        fn bond(q: &BondQuery) -> bool {
+            match q {
+                BondQuery::Primitive(p) => matches!(p, BondPrimitive::Up | BondPrimitive::Down),
+                BondQuery::Any => false,
+                BondQuery::And(a, b) | BondQuery::Or(a, b) => bond(a) || bond(b),
+                BondQuery::Not(a) => bond(a),
+            }
+        }
+        self.atoms.iter().any(|a| atom(&a.query)) || self.bonds.iter().any(|b| bond(&b.query))
+    }
+
     /// Create an empty `QueryMolecule`.
     pub fn new() -> Self {
         Self::default()

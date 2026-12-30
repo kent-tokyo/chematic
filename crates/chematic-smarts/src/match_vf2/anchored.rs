@@ -48,7 +48,7 @@ fn first_anchored_match_per_atom_impl(
 ) -> Vec<Option<usize>> {
     let config = MatchConfig {
         uniquify: false,
-        ..MatchConfig::default()
+        ..MatchConfig::ignoring_stereo()
     };
     let ctx = EvalCtx {
         rings_given: Some(rings),
