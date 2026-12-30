@@ -1483,7 +1483,7 @@
       "file": "Graph/CanonEZ.lean",
       "role": "main",
       "area": "canon",
-      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates including double bonds, are isomorphic with every E/Z configuration kept.",
+      "claim": "Two molecules whose canonical SMILES parse to the same graph, with checked certificates including double bonds, are isomorphic, and every E/Z configuration of the first is in the second.",
       "level": "proved",
       "model_only": true,
       "rust": [
@@ -1496,6 +1496,27 @@
         "formal/graph/mutate-canon.sh"
       ],
       "comparator": "Challenges.Graph.sameCanonEZ_iso"
+    },
+    {
+      "id": "canon.same_canon_ez_both",
+      "declaration": "Graph.CanonEZ.sameCanonEZ_both",
+      "project": "graph",
+      "file": "Graph/CanonEZ.lean",
+      "role": "main",
+      "area": "canon",
+      "claim": "With checked certificates in both directions, neither of two such molecules has an E/Z configuration that the other lacks.",
+      "level": "proved",
+      "model_only": true,
+      "rust": [
+        "crates/chematic-smiles/src/canonical/core.rs",
+        "crates/chematic-smiles/src/canonical/writer.rs",
+        "crates/chematic-smiles/src/canonical/ez_planning.rs"
+      ],
+      "evidence": [
+        "formal/graph/run.sh",
+        "formal/graph/mutate-canon.sh"
+      ],
+      "comparator": "Challenges.Graph.sameCanonEZ_both"
     },
     {
       "id": "canon.ez_trans",

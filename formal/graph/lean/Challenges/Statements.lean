@@ -226,6 +226,15 @@ def sameCanonEZ_iso : Prop :=
     checkEZ G P fG fP f = true → checkEZ P H fP fH g = true →
     IsIso G H (g ∘ f) ∧ EZIso G H fG fH (g ∘ f)
 
+def sameCanonEZ_both : Prop :=
+  ∀ {G H P : LGraph} {fG fH fP : List Fact} {f g f' g' : Nat → Nat},
+    checkIso G P f = true → checkIso P H g = true →
+    checkIso H P f' = true → checkIso P G g' = true →
+    checkEZ G P fG fP f = true → checkEZ P H fP fH g = true →
+    checkEZ H P fH fP f' = true → checkEZ P G fP fG g' = true →
+    (IsIso G H (g ∘ f) ∧ EZIso G H fG fH (g ∘ f)) ∧
+      (IsIso H G (g' ∘ f') ∧ EZIso H G fH fG (g' ∘ f'))
+
 end CanonEZ
 
 section Orbit

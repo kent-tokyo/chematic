@@ -146,9 +146,13 @@ and `Quot.sound`). No Mathlib.
   `CanonEZ.lean` adds double bonds `(a, b, ra, rb, cis)`: whether one chosen
   substituent on each end is on the same side. A match is required on every
   pair of substituents, `ez_trans` composes it, `checkEZ_sound` covers the
-  executable check, and `sameCanonEZ_iso` extends `sameCanon_iso`: equal
-  canonical strings with checked certificates mean the same molecule with
-  every E/Z configuration kept, and none added. Allene and non-tetrahedral
+  executable check, and `sameCanonEZ_iso` extends
+  `sameCanon_iso`: equal canonical strings with checked certificates mean the
+  same molecule, with every E/Z configuration of the first kept in the second.
+  That direction alone does not rule out an added one (equally long fact
+  lists can repeat a fact); `sameCanonEZ_both` takes the certificates of both
+  directions, which `graph-check canon` checks, and then neither molecule has
+  an E/Z the other lacks. Allene and non-tetrahedral
   stereo are not modelled.
 
 * Orbit pruning (`Orbit.lean`). The canonical search descends into one atom

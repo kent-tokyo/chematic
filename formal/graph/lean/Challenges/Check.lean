@@ -39,6 +39,7 @@ theorem sameCanon_iso : Challenges.Graph.sameCanon_iso := @_root_.Graph.Canon.sa
 theorem sameCanonStereo_iso : Challenges.Graph.sameCanonStereo_iso :=
   @_root_.Graph.CanonStereo.sameCanonStereo_iso
 theorem sameCanonEZ_iso : Challenges.Graph.sameCanonEZ_iso := @_root_.Graph.CanonEZ.sameCanonEZ_iso
+theorem sameCanonEZ_both : Challenges.Graph.sameCanonEZ_both := @_root_.Graph.CanonEZ.sameCanonEZ_both
 theorem pruned_min : Challenges.Graph.pruned_min := @_root_.Graph.Orbit.pruned_min
 
 end Challenges.Graph.Check
