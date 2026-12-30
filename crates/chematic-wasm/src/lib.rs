@@ -165,6 +165,7 @@ mod mol_depict;
 mod mol_descriptors;
 mod mol_edit;
 mod smarts_explain;
+mod smiles_lone_pair;
 pub use fragmentation::*;
 mod mol_fingerprints;
 mod mol_io;
@@ -202,6 +203,7 @@ pub use mol_reactions::*;
 pub use nucleic_acid::*;
 pub use pipeline_v2::embed_pipeline_v2_json;
 pub use rdkit_compat::*;
+pub use smiles_lone_pair::*;
 pub use stereo_cleanup::*;
 
 #[wasm_bindgen(start)]

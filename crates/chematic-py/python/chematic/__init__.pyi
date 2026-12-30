@@ -4645,6 +4645,24 @@ def from_smiles_rdkit(smiles: str | bytes) -> Mol:
     """
     ...
 
+def from_smiles_lone_pair_rdkit(smiles: str | bytes) -> Mol:
+    """Parse a SMILES string, reading ``@`` at a centre with a lone pair like RDKit.
+
+    Same as :func:`from_smiles`; the name states the choice.
+    """
+    ...
+
+def from_smiles_lone_pair_as_hydrogen(smiles: str | bytes) -> Mol:
+    """Parse a SMILES string, reading ``@`` at a centre with a lone pair (S, P,
+    Se, As, N) as if the lone pair were a hydrogen written in the bracket.
+
+    Open Babel, Indigo and CDK read it this way. Two kinds of centre come out as
+    the mirror image of :func:`from_smiles`: one written first
+    (``[S@](=O)(C)CC``), and one with single bonds only and exactly one
+    ring-closure digit (``CC1CC[S@+]1[O-]``).
+    """
+    ...
+
 def stable_are_identical(mol1: Mol, mol2: Mol) -> Optional[bool]:
     """Compare molecules using the fail-closed canonical identity key.
 

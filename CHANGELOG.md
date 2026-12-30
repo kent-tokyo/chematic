@@ -77,6 +77,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   restricted to carbon centres.
 - Python `smarts_match`, `smarts_find`, `bulk.substructure_search` and
   `bulk.substructure_match` accept `use_chirality`.
+- One SMILES reader for each reading of `@` at a centre with a lone pair, in
+  Rust, Python and WASM. `parse_lone_pair_as_hydrogen`
+  (`from_smiles_lone_pair_as_hydrogen`, `parse_smiles_lone_pair_as_hydrogen`)
+  reads `[S@](=O)(C)CC` and `CC1CC[S@+]1[O-]` like Open Babel, Indigo and CDK;
+  `parse_lone_pair_rdkit` (`from_smiles_lone_pair_rdkit`,
+  `parse_smiles_lone_pair_rdkit`) reads them like RDKit, which stays the default.
 - `chematic_perception::with_perceived_aromaticity`: a molecule with the
   aromatic flags RDKit's model adds, or the molecule itself if there are none.
 - `chematic.fingerprint_spec(name, ...)`: every setting of a fingerprint, to

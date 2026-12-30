@@ -88,6 +88,12 @@ with `Chem.MolFromSmiles`, read with `chematic.from_smiles_rdkit(s)`,
 `chematic_smiles::parse_rdkit_smiles(s)?` or `parse_smiles_rdkit(s)` instead.
 Atom indices then follow RDKit's order.
 
+Toolkits read `@` differently at a sulfur, phosphorus or nitrogen with a lone
+pair when it is written first (`[S@](=O)(C)CC`) or has single bonds only and one
+ring-closure digit (`CC1CC[S@+]1[O-]`). All readers above follow RDKit. For SMILES
+written by Open Babel, Indigo or CDK, use `from_smiles_lone_pair_as_hydrogen(s)`
+(Rust `parse_lone_pair_as_hydrogen`, WASM `parse_smiles_lone_pair_as_hydrogen`).
+
 ## API map
 
 | Task | RDKit | chematic | Boundary |
