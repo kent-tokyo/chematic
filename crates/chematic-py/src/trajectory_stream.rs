@@ -5,6 +5,7 @@ use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
+use chematic_core::positional_file::PositionalFile;
 use chematic_trajectory::Frame;
 use chematic_trajectory::bytes_io::TrajectoryFormat;
 use chematic_trajectory::dcd::{DcdCellConvention, DcdFourDimensionalReader};
@@ -85,13 +86,19 @@ pub struct PyTrajectoryReader {
     path: PathBuf,
     format: TrajectoryFormat,
     angles: DcdCellConvention,
-    index: Option<IndexedTrajectory<BufReader<File>>>,
+    index: Option<IndexedTrajectory<BufReader<PositionalFile>>>,
 }
 
 impl PyTrajectoryReader {
-    fn index(&mut self, py: Python<'_>) -> PyResult<&mut IndexedTrajectory<BufReader<File>>> {
+    fn index(
+        &mut self,
+        py: Python<'_>,
+    ) -> PyResult<&mut IndexedTrajectory<BufReader<PositionalFile>>> {
         if self.index.is_none() {
-            let input = open(&self.path)?;
+            // Forked processes share a file's position, so the indexed reader
+            // keeps its own.
+            let input = open(&self.path)?.into_inner();
+            let input = BufReader::with_capacity(1 << 20, PositionalFile::new(input));
             let (format, angles) = (self.format, self.angles);
             let built = py
                 .detach(|| IndexedTrajectory::open(input, format, StreamLimits::default(), angles));

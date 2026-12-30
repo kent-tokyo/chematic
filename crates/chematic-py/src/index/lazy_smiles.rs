@@ -4,7 +4,9 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use sha2::{Digest, Sha256};
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
+
+use chematic_core::positional_file::PositionalFile;
 
 pub(super) enum VerifiedSmiles {
     Plain(CompactStrings),
@@ -14,7 +16,7 @@ pub(super) enum VerifiedSmiles {
 pub(super) enum SmilesStorage {
     Ready(CompactStrings),
     Lazy {
-        file: Mutex<std::fs::File>,
+        file: std::fs::File,
         offset: u64,
         size: usize,
         count: usize,
@@ -44,9 +46,7 @@ impl SmilesStorage {
         };
         cached
             .get_or_init(|| {
-                let mut file = file
-                    .lock()
-                    .map_err(|_| "SMILES file lock poisoned".to_string())?;
+                let mut file = PositionalFile::new(file);
                 file.seek(SeekFrom::Start(*offset))
                     .map_err(|e| e.to_string())?;
                 let mut data = Vec::new();
@@ -118,22 +118,20 @@ impl SmilesStorage {
                 "no encoded dictionary",
             ));
         };
-        let mut file = file
-            .lock()
-            .map_err(|_| io::Error::other("SMILES file lock poisoned"))?;
+        let mut file = PositionalFile::new(file);
         file.seek(SeekFrom::Start(*offset))?;
         let size = u64::try_from(*size).map_err(|_| io::Error::other("SMILES size overflows"))?;
         let expected_end = offset
             .checked_add(size)
             .ok_or_else(|| io::Error::other("SMILES size overflows"))?;
-        if file.metadata()?.len() != expected_end {
+        if file.file().metadata()?.len() != expected_end {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "SMILES source length changed",
             ));
         }
-        let copied = io::copy(&mut (&mut *file).take(size), out)?;
-        if copied != size || file.metadata()?.len() != expected_end {
+        let copied = io::copy(&mut (&mut file).take(size), out)?;
+        if copied != size || file.file().metadata()?.len() != expected_end {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "SMILES source length changed",

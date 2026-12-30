@@ -32,6 +32,8 @@ pub mod kekulization;
 mod lazy_map;
 pub mod molecule;
 pub mod nontetrahedral;
+#[doc(hidden)]
+pub mod positional_file;
 pub mod stereo_geometry;
 pub mod stereo_group;
 pub mod valence;

@@ -14,6 +14,11 @@ on:
       - crates/chematic-cli/src/checked_cli.rs
       - crates/chematic-cli/src/checkpoint_cli.rs
       - crates/chematic-py/src/io/reader_pool.rs
+      - crates/chematic-core/src/positional_file.rs
+      - crates/chematic-mol/src/sdf/dataset.rs
+      - crates/chematic-fp/src/verified_snapshot.rs
+      - crates/chematic-py/src/index/lazy_smiles.rs
+      - crates/chematic-py/src/trajectory_stream.rs
       - .github/workflows/publish-pypi.yml
       - .github/workflows/publish-npm.yml
       - .github/workflows/publish-crates.yml

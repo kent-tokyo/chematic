@@ -9,6 +9,8 @@ use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 
+use chematic_core::positional_file::PositionalFile;
+
 use crate::bitvec::BitVec2048;
 use crate::search::FpType;
 use crate::snapshot_scan::{SnapshotScanOptions, scan_snapshot};
@@ -19,7 +21,7 @@ use crate::snapshot_scan::{SnapshotScanOptions, scan_snapshot};
 /// indexed fingerprint; portable variable-width snapshots need another eight
 /// bytes per fingerprint for offsets. Dropping closes the temporary file.
 pub struct VerifiedSnapshot {
-    file: std::fs::File,
+    file: PositionalFile,
     profile: FpType,
     count: usize,
     fingerprint_offset: u64,
@@ -212,7 +214,7 @@ impl VerifiedSnapshot {
             buckets[population].push(id as u32);
         }
         Ok(Self {
-            file,
+            file: PositionalFile::new(file),
             profile: expected_profile,
             count: verified.entries_scanned,
             fingerprint_offset,
@@ -268,7 +270,7 @@ impl VerifiedSnapshot {
         offsets.push(reader.position);
         verify_snapshot_end(&mut reader, hash)?;
         Ok(Self {
-            file: source,
+            file: PositionalFile::new(source),
             profile,
             count,
             fingerprint_offset: 0,
@@ -290,7 +292,7 @@ impl VerifiedSnapshot {
     /// Logical length of the private backing file, including snapshot headers
     /// and checksums. This is not an operating-system disk-allocation count.
     pub fn backing_file_len(&self) -> io::Result<u64> {
-        Ok(self.file.metadata()?.len())
+        Ok(self.file.file().metadata()?.len())
     }
     pub fn access_policy(&self) -> VerifiedAccessPolicy {
         self.policy

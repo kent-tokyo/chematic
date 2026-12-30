@@ -2,7 +2,8 @@
 
 use std::io::{BufRead, Read, Seek, SeekFrom};
 use std::path::Path;
-use std::sync::Mutex;
+
+use chematic_core::positional_file::PositionalFile;
 
 use crate::error::MolParseError;
 
@@ -33,7 +34,7 @@ pub struct SdfRecordMetadata {
 /// use the reader for one-pass streams and the dataset for cheap `len()`,
 /// metadata inspection, random access, and bounded range reads.
 pub struct SdfDataset {
-    file: Mutex<std::fs::File>,
+    file: std::fs::File,
     records: Vec<SdfRecordMetadata>,
     limits: SdfParseLimits,
 }
@@ -54,7 +55,7 @@ impl SdfDataset {
             .map_err(|error| MolParseError::Io(error.to_string()))?;
         let records = index_sdf_records(&file, limits)?;
         Ok(Self {
-            file: Mutex::new(file),
+            file,
             records,
             limits,
         })
@@ -118,10 +119,8 @@ impl SdfDataset {
     }
 
     fn read_record_text(&self, metadata: &SdfRecordMetadata) -> Result<String, MolParseError> {
-        let mut file = self
-            .file
-            .lock()
-            .map_err(|_| MolParseError::Io("SDF dataset file lock is poisoned".to_string()))?;
+        // Forked processes share the file's position, so do not use it.
+        let mut file = PositionalFile::new(&self.file);
         file.seek(SeekFrom::Start(metadata.byte_offset))
             .map_err(|error| MolParseError::Io(error.to_string()))?;
         let mut bytes = vec![0; metadata.byte_len];

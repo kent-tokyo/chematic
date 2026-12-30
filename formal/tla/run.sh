@@ -62,4 +62,6 @@ check ReaderAhead ReaderAhead.no-gate QuietFork
 check ReaderAhead ReaderAhead.no-reset ChildGateOpen
 check ReaderAhead ReaderAhead.inherited-count ChildNeverStuck
 check ReaderAhead ReaderAhead.drop-channel ChildNeverStuck
+check SharedOffset SharedOffset ok
+check SharedOffset SharedOffset.seek-read RightRecord
 exit "$status"

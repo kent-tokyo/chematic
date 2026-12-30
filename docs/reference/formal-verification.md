@@ -18,7 +18,8 @@ covered. The Lean sources are in
 ## Models of multi-step procedures
 
 Release publishing, the MCP HTTP server's connection slots, crash safety of
-fingerprint index files and resuming a checkpointed CLI run are modelled in
+fingerprint index files, resuming a checkpointed CLI run and reading one open
+file from forked processes are modelled in
 TLA+ and model-checked on small instances; see
 [`formal/tla/`](https://github.com/kent-tokyo/chematic/tree/main/formal/tla).
 The models are written by hand and are not checked against the code.

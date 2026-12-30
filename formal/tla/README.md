@@ -12,6 +12,7 @@ a small instance.
 | [`Resume.tla`](Resume.tla) | `validate` and `convert --checked` runs that are killed, lose power or meet an edited input, and are resumed | A finished output equals that of an uninterrupted run, and resuming is refused only when the input changed |
 | [`ReaderPool.tla`](ReaderPool.tla) | A fork while the Python readers' thread pool is being set up | The child's read does not wait forever |
 | [`ReaderAhead.tla`](ReaderAhead.tla) | Forks, also by a forked child, while the Python readers parse ahead in the background | No child waits forever, no worker is stopped halfway, and a child can still parse ahead |
+| [`SharedOffset.tla`](SharedOffset.tla) | Processes made by `fork` reading records of one file they all hold open | Every read returns the record asked for |
 | [`Snapshot.tla`](Snapshot.tla) | A fingerprint index kept on disk as a base snapshot and deltas, with a crash at any point | No name holds partly written data, a base can always be loaded, and (with directory syncs) a saved version survives |
 
 Run with `formal/tla/run.sh` (Java; the TLC jar is downloaded and checksum
@@ -52,6 +53,11 @@ Each has a second configuration that models the code before the fix, and
   `ReaderAhead.no-reset.cfg` checks that the reset is needed, and
   `ReaderAhead.drop-channel.cfg` that leaking an inherited channel covers a
   fork the gate did not see.
+
+- `SharedOffset.seek-read.cfg`: `SdfDataset`, the indexed `TrajectoryReader`
+  and the other readers that seek and then read shared the file position with
+  forked processes, so a read could return another record without an error.
+  They now read at an offset they keep themselves.
 
 ## Saving fingerprint index files
 
