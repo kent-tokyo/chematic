@@ -23,6 +23,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Python and use less memory for Butina's neighbour lists. Results are
   unchanged.
 
+- `rdkit_compat`: RDKit's import paths, so that replacing `from rdkit` with
+  `from chematic.rdkit_compat` is the only edit for supported programs; all 217
+  `Descriptors` functions with `descList` and `CalcMolDescriptors`; the
+  `Crippen`, `Lipinski`, `GraphDescriptors`, `MolSurf`, `Fragments` and `QED`
+  modules; more `rdMolDescriptors` functions; `Chem.Atom(number)` for `RWMol`.
+  63 programs run unchanged against RDKit in CI.
 - `chematic.bulk.rdkit_ecfp4(smiles)`: RDKit-compatible ECFP4 for a list of
   SMILES as an `(N, 2048)` NumPy array, computed in parallel.
 - `chematic_chem::enumerate_carbon_stereoisomers`: `enumerate_stereoisomers`
@@ -31,6 +37,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   store next to its bits.
 - `examples/upgrade_to_1_4.py`: report the stored SA scores and canonical SMILES
   that 1.4.0 computes differently.
+
+### Changed
+
+- `rdkit_compat` follows RDKit where it did not: `Descriptors.MolWt` (atomic
+  weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
+  (symmetrized SSSR), and the bond indices of molecules read from SMILES.
 
 ### Fixed
 

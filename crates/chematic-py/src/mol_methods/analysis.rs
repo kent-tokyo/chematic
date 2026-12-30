@@ -412,6 +412,18 @@ impl Mol {
             .collect()
     }
 
+    /// Rings as RDKit's ``SanitizeMol`` stores them, in RDKit's order and
+    /// starting atom; ``None`` where RDKit would fall back to its approximate
+    /// ring finder. Used by ``rdkit_compat``.
+    fn _rdkit_ring_atoms(&self) -> Option<Vec<Vec<usize>>> {
+        chematic_perception::rdkit_sssr_ring_order(&self.inner).map(|rings| {
+            rings
+                .iter()
+                .map(|r| r.iter().map(|idx| idx.0 as usize).collect())
+                .collect()
+        })
+    }
+
     /// Neutral isotope masses and relative intensities. Choose RDKit-compatible
     /// masses (default) or NUBASE2020 masses; natural abundances remain RDKit's.
     /// Missing isotope data or a peak limit violation raises ValueError.

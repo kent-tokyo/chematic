@@ -12,8 +12,14 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `Chem.Atom` | 8 | 2 | 57 |
 | `Chem.Bond` | 9 | 1 | 34 |
 | `Chem.RingInfo` | 3 | 2 | 21 |
-| `Chem.rdMolDescriptors` | 10 | 5 | 120 |
-| `Chem.Descriptors` | 3 | 6 | 403 |
+| `Chem.rdMolDescriptors` | 27 | 22 | 86 |
+| `Chem.Descriptors` | 51 | 167 | 194 |
+| `Chem.Crippen` | 0 | 2 | 0 |
+| `Chem.Lipinski` | 8 | 17 | 0 |
+| `Chem.GraphDescriptors` | 16 | 4 | 2 |
+| `Chem.MolSurf` | 0 | 38 | 7 |
+| `Chem.Fragments` | 0 | 85 | 0 |
+| `Chem.QED` | 0 | 1 | 10 |
 | `Chem.AllChem` | 3 | 1 | 715 |
 | `Chem.rdFingerprintGenerator` | 0 | 1 | 24 |
 | `DataStructs` | 1 | 4 | 73 |
@@ -131,38 +137,415 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.rdMolDescriptors
 
-**Has all arguments:** `CalcFractionCSP3`, `CalcNumAmideBonds`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumRings`, `CalcTPSA`
+**Has all arguments:** `CalcFractionCSP3`, `CalcKappa1`, `CalcKappa2`, `CalcKappa3`, `CalcNumAliphaticCarbocycles`, `CalcNumAliphaticHeterocycles`, `CalcNumAliphaticRings`, `CalcNumAmideBonds`, `CalcNumAromaticCarbocycles`, `CalcNumAromaticHeterocycles`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumHeterocycles`, `CalcNumLipinskiHBA`, `CalcNumLipinskiHBD`, `CalcNumRadicalElectrons`, `CalcNumRings`, `CalcNumSaturatedCarbocycles`, `CalcNumSaturatedHeterocycles`, `CalcNumSaturatedRings`, `CalcNumUnspecifiedAtomStereoCenters`, `CalcNumValenceElectrons`, `CalcPhi`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
+| `CalcBalabanJ` | `dMat` |
+| `CalcChi0n` | `force` |
+| `CalcChi0v` | `force` |
+| `CalcChi1n` | `force` |
+| `CalcChi1v` | `force` |
+| `CalcChi2n` | `force` |
+| `CalcChi2v` | `force` |
+| `CalcChi3n` | `force` |
+| `CalcChi3v` | `force` |
+| `CalcChi4n` | `force` |
+| `CalcChi4v` | `force` |
+| `CalcCrippenDescriptors` | `includeHs`, `force` |
 | `CalcExactMolWt` | `onlyHeavy` |
+| `CalcHallKierAlpha` | `atomContribs` |
+| `CalcLabuteASA` | `includeHs`, `force` |
+| `CalcMolFormula` | `separateIsotopes`, `abbreviateHIsotopes` |
 | `CalcNumBridgeheadAtoms` | `atoms` |
 | `CalcNumRotatableBonds` | `strict` |
 | `CalcNumSpiroAtoms` | `atoms` |
+| `CalcSPS` | `normalize` |
+| `CalcTPSA` | `force` |
 | `GetMorganFingerprintAsBitVect` | `invariants`, `fromAtoms`, `includeRedundantEnvironments` |
 
 <details><summary>Not provided</summary>
 
-`AtomPairsParameters`, `BCUT2D`, `CalcAUTOCORR2D`, `CalcAUTOCORR3D`, `CalcAsphericity`, `CalcAvgIpc`, `CalcBalabanJ`, `CalcBertzCT`, `CalcChi0`, `CalcChi0n`, `CalcChi0v`, `CalcChi1`, `CalcChi1n`, `CalcChi1v`, `CalcChi2n`, `CalcChi2v`, `CalcChi3n`, `CalcChi3v`, `CalcChi4n`, `CalcChi4v`, `CalcChiNn`, `CalcChiNv`, `CalcCoulombMat`, `CalcCrippenDescriptors`, `CalcEEMcharges`, `CalcEStateIndices`, `CalcEState_VSA`, `CalcEStates`, `CalcEccentricity`, `CalcFpDensityMorgan`, `CalcFragmentDescriptor`, `CalcFragmentDescriptors`, `CalcGETAWAY`, `CalcHallKierAlpha`, `CalcHeavyAtomMolWt`, `CalcInertialShapeFactor`, `CalcIpc`, `CalcKappa1`, `CalcKappa2`, `CalcKappa3`, `CalcLabuteASA`, `CalcMORSE`, `CalcMaxAbsEStateIndex`, `CalcMaxAbsPartialCharge`, `CalcMaxEStateIndex`, `CalcMaxPartialCharge`, `CalcMinAbsEStateIndex`, `CalcMinAbsPartialCharge`, `CalcMinEStateIndex`, `CalcMinPartialCharge`, `CalcMolFormula`, `CalcNPR1`, `CalcNPR2`, `CalcNumAliphaticCarbocycles`, `CalcNumAliphaticHeterocycles`, `CalcNumAliphaticRings`, `CalcNumAromaticCarbocycles`, `CalcNumAromaticHeterocycles`, `CalcNumAtoms`, `CalcNumHeterocycles`, `CalcNumLipinskiHBA`, `CalcNumLipinskiHBD`, `CalcNumRadicalElectrons`, `CalcNumSaturatedCarbocycles`, `CalcNumSaturatedHeterocycles`, `CalcNumSaturatedRings`, `CalcNumUnspecifiedAtomStereoCenters`, `CalcNumValenceElectrons`, `CalcOxidationNumbers`, `CalcPBF`, `CalcPMI1`, `CalcPMI2`, `CalcPMI3`, `CalcPartialCharges`, `CalcPhi`, `CalcQED`, `CalcQEDProperties`, `CalcRDF`, `CalcRadiusOfGyration`, `CalcSPS`, `CalcSpherocityIndex`, `CalcVSA_EState`, `CalcWHIM`, `CustomProp_VSA_`, `DoubleCubicLatticeVolume`, `EStates`, `GetAtomFeatures`, `GetAtomPairAtomCode`, `GetAtomPairCode`, `GetAtomPairFingerprint`, `GetConnectivityInvariants`, `GetFeatureInvariants`, `GetFragmentDescriptorDescriptions`, `GetFragmentDescriptorNames`, `GetFragmentDescriptorSmarts`, `GetHashedAtomPairFingerprint`, `GetHashedAtomPairFingerprintAsBitVect`, `GetHashedMorganFingerprint`, `GetHashedTopologicalTorsionFingerprint`, `GetHashedTopologicalTorsionFingerprintAsBitVect`, `GetMACCSKeysFingerprint`, `GetMorganFingerprint`, `GetTopologicalTorsionFingerprint`, `GetUSR`, `GetUSRCAT`, `GetUSRDistributions`, `GetUSRDistributionsFromPoints`, `GetUSRFromDistributions`, `GetUSRScore`, `MQNs_`, `MakePropertyRangeQuery`, `NumRotatableBondsOptions`, `PEOE_VSA_`, `PartialCharges`, `Properties`, `PropertyFunctor`, `PropertyRangeQuery`, `PythonPropertyFunctor`, `SMR_VSA_`, `SlogP_VSA_`
+`AtomPairsParameters`, `BCUT2D`, `CalcAUTOCORR2D`, `CalcAUTOCORR3D`, `CalcAsphericity`, `CalcAvgIpc`, `CalcBertzCT`, `CalcChi0`, `CalcChi1`, `CalcChiNn`, `CalcChiNv`, `CalcCoulombMat`, `CalcEEMcharges`, `CalcEStateIndices`, `CalcEState_VSA`, `CalcEStates`, `CalcEccentricity`, `CalcFpDensityMorgan`, `CalcFragmentDescriptor`, `CalcFragmentDescriptors`, `CalcGETAWAY`, `CalcHeavyAtomMolWt`, `CalcInertialShapeFactor`, `CalcIpc`, `CalcMORSE`, `CalcMaxAbsEStateIndex`, `CalcMaxAbsPartialCharge`, `CalcMaxEStateIndex`, `CalcMaxPartialCharge`, `CalcMinAbsEStateIndex`, `CalcMinAbsPartialCharge`, `CalcMinEStateIndex`, `CalcMinPartialCharge`, `CalcNPR1`, `CalcNPR2`, `CalcNumAtoms`, `CalcOxidationNumbers`, `CalcPBF`, `CalcPMI1`, `CalcPMI2`, `CalcPMI3`, `CalcPartialCharges`, `CalcQED`, `CalcQEDProperties`, `CalcRDF`, `CalcRadiusOfGyration`, `CalcSpherocityIndex`, `CalcVSA_EState`, `CalcWHIM`, `CustomProp_VSA_`, `DoubleCubicLatticeVolume`, `EStates`, `GetAtomFeatures`, `GetAtomPairAtomCode`, `GetAtomPairCode`, `GetAtomPairFingerprint`, `GetConnectivityInvariants`, `GetFeatureInvariants`, `GetFragmentDescriptorDescriptions`, `GetFragmentDescriptorNames`, `GetFragmentDescriptorSmarts`, `GetHashedAtomPairFingerprint`, `GetHashedAtomPairFingerprintAsBitVect`, `GetHashedMorganFingerprint`, `GetHashedTopologicalTorsionFingerprint`, `GetHashedTopologicalTorsionFingerprintAsBitVect`, `GetMACCSKeysFingerprint`, `GetMorganFingerprint`, `GetTopologicalTorsionFingerprint`, `GetUSR`, `GetUSRCAT`, `GetUSRDistributions`, `GetUSRDistributionsFromPoints`, `GetUSRFromDistributions`, `GetUSRScore`, `MQNs_`, `MakePropertyRangeQuery`, `NumRotatableBondsOptions`, `PEOE_VSA_`, `PartialCharges`, `Properties`, `PropertyFunctor`, `PropertyRangeQuery`, `PythonPropertyFunctor`, `SMR_VSA_`, `SlogP_VSA_`
 
 </details>
 
 ## Chem.Descriptors
 
-**Has all arguments:** `NumHAcceptors`, `NumHDonors`, `NumRotatableBonds`
+**Has all arguments:** `Chi0`, `Chi0n`, `Chi0v`, `Chi1`, `Chi1n`, `Chi1v`, `Chi2n`, `Chi2v`, `Chi3n`, `Chi3v`, `Chi4n`, `Chi4v`, `EState_VSA1`, `EState_VSA10`, `EState_VSA11`, `EState_VSA2`, `EState_VSA3`, `EState_VSA4`, `EState_VSA5`, `EState_VSA6`, `EState_VSA7`, `EState_VSA8`, `EState_VSA9`, `FpDensityMorgan1`, `FpDensityMorgan2`, `FpDensityMorgan3`, `HallKierAlpha`, `HeavyAtomCount`, `HeavyAtomMolWt`, `Kappa1`, `Kappa2`, `Kappa3`, `NHOHCount`, `NOCount`, `NumHAcceptors`, `NumHDonors`, `NumHeteroatoms`, `NumRadicalElectrons`, `NumRotatableBonds`, `NumValenceElectrons`, `RingCount`, `VSA_EState1`, `VSA_EState10`, `VSA_EState2`, `VSA_EState3`, `VSA_EState4`, `VSA_EState5`, `VSA_EState6`, `VSA_EState7`, `VSA_EState8`, `VSA_EState9`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
+| `AvgIpc` | `dMat`, `forceDMat` |
+| `BCUT2D_CHGHI` | `index` |
+| `BCUT2D_CHGLO` | `index` |
+| `BCUT2D_LOGPHI` | `index` |
+| `BCUT2D_LOGPLOW` | `index` |
+| `BCUT2D_MRHI` | `index` |
+| `BCUT2D_MRLOW` | `index` |
+| `BCUT2D_MWHI` | `index` |
+| `BCUT2D_MWLOW` | `index` |
+| `BalabanJ` | `dMat`, `forceDMat` |
+| `BertzCT` | `cutoff`, `dMat`, `forceDMat` |
+| `CalcMolDescriptors` | `missingVal`, `silent` |
 | `ExactMolWt` | `y` |
 | `FractionCSP3` | `y` |
+| `Ipc` | `avg`, `dMat`, `forceDMat` |
+| `LabuteASA` | `y` |
+| `MaxAbsEStateIndex` | `force` |
+| `MaxAbsPartialCharge` | `force` |
+| `MaxEStateIndex` | `force` |
+| `MaxPartialCharge` | `force` |
+| `MinAbsEStateIndex` | `force` |
+| `MinAbsPartialCharge` | `force` |
+| `MinEStateIndex` | `force` |
+| `MinPartialCharge` | `force` |
 | `MolLogP` | `y` |
 | `MolMR` | `y` |
 | `MolWt` | `y` |
+| `NumAliphaticCarbocycles` | `y` |
+| `NumAliphaticHeterocycles` | `y` |
+| `NumAliphaticRings` | `y` |
+| `NumAmideBonds` | `y` |
+| `NumAromaticCarbocycles` | `y` |
+| `NumAromaticHeterocycles` | `y` |
+| `NumAromaticRings` | `y` |
+| `NumAtomStereoCenters` | `y` |
+| `NumBridgeheadAtoms` | `y` |
+| `NumHeterocycles` | `y` |
+| `NumSaturatedCarbocycles` | `y` |
+| `NumSaturatedHeterocycles` | `y` |
+| `NumSaturatedRings` | `y` |
+| `NumSpiroAtoms` | `y` |
+| `NumUnspecifiedAtomStereoCenters` | `y` |
+| `PEOE_VSA1` | `y` |
+| `PEOE_VSA10` | `y` |
+| `PEOE_VSA11` | `y` |
+| `PEOE_VSA12` | `y` |
+| `PEOE_VSA13` | `y` |
+| `PEOE_VSA14` | `y` |
+| `PEOE_VSA2` | `y` |
+| `PEOE_VSA3` | `y` |
+| `PEOE_VSA4` | `y` |
+| `PEOE_VSA5` | `y` |
+| `PEOE_VSA6` | `y` |
+| `PEOE_VSA7` | `y` |
+| `PEOE_VSA8` | `y` |
+| `PEOE_VSA9` | `y` |
+| `Phi` | `y` |
+| `SMR_VSA1` | `y` |
+| `SMR_VSA10` | `y` |
+| `SMR_VSA2` | `y` |
+| `SMR_VSA3` | `y` |
+| `SMR_VSA4` | `y` |
+| `SMR_VSA5` | `y` |
+| `SMR_VSA6` | `y` |
+| `SMR_VSA7` | `y` |
+| `SMR_VSA8` | `y` |
+| `SMR_VSA9` | `y` |
+| `SPS` | `normalize` |
+| `SlogP_VSA1` | `y` |
+| `SlogP_VSA10` | `y` |
+| `SlogP_VSA11` | `y` |
+| `SlogP_VSA12` | `y` |
+| `SlogP_VSA2` | `y` |
+| `SlogP_VSA3` | `y` |
+| `SlogP_VSA4` | `y` |
+| `SlogP_VSA5` | `y` |
+| `SlogP_VSA6` | `y` |
+| `SlogP_VSA7` | `y` |
+| `SlogP_VSA8` | `y` |
+| `SlogP_VSA9` | `y` |
+| `TPSA` | `y` |
+| `fr_Al_COO` | `countUnique` |
+| `fr_Al_OH` | `countUnique` |
+| `fr_Al_OH_noTert` | `countUnique` |
+| `fr_ArN` | `countUnique` |
+| `fr_Ar_COO` | `countUnique` |
+| `fr_Ar_N` | `countUnique` |
+| `fr_Ar_NH` | `countUnique` |
+| `fr_Ar_OH` | `countUnique` |
+| `fr_COO` | `countUnique` |
+| `fr_COO2` | `countUnique` |
+| `fr_C_O` | `countUnique` |
+| `fr_C_O_noCOO` | `countUnique` |
+| `fr_C_S` | `countUnique` |
+| `fr_HOCCN` | `countUnique` |
+| `fr_Imine` | `countUnique` |
+| `fr_NH0` | `countUnique` |
+| `fr_NH1` | `countUnique` |
+| `fr_NH2` | `countUnique` |
+| `fr_N_O` | `countUnique` |
+| `fr_Ndealkylation1` | `countUnique` |
+| `fr_Ndealkylation2` | `countUnique` |
+| `fr_Nhpyrrole` | `countUnique` |
+| `fr_SH` | `countUnique` |
+| `fr_aldehyde` | `countUnique` |
+| `fr_alkyl_carbamate` | `countUnique` |
+| `fr_alkyl_halide` | `countUnique` |
+| `fr_allylic_oxid` | `countUnique` |
+| `fr_amide` | `countUnique` |
+| `fr_amidine` | `countUnique` |
+| `fr_aniline` | `countUnique` |
+| `fr_aryl_methyl` | `countUnique` |
+| `fr_azide` | `countUnique` |
+| `fr_azo` | `countUnique` |
+| `fr_barbitur` | `countUnique` |
+| `fr_benzene` | `countUnique` |
+| `fr_benzodiazepine` | `countUnique` |
+| `fr_bicyclic` | `countUnique` |
+| `fr_diazo` | `countUnique` |
+| `fr_dihydropyridine` | `countUnique` |
+| `fr_epoxide` | `countUnique` |
+| `fr_ester` | `countUnique` |
+| `fr_ether` | `countUnique` |
+| `fr_furan` | `countUnique` |
+| `fr_guanido` | `countUnique` |
+| `fr_halogen` | `countUnique` |
+| `fr_hdrzine` | `countUnique` |
+| `fr_hdrzone` | `countUnique` |
+| `fr_imidazole` | `countUnique` |
+| `fr_imide` | `countUnique` |
+| `fr_isocyan` | `countUnique` |
+| `fr_isothiocyan` | `countUnique` |
+| `fr_ketone` | `countUnique` |
+| `fr_ketone_Topliss` | `countUnique` |
+| `fr_lactam` | `countUnique` |
+| `fr_lactone` | `countUnique` |
+| `fr_methoxy` | `countUnique` |
+| `fr_morpholine` | `countUnique` |
+| `fr_nitrile` | `countUnique` |
+| `fr_nitro` | `countUnique` |
+| `fr_nitro_arom` | `countUnique` |
+| `fr_nitro_arom_nonortho` | `countUnique` |
+| `fr_nitroso` | `countUnique` |
+| `fr_oxazole` | `countUnique` |
+| `fr_oxime` | `countUnique` |
+| `fr_para_hydroxylation` | `countUnique` |
+| `fr_phenol` | `countUnique` |
+| `fr_phenol_noOrthoHbond` | `countUnique` |
+| `fr_phos_acid` | `countUnique` |
+| `fr_phos_ester` | `countUnique` |
+| `fr_piperdine` | `countUnique` |
+| `fr_piperzine` | `countUnique` |
+| `fr_priamide` | `countUnique` |
+| `fr_prisulfonamd` | `countUnique` |
+| `fr_pyridine` | `countUnique` |
+| `fr_quatN` | `countUnique` |
+| `fr_sulfide` | `countUnique` |
+| `fr_sulfonamd` | `countUnique` |
+| `fr_sulfone` | `countUnique` |
+| `fr_term_acetylene` | `countUnique` |
+| `fr_tetrazole` | `countUnique` |
+| `fr_thiazole` | `countUnique` |
+| `fr_thiocyan` | `countUnique` |
+| `fr_thiophene` | `countUnique` |
+| `fr_unbrch_alkane` | `countUnique` |
+| `fr_urea` | `countUnique` |
+| `qed` | `w`, `qedProperties` |
+
+<details><summary>Not provided</summary>
+
+`AUTOCORR2D_1`, `AUTOCORR2D_10`, `AUTOCORR2D_100`, `AUTOCORR2D_101`, `AUTOCORR2D_102`, `AUTOCORR2D_103`, `AUTOCORR2D_104`, `AUTOCORR2D_105`, `AUTOCORR2D_106`, `AUTOCORR2D_107`, `AUTOCORR2D_108`, `AUTOCORR2D_109`, `AUTOCORR2D_11`, `AUTOCORR2D_110`, `AUTOCORR2D_111`, `AUTOCORR2D_112`, `AUTOCORR2D_113`, `AUTOCORR2D_114`, `AUTOCORR2D_115`, `AUTOCORR2D_116`, `AUTOCORR2D_117`, `AUTOCORR2D_118`, `AUTOCORR2D_119`, `AUTOCORR2D_12`, `AUTOCORR2D_120`, `AUTOCORR2D_121`, `AUTOCORR2D_122`, `AUTOCORR2D_123`, `AUTOCORR2D_124`, `AUTOCORR2D_125`, `AUTOCORR2D_126`, `AUTOCORR2D_127`, `AUTOCORR2D_128`, `AUTOCORR2D_129`, `AUTOCORR2D_13`, `AUTOCORR2D_130`, `AUTOCORR2D_131`, `AUTOCORR2D_132`, `AUTOCORR2D_133`, `AUTOCORR2D_134`, `AUTOCORR2D_135`, `AUTOCORR2D_136`, `AUTOCORR2D_137`, `AUTOCORR2D_138`, `AUTOCORR2D_139`, `AUTOCORR2D_14`, `AUTOCORR2D_140`, `AUTOCORR2D_141`, `AUTOCORR2D_142`, `AUTOCORR2D_143`, `AUTOCORR2D_144`, `AUTOCORR2D_145`, `AUTOCORR2D_146`, `AUTOCORR2D_147`, `AUTOCORR2D_148`, `AUTOCORR2D_149`, `AUTOCORR2D_15`, `AUTOCORR2D_150`, `AUTOCORR2D_151`, `AUTOCORR2D_152`, `AUTOCORR2D_153`, `AUTOCORR2D_154`, `AUTOCORR2D_155`, `AUTOCORR2D_156`, `AUTOCORR2D_157`, `AUTOCORR2D_158`, `AUTOCORR2D_159`, `AUTOCORR2D_16`, `AUTOCORR2D_160`, `AUTOCORR2D_161`, `AUTOCORR2D_162`, `AUTOCORR2D_163`, `AUTOCORR2D_164`, `AUTOCORR2D_165`, `AUTOCORR2D_166`, `AUTOCORR2D_167`, `AUTOCORR2D_168`, `AUTOCORR2D_169`, `AUTOCORR2D_17`, `AUTOCORR2D_170`, `AUTOCORR2D_171`, `AUTOCORR2D_172`, `AUTOCORR2D_173`, `AUTOCORR2D_174`, `AUTOCORR2D_175`, `AUTOCORR2D_176`, `AUTOCORR2D_177`, `AUTOCORR2D_178`, `AUTOCORR2D_179`, `AUTOCORR2D_18`, `AUTOCORR2D_180`, `AUTOCORR2D_181`, `AUTOCORR2D_182`, `AUTOCORR2D_183`, `AUTOCORR2D_184`, `AUTOCORR2D_185`, `AUTOCORR2D_186`, `AUTOCORR2D_187`, `AUTOCORR2D_188`, `AUTOCORR2D_189`, `AUTOCORR2D_19`, `AUTOCORR2D_190`, `AUTOCORR2D_191`, `AUTOCORR2D_192`, `AUTOCORR2D_2`, `AUTOCORR2D_20`, `AUTOCORR2D_21`, `AUTOCORR2D_22`, `AUTOCORR2D_23`, `AUTOCORR2D_24`, `AUTOCORR2D_25`, `AUTOCORR2D_26`, `AUTOCORR2D_27`, `AUTOCORR2D_28`, `AUTOCORR2D_29`, `AUTOCORR2D_3`, `AUTOCORR2D_30`, `AUTOCORR2D_31`, `AUTOCORR2D_32`, `AUTOCORR2D_33`, `AUTOCORR2D_34`, `AUTOCORR2D_35`, `AUTOCORR2D_36`, `AUTOCORR2D_37`, `AUTOCORR2D_38`, `AUTOCORR2D_39`, `AUTOCORR2D_4`, `AUTOCORR2D_40`, `AUTOCORR2D_41`, `AUTOCORR2D_42`, `AUTOCORR2D_43`, `AUTOCORR2D_44`, `AUTOCORR2D_45`, `AUTOCORR2D_46`, `AUTOCORR2D_47`, `AUTOCORR2D_48`, `AUTOCORR2D_49`, `AUTOCORR2D_5`, `AUTOCORR2D_50`, `AUTOCORR2D_51`, `AUTOCORR2D_52`, `AUTOCORR2D_53`, `AUTOCORR2D_54`, `AUTOCORR2D_55`, `AUTOCORR2D_56`, `AUTOCORR2D_57`, `AUTOCORR2D_58`, `AUTOCORR2D_59`, `AUTOCORR2D_6`, `AUTOCORR2D_60`, `AUTOCORR2D_61`, `AUTOCORR2D_62`, `AUTOCORR2D_63`, `AUTOCORR2D_64`, `AUTOCORR2D_65`, `AUTOCORR2D_66`, `AUTOCORR2D_67`, `AUTOCORR2D_68`, `AUTOCORR2D_69`, `AUTOCORR2D_7`, `AUTOCORR2D_70`, `AUTOCORR2D_71`, `AUTOCORR2D_72`, `AUTOCORR2D_73`, `AUTOCORR2D_74`, `AUTOCORR2D_75`, `AUTOCORR2D_76`, `AUTOCORR2D_77`, `AUTOCORR2D_78`, `AUTOCORR2D_79`, `AUTOCORR2D_8`, `AUTOCORR2D_80`, `AUTOCORR2D_81`, `AUTOCORR2D_82`, `AUTOCORR2D_83`, `AUTOCORR2D_84`, `AUTOCORR2D_85`, `AUTOCORR2D_86`, `AUTOCORR2D_87`, `AUTOCORR2D_88`, `AUTOCORR2D_89`, `AUTOCORR2D_9`, `AUTOCORR2D_90`, `AUTOCORR2D_91`, `AUTOCORR2D_92`, `AUTOCORR2D_93`, `AUTOCORR2D_94`, `AUTOCORR2D_95`, `AUTOCORR2D_96`, `AUTOCORR2D_97`, `AUTOCORR2D_98`, `AUTOCORR2D_99`, `PropertyFunctor`, `setupAUTOCorrDescriptors`
+
+</details>
+
+## Chem.Crippen
+
+| Function | RDKit arguments not taken by that name |
+|---|---|
+| `MolLogP` | `y` |
+| `MolMR` | `y` |
+
+## Chem.Lipinski
+
+**Has all arguments:** `HeavyAtomCount`, `NHOHCount`, `NOCount`, `NumHAcceptors`, `NumHDonors`, `NumHeteroatoms`, `NumRotatableBonds`, `RingCount`
+
+| Function | RDKit arguments not taken by that name |
+|---|---|
+| `FractionCSP3` | `y` |
+| `NumAliphaticCarbocycles` | `y` |
+| `NumAliphaticHeterocycles` | `y` |
+| `NumAliphaticRings` | `y` |
+| `NumAmideBonds` | `y` |
+| `NumAromaticCarbocycles` | `y` |
+| `NumAromaticHeterocycles` | `y` |
+| `NumAromaticRings` | `y` |
+| `NumAtomStereoCenters` | `y` |
+| `NumBridgeheadAtoms` | `y` |
+| `NumHeterocycles` | `y` |
+| `NumSaturatedCarbocycles` | `y` |
+| `NumSaturatedHeterocycles` | `y` |
+| `NumSaturatedRings` | `y` |
+| `NumSpiroAtoms` | `y` |
+| `NumUnspecifiedAtomStereoCenters` | `y` |
+| `Phi` | `y` |
+
+## Chem.GraphDescriptors
+
+**Has all arguments:** `Chi0`, `Chi0n`, `Chi0v`, `Chi1`, `Chi1n`, `Chi1v`, `Chi2n`, `Chi2v`, `Chi3n`, `Chi3v`, `Chi4n`, `Chi4v`, `HallKierAlpha`, `Kappa1`, `Kappa2`, `Kappa3`
+
+| Function | RDKit arguments not taken by that name |
+|---|---|
+| `AvgIpc` | `dMat`, `forceDMat` |
+| `BalabanJ` | `dMat`, `forceDMat` |
+| `BertzCT` | `cutoff`, `dMat`, `forceDMat` |
+| `Ipc` | `avg`, `dMat`, `forceDMat` |
+
+<details><summary>Not provided</summary>
+
+`ChiNn_`, `ChiNv_`
+
+</details>
+
+## Chem.MolSurf
+
+| Function | RDKit arguments not taken by that name |
+|---|---|
+| `LabuteASA` | `y` |
+| `PEOE_VSA1` | `y` |
+| `PEOE_VSA10` | `y` |
+| `PEOE_VSA11` | `y` |
+| `PEOE_VSA12` | `y` |
+| `PEOE_VSA13` | `y` |
+| `PEOE_VSA14` | `y` |
+| `PEOE_VSA2` | `y` |
+| `PEOE_VSA3` | `y` |
+| `PEOE_VSA4` | `y` |
+| `PEOE_VSA5` | `y` |
+| `PEOE_VSA6` | `y` |
+| `PEOE_VSA7` | `y` |
+| `PEOE_VSA8` | `y` |
+| `PEOE_VSA9` | `y` |
+| `SMR_VSA1` | `y` |
+| `SMR_VSA10` | `y` |
+| `SMR_VSA2` | `y` |
+| `SMR_VSA3` | `y` |
+| `SMR_VSA4` | `y` |
+| `SMR_VSA5` | `y` |
+| `SMR_VSA6` | `y` |
+| `SMR_VSA7` | `y` |
+| `SMR_VSA8` | `y` |
+| `SMR_VSA9` | `y` |
+| `SlogP_VSA1` | `y` |
+| `SlogP_VSA10` | `y` |
+| `SlogP_VSA11` | `y` |
+| `SlogP_VSA12` | `y` |
+| `SlogP_VSA2` | `y` |
+| `SlogP_VSA3` | `y` |
+| `SlogP_VSA4` | `y` |
+| `SlogP_VSA5` | `y` |
+| `SlogP_VSA6` | `y` |
+| `SlogP_VSA7` | `y` |
+| `SlogP_VSA8` | `y` |
+| `SlogP_VSA9` | `y` |
 | `TPSA` | `y` |
 
 <details><summary>Not provided</summary>
 
-`AUTOCORR2D_1`, `AUTOCORR2D_10`, `AUTOCORR2D_100`, `AUTOCORR2D_101`, `AUTOCORR2D_102`, `AUTOCORR2D_103`, `AUTOCORR2D_104`, `AUTOCORR2D_105`, `AUTOCORR2D_106`, `AUTOCORR2D_107`, `AUTOCORR2D_108`, `AUTOCORR2D_109`, `AUTOCORR2D_11`, `AUTOCORR2D_110`, `AUTOCORR2D_111`, `AUTOCORR2D_112`, `AUTOCORR2D_113`, `AUTOCORR2D_114`, `AUTOCORR2D_115`, `AUTOCORR2D_116`, `AUTOCORR2D_117`, `AUTOCORR2D_118`, `AUTOCORR2D_119`, `AUTOCORR2D_12`, `AUTOCORR2D_120`, `AUTOCORR2D_121`, `AUTOCORR2D_122`, `AUTOCORR2D_123`, `AUTOCORR2D_124`, `AUTOCORR2D_125`, `AUTOCORR2D_126`, `AUTOCORR2D_127`, `AUTOCORR2D_128`, `AUTOCORR2D_129`, `AUTOCORR2D_13`, `AUTOCORR2D_130`, `AUTOCORR2D_131`, `AUTOCORR2D_132`, `AUTOCORR2D_133`, `AUTOCORR2D_134`, `AUTOCORR2D_135`, `AUTOCORR2D_136`, `AUTOCORR2D_137`, `AUTOCORR2D_138`, `AUTOCORR2D_139`, `AUTOCORR2D_14`, `AUTOCORR2D_140`, `AUTOCORR2D_141`, `AUTOCORR2D_142`, `AUTOCORR2D_143`, `AUTOCORR2D_144`, `AUTOCORR2D_145`, `AUTOCORR2D_146`, `AUTOCORR2D_147`, `AUTOCORR2D_148`, `AUTOCORR2D_149`, `AUTOCORR2D_15`, `AUTOCORR2D_150`, `AUTOCORR2D_151`, `AUTOCORR2D_152`, `AUTOCORR2D_153`, `AUTOCORR2D_154`, `AUTOCORR2D_155`, `AUTOCORR2D_156`, `AUTOCORR2D_157`, `AUTOCORR2D_158`, `AUTOCORR2D_159`, `AUTOCORR2D_16`, `AUTOCORR2D_160`, `AUTOCORR2D_161`, `AUTOCORR2D_162`, `AUTOCORR2D_163`, `AUTOCORR2D_164`, `AUTOCORR2D_165`, `AUTOCORR2D_166`, `AUTOCORR2D_167`, `AUTOCORR2D_168`, `AUTOCORR2D_169`, `AUTOCORR2D_17`, `AUTOCORR2D_170`, `AUTOCORR2D_171`, `AUTOCORR2D_172`, `AUTOCORR2D_173`, `AUTOCORR2D_174`, `AUTOCORR2D_175`, `AUTOCORR2D_176`, `AUTOCORR2D_177`, `AUTOCORR2D_178`, `AUTOCORR2D_179`, `AUTOCORR2D_18`, `AUTOCORR2D_180`, `AUTOCORR2D_181`, `AUTOCORR2D_182`, `AUTOCORR2D_183`, `AUTOCORR2D_184`, `AUTOCORR2D_185`, `AUTOCORR2D_186`, `AUTOCORR2D_187`, `AUTOCORR2D_188`, `AUTOCORR2D_189`, `AUTOCORR2D_19`, `AUTOCORR2D_190`, `AUTOCORR2D_191`, `AUTOCORR2D_192`, `AUTOCORR2D_2`, `AUTOCORR2D_20`, `AUTOCORR2D_21`, `AUTOCORR2D_22`, `AUTOCORR2D_23`, `AUTOCORR2D_24`, `AUTOCORR2D_25`, `AUTOCORR2D_26`, `AUTOCORR2D_27`, `AUTOCORR2D_28`, `AUTOCORR2D_29`, `AUTOCORR2D_3`, `AUTOCORR2D_30`, `AUTOCORR2D_31`, `AUTOCORR2D_32`, `AUTOCORR2D_33`, `AUTOCORR2D_34`, `AUTOCORR2D_35`, `AUTOCORR2D_36`, `AUTOCORR2D_37`, `AUTOCORR2D_38`, `AUTOCORR2D_39`, `AUTOCORR2D_4`, `AUTOCORR2D_40`, `AUTOCORR2D_41`, `AUTOCORR2D_42`, `AUTOCORR2D_43`, `AUTOCORR2D_44`, `AUTOCORR2D_45`, `AUTOCORR2D_46`, `AUTOCORR2D_47`, `AUTOCORR2D_48`, `AUTOCORR2D_49`, `AUTOCORR2D_5`, `AUTOCORR2D_50`, `AUTOCORR2D_51`, `AUTOCORR2D_52`, `AUTOCORR2D_53`, `AUTOCORR2D_54`, `AUTOCORR2D_55`, `AUTOCORR2D_56`, `AUTOCORR2D_57`, `AUTOCORR2D_58`, `AUTOCORR2D_59`, `AUTOCORR2D_6`, `AUTOCORR2D_60`, `AUTOCORR2D_61`, `AUTOCORR2D_62`, `AUTOCORR2D_63`, `AUTOCORR2D_64`, `AUTOCORR2D_65`, `AUTOCORR2D_66`, `AUTOCORR2D_67`, `AUTOCORR2D_68`, `AUTOCORR2D_69`, `AUTOCORR2D_7`, `AUTOCORR2D_70`, `AUTOCORR2D_71`, `AUTOCORR2D_72`, `AUTOCORR2D_73`, `AUTOCORR2D_74`, `AUTOCORR2D_75`, `AUTOCORR2D_76`, `AUTOCORR2D_77`, `AUTOCORR2D_78`, `AUTOCORR2D_79`, `AUTOCORR2D_8`, `AUTOCORR2D_80`, `AUTOCORR2D_81`, `AUTOCORR2D_82`, `AUTOCORR2D_83`, `AUTOCORR2D_84`, `AUTOCORR2D_85`, `AUTOCORR2D_86`, `AUTOCORR2D_87`, `AUTOCORR2D_88`, `AUTOCORR2D_89`, `AUTOCORR2D_9`, `AUTOCORR2D_90`, `AUTOCORR2D_91`, `AUTOCORR2D_92`, `AUTOCORR2D_93`, `AUTOCORR2D_94`, `AUTOCORR2D_95`, `AUTOCORR2D_96`, `AUTOCORR2D_97`, `AUTOCORR2D_98`, `AUTOCORR2D_99`, `AvgIpc`, `BCUT2D_CHGHI`, `BCUT2D_CHGLO`, `BCUT2D_LOGPHI`, `BCUT2D_LOGPLOW`, `BCUT2D_MRHI`, `BCUT2D_MRLOW`, `BCUT2D_MWHI`, `BCUT2D_MWLOW`, `BalabanJ`, `BertzCT`, `CalcMolDescriptors`, `Chi0`, `Chi0n`, `Chi0v`, `Chi1`, `Chi1n`, `Chi1v`, `Chi2n`, `Chi2v`, `Chi3n`, `Chi3v`, `Chi4n`, `Chi4v`, `EState_VSA1`, `EState_VSA10`, `EState_VSA11`, `EState_VSA2`, `EState_VSA3`, `EState_VSA4`, `EState_VSA5`, `EState_VSA6`, `EState_VSA7`, `EState_VSA8`, `EState_VSA9`, `FpDensityMorgan1`, `FpDensityMorgan2`, `FpDensityMorgan3`, `HallKierAlpha`, `HeavyAtomCount`, `HeavyAtomMolWt`, `Ipc`, `Kappa1`, `Kappa2`, `Kappa3`, `LabuteASA`, `MaxAbsEStateIndex`, `MaxAbsPartialCharge`, `MaxEStateIndex`, `MaxPartialCharge`, `MinAbsEStateIndex`, `MinAbsPartialCharge`, `MinEStateIndex`, `MinPartialCharge`, `NHOHCount`, `NOCount`, `NumAliphaticCarbocycles`, `NumAliphaticHeterocycles`, `NumAliphaticRings`, `NumAmideBonds`, `NumAromaticCarbocycles`, `NumAromaticHeterocycles`, `NumAromaticRings`, `NumAtomStereoCenters`, `NumBridgeheadAtoms`, `NumHeteroatoms`, `NumHeterocycles`, `NumRadicalElectrons`, `NumSaturatedCarbocycles`, `NumSaturatedHeterocycles`, `NumSaturatedRings`, `NumSpiroAtoms`, `NumUnspecifiedAtomStereoCenters`, `NumValenceElectrons`, `PEOE_VSA1`, `PEOE_VSA10`, `PEOE_VSA11`, `PEOE_VSA12`, `PEOE_VSA13`, `PEOE_VSA14`, `PEOE_VSA2`, `PEOE_VSA3`, `PEOE_VSA4`, `PEOE_VSA5`, `PEOE_VSA6`, `PEOE_VSA7`, `PEOE_VSA8`, `PEOE_VSA9`, `Phi`, `PropertyFunctor`, `RingCount`, `SMR_VSA1`, `SMR_VSA10`, `SMR_VSA2`, `SMR_VSA3`, `SMR_VSA4`, `SMR_VSA5`, `SMR_VSA6`, `SMR_VSA7`, `SMR_VSA8`, `SMR_VSA9`, `SPS`, `SlogP_VSA1`, `SlogP_VSA10`, `SlogP_VSA11`, `SlogP_VSA12`, `SlogP_VSA2`, `SlogP_VSA3`, `SlogP_VSA4`, `SlogP_VSA5`, `SlogP_VSA6`, `SlogP_VSA7`, `SlogP_VSA8`, `SlogP_VSA9`, `VSA_EState1`, `VSA_EState10`, `VSA_EState2`, `VSA_EState3`, `VSA_EState4`, `VSA_EState5`, `VSA_EState6`, `VSA_EState7`, `VSA_EState8`, `VSA_EState9`, `fr_Al_COO`, `fr_Al_OH`, `fr_Al_OH_noTert`, `fr_ArN`, `fr_Ar_COO`, `fr_Ar_N`, `fr_Ar_NH`, `fr_Ar_OH`, `fr_COO`, `fr_COO2`, `fr_C_O`, `fr_C_O_noCOO`, `fr_C_S`, `fr_HOCCN`, `fr_Imine`, `fr_NH0`, `fr_NH1`, `fr_NH2`, `fr_N_O`, `fr_Ndealkylation1`, `fr_Ndealkylation2`, `fr_Nhpyrrole`, `fr_SH`, `fr_aldehyde`, `fr_alkyl_carbamate`, `fr_alkyl_halide`, `fr_allylic_oxid`, `fr_amide`, `fr_amidine`, `fr_aniline`, `fr_aryl_methyl`, `fr_azide`, `fr_azo`, `fr_barbitur`, `fr_benzene`, `fr_benzodiazepine`, `fr_bicyclic`, `fr_diazo`, `fr_dihydropyridine`, `fr_epoxide`, `fr_ester`, `fr_ether`, `fr_furan`, `fr_guanido`, `fr_halogen`, `fr_hdrzine`, `fr_hdrzone`, `fr_imidazole`, `fr_imide`, `fr_isocyan`, `fr_isothiocyan`, `fr_ketone`, `fr_ketone_Topliss`, `fr_lactam`, `fr_lactone`, `fr_methoxy`, `fr_morpholine`, `fr_nitrile`, `fr_nitro`, `fr_nitro_arom`, `fr_nitro_arom_nonortho`, `fr_nitroso`, `fr_oxazole`, `fr_oxime`, `fr_para_hydroxylation`, `fr_phenol`, `fr_phenol_noOrthoHbond`, `fr_phos_acid`, `fr_phos_ester`, `fr_piperdine`, `fr_piperzine`, `fr_priamide`, `fr_prisulfonamd`, `fr_pyridine`, `fr_quatN`, `fr_sulfide`, `fr_sulfonamd`, `fr_sulfone`, `fr_term_acetylene`, `fr_tetrazole`, `fr_thiazole`, `fr_thiocyan`, `fr_thiophene`, `fr_unbrch_alkane`, `fr_urea`, `qed`, `setupAUTOCorrDescriptors`
+`PEOE_VSA_`, `SMR_VSA_`, `SlogP_VSA_`, `pyLabuteASA`, `pyPEOE_VSA_`, `pySMR_VSA_`, `pySlogP_VSA_`
+
+</details>
+
+## Chem.Fragments
+
+| Function | RDKit arguments not taken by that name |
+|---|---|
+| `fr_Al_COO` | `countUnique` |
+| `fr_Al_OH` | `countUnique` |
+| `fr_Al_OH_noTert` | `countUnique` |
+| `fr_ArN` | `countUnique` |
+| `fr_Ar_COO` | `countUnique` |
+| `fr_Ar_N` | `countUnique` |
+| `fr_Ar_NH` | `countUnique` |
+| `fr_Ar_OH` | `countUnique` |
+| `fr_COO` | `countUnique` |
+| `fr_COO2` | `countUnique` |
+| `fr_C_O` | `countUnique` |
+| `fr_C_O_noCOO` | `countUnique` |
+| `fr_C_S` | `countUnique` |
+| `fr_HOCCN` | `countUnique` |
+| `fr_Imine` | `countUnique` |
+| `fr_NH0` | `countUnique` |
+| `fr_NH1` | `countUnique` |
+| `fr_NH2` | `countUnique` |
+| `fr_N_O` | `countUnique` |
+| `fr_Ndealkylation1` | `countUnique` |
+| `fr_Ndealkylation2` | `countUnique` |
+| `fr_Nhpyrrole` | `countUnique` |
+| `fr_SH` | `countUnique` |
+| `fr_aldehyde` | `countUnique` |
+| `fr_alkyl_carbamate` | `countUnique` |
+| `fr_alkyl_halide` | `countUnique` |
+| `fr_allylic_oxid` | `countUnique` |
+| `fr_amide` | `countUnique` |
+| `fr_amidine` | `countUnique` |
+| `fr_aniline` | `countUnique` |
+| `fr_aryl_methyl` | `countUnique` |
+| `fr_azide` | `countUnique` |
+| `fr_azo` | `countUnique` |
+| `fr_barbitur` | `countUnique` |
+| `fr_benzene` | `countUnique` |
+| `fr_benzodiazepine` | `countUnique` |
+| `fr_bicyclic` | `countUnique` |
+| `fr_diazo` | `countUnique` |
+| `fr_dihydropyridine` | `countUnique` |
+| `fr_epoxide` | `countUnique` |
+| `fr_ester` | `countUnique` |
+| `fr_ether` | `countUnique` |
+| `fr_furan` | `countUnique` |
+| `fr_guanido` | `countUnique` |
+| `fr_halogen` | `countUnique` |
+| `fr_hdrzine` | `countUnique` |
+| `fr_hdrzone` | `countUnique` |
+| `fr_imidazole` | `countUnique` |
+| `fr_imide` | `countUnique` |
+| `fr_isocyan` | `countUnique` |
+| `fr_isothiocyan` | `countUnique` |
+| `fr_ketone` | `countUnique` |
+| `fr_ketone_Topliss` | `countUnique` |
+| `fr_lactam` | `countUnique` |
+| `fr_lactone` | `countUnique` |
+| `fr_methoxy` | `countUnique` |
+| `fr_morpholine` | `countUnique` |
+| `fr_nitrile` | `countUnique` |
+| `fr_nitro` | `countUnique` |
+| `fr_nitro_arom` | `countUnique` |
+| `fr_nitro_arom_nonortho` | `countUnique` |
+| `fr_nitroso` | `countUnique` |
+| `fr_oxazole` | `countUnique` |
+| `fr_oxime` | `countUnique` |
+| `fr_para_hydroxylation` | `countUnique` |
+| `fr_phenol` | `countUnique` |
+| `fr_phenol_noOrthoHbond` | `countUnique` |
+| `fr_phos_acid` | `countUnique` |
+| `fr_phos_ester` | `countUnique` |
+| `fr_piperdine` | `countUnique` |
+| `fr_piperzine` | `countUnique` |
+| `fr_priamide` | `countUnique` |
+| `fr_prisulfonamd` | `countUnique` |
+| `fr_pyridine` | `countUnique` |
+| `fr_quatN` | `countUnique` |
+| `fr_sulfide` | `countUnique` |
+| `fr_sulfonamd` | `countUnique` |
+| `fr_sulfone` | `countUnique` |
+| `fr_term_acetylene` | `countUnique` |
+| `fr_tetrazole` | `countUnique` |
+| `fr_thiazole` | `countUnique` |
+| `fr_thiocyan` | `countUnique` |
+| `fr_thiophene` | `countUnique` |
+| `fr_unbrch_alkane` | `countUnique` |
+| `fr_urea` | `countUnique` |
+
+## Chem.QED
+
+| Function | RDKit arguments not taken by that name |
+|---|---|
+| `qed` | `w`, `qedProperties` |
+
+<details><summary>Not provided</summary>
+
+`ADSparameter`, `QEDproperties`, `ads`, `default`, `namedtuple`, `properties`, `setDescriptorVersion`, `weights_max`, `weights_mean`, `weights_none`
 
 </details>
 
