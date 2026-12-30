@@ -51,6 +51,8 @@ mod merge_query_hydrogens;
 mod named_smarts_patterns_contract;
 #[path = "nesting_limits.rs"]
 mod nesting_limits;
+#[path = "omitted_ligand_table.rs"]
+mod omitted_ligand_table;
 #[path = "parser_security_corpus.rs"]
 mod parser_security_corpus;
 #[path = "public_api_stress.rs"]

@@ -1,0 +1,50 @@
+kind	id	class	input	form_1	form_2	omitted	ligands	reference_ligands	at_centre	last
+smiles	c-4-written	control	[C@](F)(O)(C)CC	C[C@](F)(O)CC	C[C@@](F)(O)CC	-	^ F O CH3 C2H5	CH3 ^ F O C2H5	form_1	form_1
+smiles	c-h-first	hydrogen, centre first	[C@H](O)(C)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smiles	c-h-preceded	hydrogen, centre preceded	O[C@H](C)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	O ^ CH3 C2H5	CH3 ^ O C2H5	form_2	form_2
+smiles	c-h-ring-digit	hydrogen, one ring digit	CC1CC[C@H]1O	CC1[C@H](O)CC1	CC1[C@@H](O)CC1	hydrogen	CH2 ^ CHCH3 O	CHCH3 ^ O CH2	form_1	form_1
+smiles	c-h-first-ring-digit	hydrogen, centre first, one ring digit	[C@H]1(O)CCC1C	CC1[C@H](O)CC1	CC1[C@@H](O)CC1	hydrogen	^ CHCH3 O CH2	CHCH3 ^ O CH2	form_2	form_1
+smiles	so-explicit-order	lone pair, centre preceded	O=[S@](C)CC	C[S@](=O)CC	C[S@@](=O)CC	lone pair	O ^ CH3 C2H5	CH3 ^ O C2H5	form_2	form_2
+smiles	so-first	lone pair, centre first	[S@](=O)(C)CC	C[S@](=O)CC	C[S@@](=O)CC	lone pair	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smiles	so-charged-first	lone pair, centre first	[S@+]([O-])(C)CC	C[S@+]([O-])CC	C[S@@+]([O-])CC	lone pair	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smiles	sulfonium-first	lone pair, centre first	[S@+](CCC)(C)CC	C[S@+](CCC)CC	C[S@@+](CCC)CC	lone pair	^ C3H7 CH3 C2H5	CH3 ^ C3H7 C2H5	form_1	form_2
+smiles	sulfinamide-first	lone pair, centre first	[S@](=O)(N)C	C[S@](=O)N	C[S@@](=O)N	lone pair	^ O N CH3	CH3 ^ O N	form_2	form_1
+smiles	sulfinate-first	lone pair, centre first	[S@](=O)(OC)C	C[S@](=O)OC	C[S@@](=O)OC	lone pair	^ O OCH3 CH3	CH3 ^ O OCH3	form_2	form_1
+smiles	sulfilimine-first	lone pair, centre first	[S@](=N)(C)CC	C[S@](=N)CC	C[S@@](=N)CC	lone pair	^ N CH3 C2H5	CH3 ^ N C2H5	form_1	form_2
+smiles	selenoxide-first	lone pair, centre first	[Se@](=O)(C)CC	C[Se@](=O)CC	C[Se@@](=O)CC	lone pair	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smiles	phosphine-first	lone pair, centre first	[P@](F)(C)CC	C[P@](F)CC	C[P@@](F)CC	lone pair	^ F CH3 C2H5	CH3 ^ F C2H5	form_1	form_2
+smiles	arsine-first	lone pair, centre first	[As@](F)(C)CC	C[As@](F)CC	C[As@@](F)CC	lone pair	^ F CH3 C2H5	CH3 ^ F C2H5	form_1	form_2
+smiles	so-first-reordered	lone pair, centre first	[S@](C)(=O)CC	C[S@](=O)CC	C[S@@](=O)CC	lone pair	^ CH3 O C2H5	CH3 ^ O C2H5	form_2	form_1
+smiles	so-first-after-dot	lone pair, centre first in a later component	[Na+].[S@](=O)(C)CC	[Na+].C[S@](=O)CC	[Na+].C[S@@](=O)CC	lone pair	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smiles	so-dot-in-front-preceded	lone pair, centre preceded	[Na+].O=[S@](C)CC	[Na+].C[S@](=O)CC	[Na+].C[S@@](=O)CC	lone pair	O ^ CH3 C2H5	CH3 ^ O C2H5	form_2	form_2
+smiles	so-ring-digit	lone pair, centre preceded, one ring digit	CC1CC[S@]1=O	CC1[S@](=O)CC1	CC1[S@@](=O)CC1	lone pair	CH2 ^ CHCH3 O	CHCH3 ^ O CH2	form_1	form_1
+smiles	so-ring-open	lone pair, centre preceded, one ring digit	O=[S@]1CCC1C	CC1[S@](=O)CC1	CC1[S@@](=O)CC1	lone pair	O ^ CHCH3 CH2	CHCH3 ^ O CH2	form_2	form_2
+smiles	so-first-ring-digit	lone pair, centre first, one ring digit	[S@]1(=O)CCC1C	CC1[S@](=O)CC1	CC1[S@@](=O)CC1	lone pair	^ CHCH3 O CH2	CHCH3 ^ O CH2	form_2	form_1
+smiles	so-ring-two-digits	lone pair, centre preceded, two ring digits	CC1CC2.O=[S@]12	CC1[S@](=O)CC1	CC1[S@@](=O)CC1	lone pair	O ^ CHCH3 CH2	CHCH3 ^ O CH2	form_2	form_2
+smiles	so-charged-ring-digit	lone pair, centre preceded, one ring digit	CC1CC[S@+]1[O-]	CC1[S@+]([O-])CC1	CC1[S@@+]([O-])CC1	lone pair	CH2 ^ CHCH3 O	CHCH3 ^ O CH2	form_1	form_1
+smiles	so-charged-ring-open	lone pair, centre preceded, one ring digit	[O-][S@+]1CCC1C	CC1[S@+]([O-])CC1	CC1[S@@+]([O-])CC1	lone pair	O ^ CHCH3 CH2	CHCH3 ^ O CH2	form_2	form_2
+smiles	so-charged-first-ring-digit	lone pair, centre first, one ring digit	[S@+]1([O-])CCC1C	CC1[S@+]([O-])CC1	CC1[S@@+]([O-])CC1	lone pair	^ CHCH3 O CH2	CHCH3 ^ O CH2	form_2	form_1
+smiles	so-charged-ring-two-digits	lone pair, centre preceded, two ring digits	CC1CC2.[O-][S@+]12	CC1[S@+]([O-])CC1	CC1[S@@+]([O-])CC1	lone pair	O ^ CHCH3 CH2	CHCH3 ^ O CH2	form_2	form_2
+smiles	phosphine-ring-digit	lone pair, centre preceded, one ring digit	CC1CC[P@]1F	CC1[P@](F)CC1	CC1[P@@](F)CC1	lone pair	CH2 ^ CHCH3 F	CHCH3 ^ F CH2	form_1	form_1
+smiles	phosphine-ring-open	lone pair, centre preceded, one ring digit	F[P@]1CCC1C	CC1[P@](F)CC1	CC1[P@@](F)CC1	lone pair	F ^ CHCH3 CH2	CHCH3 ^ F CH2	form_2	form_2
+smiles	phosphine-first-ring-digit	lone pair, centre first, one ring digit	[P@]1(F)CCC1C	CC1[P@](F)CC1	CC1[P@@](F)CC1	lone pair	^ CHCH3 F CH2	CHCH3 ^ F CH2	form_2	form_1
+smiles	phosphine-ring-two-digits	lone pair, centre preceded, two ring digits	CC1CC2.F[P@]12	CC1[P@](F)CC1	CC1[P@@](F)CC1	lone pair	F ^ CHCH3 CH2	CHCH3 ^ F CH2	form_2	form_2
+smiles	three-ligand-c-first	three-ligand carbon without H, centre first	[C@](O)(C)CC	C[C@](O)CC	C[C@@](O)CC	nothing stated	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smarts	q-4-written	control	[C@](F)(O)(C)CC	C[C@](F)(O)CC	C[C@@](F)(O)CC	-	^ F O CH3 C2H5	CH3 ^ F O C2H5	form_1	form_1
+smarts	q-first-target-h	three written, centre first	[C@](O)(C)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smarts	q-preceded-target-h	three written, centre preceded	O[C@](C)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	O ^ CH3 C2H5	CH3 ^ O C2H5	form_2	form_2
+smarts	q-first-target-f	three written, centre first	[C@](O)(C)CC	C[C@](F)(O)CC	C[C@@](F)(O)CC	heavy atom	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smarts	q-preceded-target-f	three written, centre preceded	O[C@](C)CC	C[C@](F)(O)CC	C[C@@](F)(O)CC	heavy atom	O ^ CH3 C2H5	CH3 ^ O C2H5	form_2	form_2
+smarts	q-h-first	H in the query, centre first	[C@H](O)(C)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smarts	q-h-term-first	H in the query, centre first	[C;H1;@](O)(C)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smarts	q-h-preceded	H in the query, centre preceded	O[C@H](C)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	O ^ CH3 C2H5	CH3 ^ O C2H5	form_2	form_2
+smarts	q-lp-first	three written, centre first, lone-pair target	[S@](=O)(C)CC	C[S@](=O)CC	C[S@@](=O)CC	lone pair	^ O CH3 C2H5	CH3 ^ O C2H5	form_1	form_2
+smarts	q-lp-preceded	three written, centre preceded, lone-pair target	O=[S@](C)CC	C[S@](=O)CC	C[S@@](=O)CC	lone pair	O ^ CH3 C2H5	CH3 ^ O C2H5	form_2	form_2
+smarts	q-list-first-target-c	[C,S;@], centre first	[C,S;@](~O)(CC)C	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	^ O C2H5 CH3	CH3 ^ O C2H5	form_2	form_1
+smarts	q-list-preceded-target-c	[C,S;@], centre preceded	C[C,S;@](~O)CC	C[C@H](O)CC	C[C@@H](O)CC	hydrogen	CH3 ^ O C2H5	CH3 ^ O C2H5	form_1	form_1
+smarts	q-list-first-target-s	[C,S;@], centre first	[C,S;@](~O)(CC)C	C[S@](=O)CC	C[S@@](=O)CC	lone pair	^ O C2H5 CH3	CH3 ^ O C2H5	form_2	form_1
+smarts	q-list-preceded-target-s	[C,S;@], centre preceded	C[C,S;@](~O)CC	C[S@](=O)CC	C[S@@](=O)CC	lone pair	CH3 ^ O C2H5	CH3 ^ O C2H5	form_1	form_1
+smarts	q-ring-digit-target-h	one ring digit, centre preceded	CC1CC[C@]1O	CC1[C@H](O)CC1	CC1[C@@H](O)CC1	hydrogen	CH2 ^ CHCH3 O	CHCH3 ^ O CH2	form_1	form_1
+smarts	q-ring-digit-target-lp	one ring digit, centre preceded, lone-pair target	CC1CC[S@+]1[O-]	CC1[S@+]([O-])CC1	CC1[S@@+]([O-])CC1	lone pair	CH2 ^ CHCH3 O	CHCH3 ^ O CH2	form_1	form_1
+smarts	q-first-ring-digit-target-h	one ring digit, centre first	[C@]1(O)CCC1C	CC1[C@H](O)CC1	CC1[C@@H](O)CC1	hydrogen	^ CHCH3 O CH2	CHCH3 ^ O CH2	form_2	form_1
+smarts	q-first-ring-digit-target-lp	one ring digit, centre first, lone-pair target	[S@+]1([O-])CCC1C	CC1[S@+]([O-])CC1	CC1[S@@+]([O-])CC1	lone pair	^ CHCH3 O CH2	CHCH3 ^ O CH2	form_2	form_1

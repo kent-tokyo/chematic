@@ -93,6 +93,8 @@ pair when it is written first (`[S@](=O)(C)CC`) or has single bonds only and one
 ring-closure digit (`CC1CC[S@+]1[O-]`). All readers above follow RDKit. For SMILES
 written by Open Babel, Indigo or CDK, use `from_smiles_lone_pair_as_hydrogen(s)`
 (Rust `parse_lone_pair_as_hydrogen`, WASM `parse_smiles_lone_pair_as_hydrogen`).
+The [omitted-ligand table](https://github.com/kent-tokyo/chematic/blob/main/validation/stereo_omitted_ligand/README.md) lists
+what each toolkit does for 57 SMILES and SMARTS cases.
 
 ## API map
 
