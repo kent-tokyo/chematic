@@ -97,6 +97,7 @@ fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
     let ranks = morgan_ranks(mol);
     let writer = CanonicalWriter::new(mol, &ranks);
     let mut alternates = Vec::new();
+    let mut may_add_ez = false;
     for &end in &ends {
         let subs = CanonicalWriter::substituents(mol, end);
         if subs.len() != 2 {
@@ -130,6 +131,11 @@ fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
             );
             let sibling_direction =
                 CanonicalWriter::direction_for_up(writer.raw_direction_anchor(sibling.1), end, !up);
+            // Does the sibling lead to another double bond that could have
+            // E/Z? (`C=O` cannot: its far atom has nothing else.)
+            may_add_ez |= mol.neighbors(sibling.0).any(|(far, bond)| {
+                far != end && mol.bond(bond).order == BondOrder::Double && mol.degree(far) > 1
+            });
             alternates.push(
                 mol.with_bond_order(marked.1, BondOrder::Single)
                     .with_bond_order(sibling.1, sibling_direction),
@@ -139,7 +145,7 @@ fn alternate_ez_carrier_spellings(mol: &Molecule) -> Vec<Molecule> {
     // The sibling bond can also lead to a double bond without E/Z
     // (`F/C=C/C=CC(/Cl)=C/Br`): a marker there states a geometry the input
     // left open, so keep only spellings with the input's own E/Z.
-    if !alternates.is_empty() {
+    if may_add_ez {
         let expected = ez_semantic_signature(mol);
         alternates.retain(|alternate| ez_semantic_signature(alternate) == expected);
     }
