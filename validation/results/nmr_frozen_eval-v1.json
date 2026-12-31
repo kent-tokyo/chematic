@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "set": "nmr_frozen_eval_v1.json",
+  "method": "chematic-additive-nmrexp-4",
+  "results": {
+    "13C": {
+      "molecules": 2244,
+      "shifts": 32855,
+      "estimated": 32758,
+      "mae_ppm": 3.224,
+      "median_ppm": 2.117,
+      "p90_ppm": 7.234
+    },
+    "1H": {
+      "molecules": 1944,
+      "shifts": 15964,
+      "estimated": 13943,
+      "mae_ppm": 0.318,
+      "median_ppm": 0.197,
+      "p90_ppm": 0.728
+    }
+  }
+}
