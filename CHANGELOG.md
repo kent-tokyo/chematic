@@ -8,6 +8,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `python -m chematic.upgrade`: compare stored values with the installed
+  version, and rebuild a fingerprint index. `upgrade.profile("1.4.0")` gives the
+  calls for the old defaults.
+- `Mol.canonical_tautomer_with_report()`, `fragment_parent_with_report()`,
+  `charge_parent_with_report()` say whether RDKit's algorithm or the fallback
+  ran; `canonical_tautomer_checked()` (Rust: `canonical_tautomer_checked`)
+  raises instead of falling back.
+- A policy that patch releases do not change default results, checked in CI on a
+  fixed set of molecules.
+
 ## [1.4.1] - 2026-12-31
 
 **This release changes some results for the same input.** The API is compatible
