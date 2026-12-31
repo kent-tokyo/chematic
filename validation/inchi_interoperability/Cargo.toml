@@ -1,0 +1,11 @@
+[package]
+name = "inchi-interop"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+chematic-mol = { path = "../../crates/chematic-mol" }
+chematic-inchi = { path = "../../crates/chematic-inchi", features = ["native-inchi"] }
+
+[workspace]
