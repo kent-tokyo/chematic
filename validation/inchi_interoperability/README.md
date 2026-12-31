@@ -25,7 +25,8 @@ in data/ with their original names. No upstream datasets are bundled.
   It reads ID or Mcule_ID by name, preserves blank title lines, normalizes
   CRLF to LF, decodes legacy text as Latin-1 and keeps the block through M  END.
 * With a binary, out/results.jsonl adds reference, graph, positions, drawing and status
-  to the identifiers. Each output pair is [InChI, InChIKey] or ["ERROR", detail].
+  to the identifiers, plus input_sha256 (SHA-256 of the UTF-8 mol text sent to
+  the worker). Each output pair is [InChI, InChIKey] or ["ERROR", detail].
   A worker failure is recorded separately and fails the run. Each process
   receives one block and has a 30 second timeout. Adjust concurrency with --jobs.
 * The reference is MakeINCHIFromMolfileText with empty options (success or

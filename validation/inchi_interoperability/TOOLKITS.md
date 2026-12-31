@@ -71,4 +71,8 @@ each pair with formula differences taking priority, then stereo-only changes
 (removing b/t/m/s layers), then other differences. This is a string diagnostic.
 The summary also groups the primary RDKit, Open Babel and CDK nonmatches by
 overlap. The join rejects duplicate IDs, missing records and ordinal drift.
+Each result row also stores input_sha256, the SHA-256 of the UTF-8 Molfile text
+supplied to that converter. The join recomputes it from cases.jsonl and rejects
+a mismatched or missing digest, so stale or mixed-run files must be regenerated.
+The digest binds the input only, not the toolkit version or settings.
 Each external profile produced identical JSONL in two runs.
