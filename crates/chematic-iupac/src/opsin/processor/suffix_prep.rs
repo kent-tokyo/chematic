@@ -473,7 +473,7 @@ impl BuildState {
         Ok(())
     }
 
-    fn rules_for(&self, suffix: NodeId, frag: FragId) -> Result<&'static [Tag]> {
+    pub(super) fn rules_for(&self, suffix: NodeId, frag: FragId) -> Result<&'static [Tag]> {
         let group_type = self.mol.frag_type(frag);
         let rules_type = if has_specific_rules(group_type) {
             group_type

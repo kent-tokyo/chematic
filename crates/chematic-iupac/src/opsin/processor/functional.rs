@@ -338,7 +338,7 @@ impl BuildState {
             // The transformations with the fewest choices go first.
             transformations.sort_by_key(|t| t.split(',').count());
             for transformation in &transformations {
-                self.apply_infix(transformation, &mut oxygens, available)?;
+                self.apply_infix(suffix, transformation, &mut oxygens, available)?;
             }
         }
         Ok(())
@@ -346,6 +346,7 @@ impl BuildState {
 
     fn apply_infix(
         &mut self,
+        suffix: NodeId,
         transformation: &str,
         oxygens: &mut Oxygens,
         available: usize,
@@ -373,7 +374,20 @@ impl BuildState {
                 return Err(cannot());
             }
             let hydroxy = oxygens.single.remove(0);
-            let _ = self.remove_functional_atom(hydroxy);
+            // Acyl and acylium suffixes convert OH groups to out atoms or charge later.
+            // Unlike acid suffixes they don't register functional atoms here.
+            let frag = self.mol.atom(hydroxy).frag;
+            let deferred = self.mol.frag(frag).functional_atoms.is_empty()
+                && self.mol.frag_type(frag) == "nonCarboxylicAcid"
+                && self.rules_for(suffix, frag)?.iter().any(|rule| {
+                    matches!(
+                        rule.0,
+                        "convertHydroxyGroupsToOutAtoms" | "convertHydroxyGroupsToPositiveCharge"
+                    )
+                });
+            if !deferred {
+                self.remove_functional_atom(hydroxy)?;
+            }
             self.mol.remove_atom_and_bonds(hydroxy);
         }
         let earlier = self.mol.atom(used).ambiguous_elements.clone();
@@ -987,7 +1001,7 @@ impl BuildState {
                 return Err(missing());
             }
             let hydroxy = terminal.single.remove(0);
-            let _ = self.remove_functional_atom(hydroxy);
+            self.remove_functional_atom(hydroxy)?;
             self.mol.remove_atom_and_bonds(hydroxy);
         }
         if order == 1 {
