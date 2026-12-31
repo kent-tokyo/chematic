@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A double bond in a distorted 3D structure no longer loses E/Z when the first
   substituent sticks out of the alkene plane, so the result does not depend on
   the atom order.
+- A double bond in a badly distorted 3D structure is now left without E/Z when
+  its substituent pairs state opposite geometries. Before, the atom order
+  decided between E and Z.
 
 ## [1.4.1] - 2026-12-31
 
