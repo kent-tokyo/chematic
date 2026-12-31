@@ -392,7 +392,7 @@ struct PropertyUpdates {
     charges: Vec<(AtomIdx, i8)>,
     isotopes: Vec<(AtomIdx, u16)>,
     r_groups: Vec<(AtomIdx, RGroupLabel)>,
-    /// `M  RAD` doublet (2) and triplet (3) atoms, as unpaired electrons.
+    /// `M  RAD` CTfile codes, including singlets for drawing export.
     radicals: Vec<(AtomIdx, u8)>,
     charges_explicit: bool,
     isotopes_explicit: bool,
@@ -554,11 +554,10 @@ fn parse_property_block(
             Some(["M", "RAD"]) => {
                 for pair in property_pairs(&fields, line_number, "RAD")? {
                     let atom = property_atom(pair[0], line_number, "RAD", atom_count)?;
-                    // RAD 1 (singlet) is not represented: the core stores
-                    // hydrogens, not spin, as the V3000 reader does.
                     match pair[1] {
-                        "2" => updates.radicals.push((atom, 1)),
-                        "3" => updates.radicals.push((atom, 2)),
+                        "1" => updates.radicals.push((atom, 1)),
+                        "2" => updates.radicals.push((atom, 2)),
+                        "3" => updates.radicals.push((atom, 3)),
                         _ => {}
                     }
                 }
@@ -646,7 +645,11 @@ fn apply_atom_updates(
         mol.set_r_group(atom, label);
     }
     // After explicit valences, which already fix the hydrogen count.
-    for (atom, unpaired) in updates.radicals {
+    for (atom, code) in updates.radicals {
+        if code == 1 {
+            continue;
+        }
+        let unpaired = code - 1;
         crate::mol3000::apply_radical_hydrogens(mol, atom, unpaired);
     }
 }
@@ -942,6 +945,67 @@ fn diagnostic_report(
     }
 }
 
+/// Source-order V2000 graph before stereo perception or default valence
+/// expansion. Use only for drawing-based conversion. The graph alone omits
+/// radical multiplicities and does not express perceived stereochemistry.
+pub struct MolDrawing {
+    /// Original wedge directions, formal charges and explicit valence overrides.
+    pub mol: Molecule,
+    /// Source coordinates in atom order.
+    pub positions: Vec<[f64; 3]>,
+    /// CTfile radical codes per atom (0 absent, 1 singlet, 2 doublet, 3 triplet).
+    pub radicals: Vec<u8>,
+}
+
+/// Parse a V2000 drawing for coordinate-based InChI generation. Missing
+/// hydrogen counts are left for the downstream valence model. The original
+/// bond directions are retained, with no conversion to SMILES directions.
+/// Atom parity alone is not interpreted.
+pub fn parse_mol_drawing(input: &str) -> Result<MolDrawing, MolParseError> {
+    let coords = super::coordinates::source_coordinates(input)?;
+    let mut lines = input.lines().enumerate();
+    parse_header(&mut lines)?;
+    let (n, m) = parse_counts(&mut lines)?;
+    let mut radicals = vec![0; n];
+    let mut extended = Vec::new();
+    for (i, (_, row)) in lines.clone().take(n).enumerate() {
+        if row.get(36..39).map(str::trim) == Some("4") {
+            radicals[i] = 2;
+        }
+        // Some legacy drawings use a literal valence above the sentinel 15.
+        if let Some(v) = row
+            .get(48..51)
+            .and_then(parse_unsigned_ascii)
+            .filter(|&v| v > 15)
+        {
+            extended.push((
+                AtomIdx(i as u32),
+                u8::try_from(v).map_err(|_| MolParseError::InvalidAtomLine {
+                    line: i + 5,
+                    detail: "valence out of range".into(),
+                })?,
+            ));
+        }
+    }
+    let mut atoms = parse_atom_block(&mut lines, n, m, false)?;
+    atoms.valences.extend(extended);
+    parse_bond_block(&mut lines, &mut atoms.builder, m)?;
+    let mut updates = parse_property_block(&mut lines, n)?;
+    if updates.charges_explicit || !updates.radicals.is_empty() {
+        radicals.fill(0);
+    }
+    for (idx, code) in updates.radicals.drain(..) {
+        radicals[idx.0 as usize] = code;
+    }
+    let mut mol = atoms.builder.build();
+    apply_atom_updates(&mut mol, atoms.valences, Vec::new(), updates);
+    Ok(MolDrawing {
+        mol,
+        positions: coords.into_iter().map(|(x, y, z)| [x, y, z]).collect(),
+        radicals,
+    })
+}
+
 fn read_mol_internal(
     input: &str,
     include_diagnostics: bool,
@@ -1115,5 +1179,64 @@ mod coverage_boundary_tests {
         let reports = read_sdf_with_diagnostics(mol).unwrap();
         assert_eq!(reports.len(), 1);
         assert_eq!(reports[0].mol.atom_count(), 2);
+    }
+}
+
+#[cfg(test)]
+mod drawing_tests {
+    use super::*;
+
+    const CARBON: &str = "\n  test\n\n  1  0  0  0  0  0            999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0\n";
+
+    #[test]
+    fn drawing_preserves_multiplicity_separately_from_hydrogens() {
+        for code in 1..=3 {
+            let block = format!("{CARBON}M  RAD  1   1   {code}\nM  END\n");
+            let drawing = parse_mol_drawing(&block).unwrap();
+            assert_eq!(drawing.radicals, [code]);
+            assert_eq!(drawing.mol.atom(AtomIdx(0)).hydrogen_count, None);
+            let (graph, _) = parse_mol(&block).unwrap();
+            assert_eq!(graph.implicit_hydrogen_count(AtomIdx(0)), 5 - code);
+        }
+    }
+
+    #[test]
+    fn drawing_keeps_inline_doublet_and_rejects_missing_coordinates() {
+        let block = CARBON.replace("C   0  0", "C   0  4");
+        assert_eq!(parse_mol_drawing(&block).unwrap().radicals, [2]);
+        assert!(parse_mol_drawing(&block.replace("0.0000", "      ")).is_err());
+    }
+
+    #[cfg(feature = "native-inchi")]
+    #[test]
+    fn iodic_acid_preserves_mobile_hydrogen() {
+        use chematic_inchi::native::standard_inchi_from_drawing;
+        let block = "\n  test\n\n  4  3  0  0  0  0            999 V2000\n    0.0000    0.0000    0.0000 I   0  0\n    1.0000    0.0000    0.0000 O   0  0\n    0.0000    1.0000    0.0000 O   0  0\n   -1.0000    0.0000    0.0000 O   0  0\n  1  2  1  0\n  1  3  2  0\n  1  4  2  0\nM  END\n";
+        let d = parse_mol_drawing(block).unwrap();
+        let generate = |p: &[[f64; 3]], r: &[u8]| standard_inchi_from_drawing(&d.mol, p, r);
+        assert_eq!(
+            generate(&d.positions, &d.radicals).unwrap(),
+            "InChI=1S/HIO3/c2-1(3)4/h(H,2,3,4)"
+        );
+        assert!(generate(&d.positions[..3], &d.radicals).is_err());
+        assert!(generate(&d.positions, &[0; 3]).is_err());
+        assert!(generate(&d.positions, &[4; 4]).is_err());
+        assert!(generate(&[[f64::NAN; 3]; 4], &d.radicals).is_err());
+    }
+
+    #[cfg(feature = "native-inchi")]
+    #[test]
+    fn reversing_a_wedge_inverts_the_drawing() {
+        use chematic_inchi::native::standard_inchi_from_drawing;
+        let input = "\n  test\n\n  4  3  0  0  0  0            999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.0000    0.0000    0.0000 F   0  0\n   -0.5000    0.8660    0.0000 Cl  0  0\n   -0.5000   -0.8660    0.0000 Br  0  0\n  1  2  1  1\n  1  3  1  0\n  1  4  1  0\nM  END\n";
+        let generate = |block: &str| {
+            let d = parse_mol_drawing(block).unwrap();
+            standard_inchi_from_drawing(&d.mol, &d.positions, &d.radicals).unwrap()
+        };
+        let up = generate(input);
+        let down = generate(&input.replace("  1  2  1  1", "  1  2  1  6"));
+        assert!(up.contains("/t") && down.contains("/t"));
+        assert_ne!(up, down);
+        assert_eq!(up.split("/m").next(), down.split("/m").next());
     }
 }
