@@ -1,4 +1,4 @@
-"""Extract pinned upstream V2000 cases and compare two chematic paths."""
+"""Extract pinned upstream V2000 cases and compare three chematic paths."""
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -16,7 +16,7 @@ DATA = {
     "inchi": ("ID", 2188, "e3af9f7e2db80b965611b0254de78b3f839e822bdf8bf060420894857ad8c039"),
     "mcule": ("Mcule_ID", 2000, "4bf15b0539607b63ab5b94fc06ee1de8e21dd8307e38b3d5d422d6a9bc970601"),
 }
-MODES = ("graph", "positions")
+MODES = ("graph", "positions", "drawing")
 
 
 def records(text, field):
@@ -73,7 +73,7 @@ def evaluate(binary, case):
         run = subprocess.run([binary], input=case["mol"], capture_output=True,
                              encoding="utf8", timeout=30, check=True)
         rows = [line.split("\t", 1) for line in run.stdout.splitlines()]
-        if len(rows) != 3 or any(len(row) != 2 for row in rows):
+        if len(rows) != 1 + len(MODES) or any(len(row) != 2 for row in rows):
             raise ValueError(f"invalid worker output for {result}")
         result.update(zip(("reference", *MODES), rows))
         result["status"] = {m: compare(rows[0], result[m]) for m in MODES}

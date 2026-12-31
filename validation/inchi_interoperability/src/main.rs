@@ -71,5 +71,17 @@ fn main() -> io::Result<()> {
             }
         }
     }
+    emit(
+        chematic_mol::mol2000::parse_mol_drawing(&text)
+            .map_err(|e| format!("parse: {e:?}"))
+            .and_then(|d| {
+                chematic_inchi::native::standard_inchi_from_drawing(
+                    &d.mol,
+                    &d.positions,
+                    &d.radicals,
+                )
+                .map_err(|e| format!("generation: {e:?}"))
+            }),
+    );
     Ok(())
 }

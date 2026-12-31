@@ -447,6 +447,88 @@ fn generate_standard_inchi(
         mark_open_double_bonds(mol, &mut atoms);
     }
 
+    generate_from_input(&mut atoms, &mut stereo, options)
+}
+
+/// Generate Standard InChI from an unperceived connection table and its
+/// source-order coordinates. Up/Down mean wedges at atom1, not SMILES
+/// directions. Stereo comes from the drawing only. No tetrahedral tags,
+/// 0D parities or RDKit cleanup are applied. Use standard_inchi for SMILES.
+/// An absent hydrogen count requests native inference. Pass one radical
+/// code per atom (0 none, 1 singlet, 2 doublet, 3 triplet). Aromatic bonds
+/// are passed as alternating bonds. Unsupported bond orders return an error.
+pub fn standard_inchi_from_drawing(
+    mol: &Molecule,
+    positions: &[[f64; 3]],
+    radicals: &[u8],
+) -> Result<String, InchiError> {
+    use chematic_core::BondOrder;
+    let invalid = |msg: &str| InchiError::InvalidInput(msg.into());
+    if radicals.len() != mol.atom_count()
+        || radicals.iter().any(|&r| r > 3)
+        || mol.atom_count() > 32766
+        || mol.atom_count() != positions.len()
+        || positions.iter().flatten().any(|v| !v.is_finite())
+    {
+        return Err(invalid(
+            "invalid drawing size, coordinates or radical codes",
+        ));
+    }
+    let mut atoms = Vec::with_capacity(mol.atom_count());
+    for ((idx, atom), &[x, y, z]) in mol.atoms().zip(positions) {
+        if atom.wildcard || mol.degree(idx) > ffi::MAXVAL {
+            return Err(invalid("unsupported atom or degree in drawing"));
+        }
+        let mut a = ffi::InchiAtom {
+            x,
+            y,
+            z,
+            radical: radicals[idx.0 as usize] as i8,
+            charge: atom.charge,
+            ..Default::default()
+        };
+        for (slot, byte) in a.elname.iter_mut().zip(atom.element.symbol().bytes()) {
+            *slot = byte as c_char;
+        }
+        a.num_iso_h[0] = match atom.hydrogen_count {
+            Some(h) => {
+                i8::try_from(h).map_err(|_| invalid("hydrogen count exceeds InChI range"))?
+            }
+            None => -1,
+        };
+        if let Some(mass) = atom.isotope.filter(|&m| m != 0) {
+            a.isotopic_mass =
+                i16::try_from(mass).map_err(|_| invalid("isotope exceeds InChI range"))?;
+        }
+        atoms.push(a);
+    }
+    for (idx, b) in mol.bonds() {
+        let unknown = mol.bond_stereo_is_unspecified(idx);
+        let (order, stereo) = match b.order {
+            BondOrder::Single => (1, if unknown { 4 } else { 0 }),
+            BondOrder::Up => (1, 1),
+            BondOrder::Down => (1, 6),
+            BondOrder::Double => (2, if unknown { 3 } else { 0 }),
+            BondOrder::Triple => (3, 0),
+            BondOrder::Aromatic => (4, 0),
+            _ => return Err(invalid("unsupported drawing bond")),
+        };
+        // InChI accepts one adjacency per edge. Keep the narrow end first.
+        let a = &mut atoms[b.atom1.0 as usize];
+        let i = a.num_bonds as usize;
+        a.neighbor[i] = b.atom2.0 as i16;
+        a.bond_type[i] = order;
+        a.bond_stereo[i] = stereo;
+        a.num_bonds += 1;
+    }
+    generate_from_input(&mut atoms, &mut [], std::ptr::null())
+}
+
+fn generate_from_input(
+    atoms: &mut [ffi::InchiAtom],
+    stereo: &mut [ffi::InchiStereo0D],
+    options: *const c_char,
+) -> Result<String, InchiError> {
     // Guard: InChI is not defined for molecules with no heavy atoms (e.g. [H][H]).
     // The C library returns NullOutput for num_atoms=0; return a clean error instead.
     if atoms.is_empty() {
