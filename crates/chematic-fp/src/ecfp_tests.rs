@@ -672,3 +672,27 @@ fn rdkit_mode_isotope_multi_element_stress() {
         "oxygen-18 in a multi-isotope molecule must be delta=2, not delta=0"
     );
 }
+
+/// The fingerprints read ring membership from the linear-time flags; it must
+/// be the membership of the SSSR they were defined with.
+#[test]
+fn ring_atom_flags_agree_with_sssr_membership() {
+    for smiles in [
+        "CCO",
+        "C1CC1CC",
+        "c1ccc(-c2ccccc2)cc1",
+        "C1CCC2(CC1)CCCCC2",
+        "C1C2CC3CC1CC(C2)C3",
+        "C1CC2CCC1CC2.CCO",
+        "C1CC1C=CC1CCCCCCCCCCC1",
+        "C12C3C4C1C5C2C3C45",
+        "[NH3]->[Cu]1<-NCCN->1",
+        "C[N+]12CCC(CC1)C2",
+    ] {
+        let mol = parse(smiles).unwrap();
+        let rings = chematic_perception::find_sssr(&mol);
+        let expected: Vec<bool> = mol.atoms().map(|(i, _)| rings.contains_atom(i)).collect();
+        // A fresh copy, so nothing is shared with the SSSR above.
+        assert_eq!(ring_atom_flags(&mol.clone()), expected, "{smiles}");
+    }
+}

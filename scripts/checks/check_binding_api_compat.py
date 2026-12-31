@@ -102,11 +102,9 @@ def check_python_dependencies(baseline: str) -> None:
         raise SystemExit("\n".join(errors))
 
 
-# WASM removals intended for 1.4.0. The v1.4.0 tag still holds the 1.3.x copy of
-# WASM_BASELINE, so this stays until a tag with a regenerated copy is the baseline.
-INTENDED_REMOVALS = {
-    "sa_score",  # use approximate_sa_score
-}
+# Public WASM names removed on purpose since the baseline tag. Empty it when the
+# baseline moves.
+INTENDED_REMOVALS: set[str] = set()
 
 
 def dts_surface(text: str) -> set[str]:

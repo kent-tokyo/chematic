@@ -2,18 +2,19 @@
 
 use chematic_core::{AtomIdx, Molecule, implicit_hcount};
 use chematic_perception::with_perceived_aromaticity;
-use chematic_perception::{RingSet, find_sssr};
+use chematic_perception::{find_sssr, ring_atom_flags};
 
 use crate::bitvec::BitVec2048;
 use crate::ecfp::{EcfpInvariantMode, expand_atom_id, initial_atom_id};
 
 /// One number per atom describing its surroundings up to two bonds away, the
 /// same for any order the atoms are written in.
-fn environment_keys(mol: &Molecule, ring_set: &RingSet) -> Vec<usize> {
+fn environment_keys(mol: &Molecule) -> Vec<usize> {
+    let ring_atoms = ring_atom_flags(mol);
     let mut ids: Vec<u64> = (0..mol.atom_count())
         .map(|i| {
             let idx = AtomIdx(i as u32);
-            initial_atom_id(mol, idx, ring_set, None, EcfpInvariantMode::Chematic)
+            initial_atom_id(mol, idx, &ring_atoms, None, EcfpInvariantMode::Chematic)
         })
         .collect();
     for radius in 1..=2 {
@@ -67,7 +68,7 @@ pub fn layered_fp_by_layer(mol: &Molecule) -> [BitVec2048; 7] {
     ];
 
     let ring_set = find_sssr(mol);
-    let keys = environment_keys(mol, &ring_set);
+    let keys = environment_keys(mol);
 
     // Layer 0: Raw atom type
     for (i, &key) in keys.iter().enumerate() {

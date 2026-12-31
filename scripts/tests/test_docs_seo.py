@@ -54,6 +54,27 @@ class SeoHookTests(unittest.TestCase):
         self.assertEqual(json.loads(data)["headline"], "</script>")
 
 
+class ComparisonPageTests(unittest.TestCase):
+    def test_speed_figures_match_the_speed_page(self):
+        docs = ROOT / "docs" / "reference"
+        speed = (docs / "speed-comparison.md").read_text(encoding="utf-8")
+        table = speed.split("## One million molecules", 1)[1].split("Each cell", 1)[0]
+        figures = []
+        for line in table.splitlines():
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if len(cells) == 4 and cells[1].endswith(" s"):
+                figures.append((cells[1][:-2], cells[2][:-2], cells[3].rstrip("×")))
+        self.assertEqual(len(figures), 3)
+        for name, seconds, times in (
+            ("rdkit-comparison.md", " s", "×"),
+            ("rdkit-comparison-ja.md", " 秒", "倍"),
+        ):
+            text = (docs / name).read_text(encoding="utf-8")
+            for ours, theirs, ratio in figures:
+                row = f"| {ours}{seconds} | {theirs}{seconds} | {ratio}{times} |"
+                self.assertIn(row, text, name)
+
+
 class IndexNowTests(unittest.TestCase):
     URLS = [indexnow.SITE_URL, f"{indexnow.SITE_URL}reference/faq/"]
 
