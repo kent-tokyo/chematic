@@ -9,6 +9,43 @@ chematic = { version = "1.4", features = ["smiles", "chem", "threed"] }
 
 chematic needs Rust 1.88 or newer.
 
+## Result stability
+
+From the release after 1.4.1, a patch release does not change a default result.
+The one exception is a fix for output that breaks a specification (SMILES,
+InChI, CIP and the like), and it is listed here and in the changelog. Changes of
+definition, such as following another RDKit default, wait for a minor release.
+
+CI checks this on a fixed set of molecules
+(`scripts/generators/default_results.py`): canonical SMILES, InChIKey,
+descriptors, parents, tautomers and fingerprints. A changed value fails the build
+unless it is recorded together with its reason. The set is a sample, not a proof
+that no other molecule changes.
+
+## Checking stored values
+
+From the release after 1.4.1:
+
+```sh
+python -m chematic.upgrade check data.csv --tpsa-column tpsa \
+    --canonical-column canonical_smiles --output report.csv
+python -m chematic.upgrade rebuild-index data.csv --output library.cidx
+```
+
+`check` also takes `--mw-column`, `--logp-column`, `--sa-column`,
+`--inchikey-column`, `--tautomer-column`, `--fragment-parent-column` and
+`--charge-parent-column`. It marks a row whose stored value is what the previous
+default gave, and does not change the input.
+
+`chematic.upgrade.profile("1.4.0")` returns the calls that reproduce 1.4.0's
+TPSA, tautomer, parents and `generate_3d`. `chematic.upgrade.NOT_REPRODUCIBLE`
+lists what no call gives back.
+
+`canonical_tautomer`, `fragment_parent` and `charge_parent` use chematic's own
+rules where RDKit's algorithm cannot handle a molecule. The
+`..._with_report()` form of each says which ran and why;
+`canonical_tautomer_checked()` and the `rdkit_*_parent()` methods raise instead.
+
 ## Changes that can stop the build
 
 Public enums are exhaustive, so a `match` on one needs a `_ =>` arm after new

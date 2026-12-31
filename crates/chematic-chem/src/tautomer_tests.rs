@@ -2295,4 +2295,22 @@ mod parent_budget_boundary_tests {
         assert_eq!(seen.rejected.len(), 1);
         assert!(seen.insert(&parse("CC(C)=O"), &accepted));
     }
+
+#[test]
+fn checked_canonical_tautomer_refuses_instead_of_falling_back() {
+    let mol = parse("Oc1ccccn1").unwrap();
+    assert_eq!(
+        canonical_smiles(&canonical_tautomer_checked(&mol).unwrap()),
+        canonical_smiles(&canonical_tautomer(&mol)),
+    );
+    let empty = chematic_core::MoleculeBuilder::new().build();
+    assert_eq!(canonical_tautomer_checked(&empty).unwrap().atom_count(), 0);
+    // Five bonds on a neutral carbon: RDKit's sanitization refuses it.
+    let refused = parse("C(C)(C)(C)(C)C").unwrap();
+    assert!(canonical_tautomer_checked(&refused).is_err());
+    assert_eq!(
+        canonical_smiles(&canonical_tautomer(&refused)),
+        canonical_smiles(&native_canonical_tautomer(&refused)),
+    );
+}
 }

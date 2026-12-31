@@ -227,9 +227,9 @@ pub use stereo::{
 };
 pub use tautomer::{
     AppliedTransform, ScoreContribution, TautomerAuditRecord, TautomerConfig, TautomerLimits,
-    TautomerRuleId, TautomerScoreTerm, canonical_tautomer, canonical_tautomer_with_config,
-    enumerate_tautomers, enumerate_tautomers_with_config, native_canonical_tautomer,
-    tautomer_parent,
+    TautomerRuleId, TautomerScoreTerm, canonical_tautomer, canonical_tautomer_checked,
+    canonical_tautomer_with_config, enumerate_tautomers, enumerate_tautomers_with_config,
+    native_canonical_tautomer, tautomer_parent,
 };
 pub use topo_descriptors::{
     TopologyBundle, bertz_ct, chi_all, chi0, chi0v, chi1, chi1v, chi2, chi2v, chi3, chi3v, chi4,

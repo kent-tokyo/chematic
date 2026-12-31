@@ -176,6 +176,56 @@ impl Mol {
         Mol::bare(chematic_chem::canonical_tautomer(&self.inner))
     }
 
+    /// :meth:`canonical_tautomer` without its fallback: raises ``ValueError``
+    /// where RDKit's algorithm cannot handle the molecule.
+    fn canonical_tautomer_checked(&self) -> PyResult<Mol> {
+        chematic_chem::canonical_tautomer_checked(&self.inner)
+            .map(Mol::bare)
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// :meth:`canonical_tautomer` and how it was computed:
+    /// ``{"method": "rdkit" or "native", "reason": str or None}``.
+    fn canonical_tautomer_with_report<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<(Mol, Bound<'py, PyDict>)> {
+        let report = PyDict::new(py);
+        let molecule = match chematic_chem::canonical_tautomer_checked(&self.inner) {
+            Ok(molecule) => {
+                report.set_item("method", "rdkit")?;
+                report.set_item("reason", py.None())?;
+                molecule
+            }
+            Err(error) => {
+                report.set_item("method", "native")?;
+                report.set_item("reason", error.to_string())?;
+                chematic_chem::native_canonical_tautomer(&self.inner)
+            }
+        };
+        Ok((Mol::bare(molecule), report))
+    }
+
+    /// :meth:`fragment_parent` and how it was computed, as
+    /// :meth:`canonical_tautomer_with_report`.
+    fn fragment_parent_with_report<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<(Mol, Bound<'py, PyDict>)> {
+        let (molecule, record) = chematic_chem::fragment_parent(&self.inner);
+        Ok((Mol::bare(molecule), parent_report(py, &record)?))
+    }
+
+    /// :meth:`charge_parent` and how it was computed, as
+    /// :meth:`canonical_tautomer_with_report`.
+    fn charge_parent_with_report<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<(Mol, Bound<'py, PyDict>)> {
+        let (molecule, record) = chematic_chem::charge_parent(&self.inner);
+        Ok((Mol::bare(molecule), parent_report(py, &record)?))
+    }
+
     /// Canonical tautomer by chematic's own rules (:meth:`canonical_tautomer`
     /// up to 1.4).
     fn native_canonical_tautomer(&self) -> Mol {
@@ -1173,4 +1223,26 @@ impl Mol {
             })
             .collect()
     }
+}
+
+/// ``rdkit`` unless the record says RDKit's parent was not available.
+fn parent_report<'py>(
+    py: Python<'py>,
+    record: &chematic_chem::TransformationRecord,
+) -> PyResult<Bound<'py, PyDict>> {
+    let fallback = record
+        .warnings
+        .iter()
+        .find(|warning| warning.code == "rdkit_parent_unavailable");
+    let report = PyDict::new(py);
+    report.set_item(
+        "method",
+        if fallback.is_some() {
+            "native"
+        } else {
+            "rdkit"
+        },
+    )?;
+    report.set_item("reason", fallback.map(|warning| warning.message.clone()))?;
+    Ok(report)
 }

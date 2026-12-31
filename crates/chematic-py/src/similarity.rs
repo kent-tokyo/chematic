@@ -9,10 +9,14 @@ use pyo3::prelude::*;
 use rayon::prelude::*;
 
 fn parse_indexed_smiles(smiles: &[String]) -> (Vec<usize>, Vec<chematic_core::Molecule>) {
-    smiles
-        .iter()
+    let parsed: Vec<Option<chematic_core::Molecule>> = smiles
+        .par_iter()
+        .map(|smiles| chematic_smiles::parse(smiles).ok())
+        .collect();
+    parsed
+        .into_iter()
         .enumerate()
-        .filter_map(|(index, smiles)| chematic_smiles::parse(smiles).ok().map(|mol| (index, mol)))
+        .filter_map(|(index, mol)| mol.map(|mol| (index, mol)))
         .unzip()
 }
 
@@ -78,7 +82,7 @@ fn tanimoto_map4(a: Vec<u32>, b: Vec<u32>) -> f64 {
 /// ECFP4 fingerprints with their bit counts, so that all-pairs comparisons
 /// count each fingerprint only once.
 fn counted_fingerprints(mols: &[chematic_core::Molecule]) -> Vec<(chematic_fp::BitVec2048, u32)> {
-    mols.iter()
+    mols.par_iter()
         .map(|mol| {
             let fp = chematic_fp::ecfp4(mol);
             let count = fp.popcount();
@@ -91,6 +95,14 @@ fn counted_tanimoto(a: &(chematic_fp::BitVec2048, u32), b: &(chematic_fp::BitVec
     a.0.tanimoto_with_counts_f64(&b.0, a.1, b.1)
 }
 
+/// Whether two fingerprints with these bit counts can have a Tanimoto
+/// similarity of at least `cutoff`. The similarity is never above the ratio of
+/// the smaller count to the larger, so a pair below it needs no bit comparison.
+fn can_reach(a: u32, b: u32, cutoff: f64) -> bool {
+    let (small, large) = (a.min(b), a.max(b));
+    large == 0 || f64::from(small) / f64::from(large) >= cutoff
+}
+
 /// For each entry, the others at least `cutoff` similar to it, ascending.
 fn neighbour_lists(fingerprints: &[(chematic_fp::BitVec2048, u32)], cutoff: f64) -> Vec<Vec<u32>> {
     let later: Vec<Vec<u32>> = fingerprints
@@ -98,7 +110,10 @@ fn neighbour_lists(fingerprints: &[(chematic_fp::BitVec2048, u32)], cutoff: f64)
         .enumerate()
         .map(|(i, a)| {
             (i + 1..fingerprints.len())
-                .filter(|&j| counted_tanimoto(a, &fingerprints[j]) >= cutoff)
+                .filter(|&j| {
+                    let b = &fingerprints[j];
+                    can_reach(a.1, b.1, cutoff) && counted_tanimoto(a, b) >= cutoff
+                })
                 .map(|j| j as u32)
                 .collect()
         })
