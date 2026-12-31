@@ -49,6 +49,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `fragment_single_bonds_checked` (and `replace_core_checked`, which calls it)
+  finds ring bonds in one pass when there are more than 8 cuts, instead of one
+  search per cut. Results and error messages are unchanged.
 - `ecfp4`, `ecfp6`, their chiral and bit-info forms and `morgan_fp_counts` are
   faster on a molecule whose rings are not computed yet. Results are unchanged.
 - `butina_cluster` and `maxmin_picks` parse and fingerprint in parallel, and
