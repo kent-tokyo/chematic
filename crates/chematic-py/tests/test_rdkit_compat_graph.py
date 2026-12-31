@@ -38,12 +38,12 @@ def test_remove_stereochemistry_changes_in_place():
 def test_pdb_round_trip_keeps_coordinates(tmp_path):
     block = Chem.MolToPDBBlock(Chem.MolFromSmiles("CCO"))
     path = tmp_path / "m.pdb"
-    path.write_text(block)
+    path.write_text(block, encoding="utf-8")
     mol = Chem.MolFromPDBFile(str(path))
     assert Chem.MolToSmiles(mol) == "CCO"
     out = tmp_path / "out.pdb"
     Chem.MolToPDBFile(mol, str(out))
-    assert "HETATM" in out.read_text()
+    assert "HETATM" in out.read_text(encoding="utf-8")
     assert Chem.MolFromPDBBlock("not a pdb") is None
     with pytest.raises(NotImplementedError):
         Chem.MolToPDBBlock(mol, flavor=4)
@@ -56,7 +56,7 @@ def test_mol2_reading(tmp_path):
         "@<TRIPOS>BOND\n1 1 2 1\n2 1 3 1\n"
     )
     path = tmp_path / "w.mol2"
-    path.write_text(block)
+    path.write_text(block, encoding="utf-8")
     assert Chem.MolToSmiles(Chem.MolFromMol2File(str(path))) == "O"
     assert Chem.MolFromMol2Block("nonsense") is None
 
