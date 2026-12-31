@@ -106,6 +106,12 @@ mod tests {
         assert!(resp["result"].get("ttlMs").is_none());
         assert!(resp["result"].get("cacheScope").is_none());
         assert!(resp["result"].get("resultType").is_none());
+        // Legacy results have no structuredContent, so no tool may declare an
+        // output schema: clients reject the list or the call otherwise.
+        for tool in resp["result"]["tools"].as_array().unwrap() {
+            assert!(tool.get("outputSchema").is_none(), "{}", tool["name"]);
+            assert_eq!(tool["inputSchema"]["type"], "object", "{}", tool["name"]);
+        }
     }
 
     #[test]

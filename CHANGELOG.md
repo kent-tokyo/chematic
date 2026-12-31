@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `chematic-mcp` works with clients that start with the `initialize`
+  handshake and check output schemas, such as those built on the official
+  TypeScript SDK. They refused the tool list, because it declared output schemas
+  that this handshake's protocol version (`2024-11-05`) does not have. The list
+  no longer declares them there. The 2026-07-28 protocol is unchanged.
+
 ## [1.4.1] - 2026-12-31
 
 **This release changes some results for the same input.** The API is compatible
