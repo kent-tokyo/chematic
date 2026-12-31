@@ -42,6 +42,9 @@ import sys
 from typing import TYPE_CHECKING
 
 from . import _compat_descriptor_names as _descriptor_names
+from ._compat_atomic_weights import ATOMIC_WEIGHTS as _ATOMIC_WEIGHTS
+from ._compat_counts import SparseIntVect as SparseIntVect, overlap as _overlap
+from ._compat_props import Properties as _Properties
 
 if TYPE_CHECKING:
     import numpy as np
@@ -132,6 +135,45 @@ class ExplicitBitVect:
         if i < 0 or i >= self._nbits:
             raise IndexError(i)
         self._bits[i >> 3] |= 1 << (i & 7)
+
+    def UnSetBit(self, i: int) -> None:
+        if i < 0 or i >= self._nbits:
+            raise IndexError(i)
+        self._bits[i >> 3] &= ~(1 << (i & 7)) & 0xFF
+
+    def SetBitsFromList(self, bits) -> None:
+        for i in bits:
+            self.SetBit(i)
+
+    def _combined(self, other: "ExplicitBitVect", operator) -> "ExplicitBitVect":
+        if not isinstance(other, ExplicitBitVect) or other._nbits != self._nbits:
+            raise ValueError("bit vectors must have the same number of bits")
+        result = ExplicitBitVect(self._nbits)
+        result._bits = bytearray(map(operator, self._bits, other._bits))
+        return result
+
+    def __and__(self, other):
+        return self._combined(other, int.__and__)
+
+    def __or__(self, other):
+        return self._combined(other, int.__or__)
+
+    def __xor__(self, other):
+        return self._combined(other, int.__xor__)
+
+    def __invert__(self) -> "ExplicitBitVect":
+        result = ExplicitBitVect(self._nbits)
+        for i in range(self._nbits):
+            if not self.GetBit(i):
+                result.SetBit(i)
+        return result
+
+    def __eq__(self, other):
+        if not isinstance(other, ExplicitBitVect):
+            return NotImplemented
+        return self._nbits == other._nbits and self._bits == other._bits
+
+    __hash__ = None  # type: ignore[assignment]
 
     def GetOnBits(self) -> list:
         if type(self) is not ExplicitBitVect or len(self._bits) * 8 < self._nbits:
@@ -339,7 +381,7 @@ _AROMATIC_VALENCES = {
 # Atom wrapper
 # ---------------------------------------------------------------------------
 
-class Atom:
+class Atom(_Properties):
     """Read-only wrapper around a chematic atom (RDKit-compatible).
 
     ``Atom(8)`` or ``Atom("O")`` makes a new atom to give to ``RWMol.AddAtom``.
@@ -347,6 +389,13 @@ class Atom:
     """
 
     __slots__ = ("_mol", "_idx")
+
+    def _props(self) -> dict:
+        return self._mol._atom_props.setdefault(self._idx, {})
+
+    def _builtin_props(self) -> dict:
+        number = self.GetAtomMapNum()
+        return {"molAtomMapNumber": number} if number else {}
 
     def __init__(self, mol: "Mol | int | str", idx: int | None = None) -> None:
         if idx is None:
@@ -369,7 +418,12 @@ class Atom:
 
     def GetFormalCharge(self) -> int:  return self._d()[2]
     def GetIsAromatic(self) -> bool:   return self._d()[3]
-    def GetTotalNumHs(self) -> int:    return self._d()[4]
+
+    def GetTotalNumHs(self, includeNeighbors: bool = False) -> int:
+        count = self._d()[4]
+        if includeNeighbors:
+            count += sum(n.GetAtomicNum() == 1 for n in self.GetNeighbors())
+        return count
     def GetDegree(self) -> int:        return self._d()[5]
     def GetTotalDegree(self) -> int:   return self._d()[5] + self._d()[4]
     def IsInRing(self) -> bool:        return self._d()[6]
@@ -405,9 +459,26 @@ class Atom:
                 valence = float(lower)
         return int(valence + 0.1)
 
-    def IsInRingSize(self, n: int) -> bool:
-        ri = self._mol._get_ring_info()
-        return any(len(r) == n and self._idx in r for r in ri.AtomRings())
+    def IsInRingSize(self, size: int) -> bool:
+        return self._mol._get_ring_info().IsAtomInRingOfSize(self._idx, size)
+
+    def GetImplicitValence(self) -> int:
+        return self.GetNumImplicitHs()
+
+    def GetExplicitValence(self) -> int:
+        return self.GetTotalValence() - self.GetNumImplicitHs()
+
+    def GetMass(self) -> float:
+        number, isotope = self.GetAtomicNum(), self.GetIsotope()
+        if not isotope:
+            return _ATOMIC_WEIGHTS[number]
+        for nuclide in _ch.nuclide_info(number):
+            if nuclide["mass_number"] == isotope:
+                return nuclide["mass_da"]
+        return float(isotope)
+
+    def GetOwningMol(self) -> "Mol":
+        return self._mol
 
     def __repr__(self) -> str:
         return f"Atom({self._idx}, {self._d()[0]})"
@@ -420,10 +491,13 @@ class Atom:
 _BOND_TYPE_TO_DOUBLE = {"SINGLE": 1.0, "DOUBLE": 2.0, "TRIPLE": 3.0, "AROMATIC": 1.5}
 
 
-class Bond:
+class Bond(_Properties):
     """Read-only wrapper around a chematic bond (RDKit-compatible)."""
 
     __slots__ = ("_mol", "_idx")
+
+    def _props(self) -> dict:
+        return self._mol._bond_props.setdefault(self._idx, {})
 
     def __init__(self, mol: "Mol", idx: int) -> None:
         self._mol = mol
@@ -444,17 +518,31 @@ class Bond:
     def GetBondTypeAsDouble(self) -> float:
         return _BOND_TYPE_TO_DOUBLE.get(self._d()[2], 0.0)
 
-    def GetOtherAtomIdx(self, idx: int) -> int:
+    def GetOtherAtomIdx(self, thisIdx: int) -> int:
         a1, a2 = self._d()[0], self._d()[1]
-        if idx == a1: return a2
-        if idx == a2: return a1
-        raise ValueError(f"Atom {idx} is not an endpoint of bond {self._idx}")
+        if thisIdx == a1: return a2
+        if thisIdx == a2: return a1
+        raise ValueError(f"Atom {thisIdx} is not an endpoint of bond {self._idx}")
 
     def IsInRing(self) -> bool:
         return self._mol._get_ring_info().NumBondRings(self._idx) > 0
 
-    def GetOtherAtom(self, atom: Atom) -> Atom:
-        return Atom(self._mol, self.GetOtherAtomIdx(atom.GetIdx()))
+    def GetOtherAtom(self, what: Atom) -> Atom:
+        return Atom(self._mol, self.GetOtherAtomIdx(what.GetIdx()))
+
+    def IsInRingSize(self, size: int) -> bool:
+        return self._mol._get_ring_info().IsBondInRingOfSize(self._idx, size)
+
+    def GetValenceContrib(self, atom: Atom) -> float:
+        idx = atom.GetIdx()
+        if idx not in self._d()[:2]:
+            return 0.0
+        if self.GetBondType() == BondType.OTHER:  # dative: counts for the acceptor
+            return 1.0 if self.GetEndAtomIdx() == idx else 0.0
+        return self.GetBondTypeAsDouble()
+
+    def GetOwningMol(self) -> "Mol":
+        return self._mol
 
     def _info(self):
         # (conjugated, stereo, stereo atoms), by the bond's two atoms
@@ -527,15 +615,45 @@ class RingInfo:
     def BondRings(self):
         return self._bond_rings
 
-    def NumAtomRings(self, i: int) -> int:
-        if i < 0 or i >= len(self._atom_rc):
-            raise IndexError(i)
-        return self._atom_rc[i]
+    def NumAtomRings(self, idx: int) -> int:
+        if idx < 0 or idx >= len(self._atom_rc):
+            raise IndexError(idx)
+        return self._atom_rc[idx]
 
-    def NumBondRings(self, i: int) -> int:
-        if i < 0 or i >= len(self._bond_rc):
-            raise IndexError(i)
-        return self._bond_rc[i]
+    def NumBondRings(self, idx: int) -> int:
+        if idx < 0 or idx >= len(self._bond_rc):
+            raise IndexError(idx)
+        return self._bond_rc[idx]
+
+    def AtomRingSizes(self, idx: int) -> tuple:
+        return tuple(len(r) for r in self._atom_rings if idx in r)
+
+    def BondRingSizes(self, idx: int) -> tuple:
+        return tuple(len(r) for r in self._bond_rings if idx in r)
+
+    def IsAtomInRingOfSize(self, idx: int, size: int) -> bool:
+        return size in self.AtomRingSizes(idx)
+
+    def IsBondInRingOfSize(self, idx: int, size: int) -> bool:
+        return size in self.BondRingSizes(idx)
+
+    def MinAtomRingSize(self, idx: int) -> int:
+        return min(self.AtomRingSizes(idx), default=0)
+
+    def MinBondRingSize(self, idx: int) -> int:
+        return min(self.BondRingSizes(idx), default=0)
+
+    def AreAtomsInSameRing(self, idx1: int, idx2: int) -> bool:
+        return any(idx1 in r and idx2 in r for r in self._atom_rings)
+
+    def AreBondsInSameRing(self, idx1: int, idx2: int) -> bool:
+        return any(idx1 in r and idx2 in r for r in self._bond_rings)
+
+    def AreAtomsInSameRingOfSize(self, idx1: int, idx2: int, size: int) -> bool:
+        return any(len(r) == size and idx1 in r and idx2 in r for r in self._atom_rings)
+
+    def AreBondsInSameRingOfSize(self, idx1: int, idx2: int, size: int) -> bool:
+        return any(len(r) == size and idx1 in r and idx2 in r for r in self._bond_rings)
 
 
 def _rdkit_bond_table(mol) -> list:
@@ -569,7 +687,8 @@ class Mol:
     """Thin wrapper around ``chematic.Mol`` with RDKit-compatible methods."""
 
     __slots__ = ("_mol", "_atom_cache", "_bond_cache", "_ring_info_cache", "_descriptor_cache",
-                 "_from_smiles", "_perception_cache", "_adjacency_cache")
+                 "_from_smiles", "_perception_cache", "_adjacency_cache",
+                 "_atom_props", "_bond_props")
 
     def __init__(self, mol: _ch.Mol) -> None:
         self._mol = mol
@@ -580,6 +699,8 @@ class Mol:
         self._perception_cache = None
         self._adjacency_cache = None
         self._from_smiles = False
+        self._atom_props: dict = {}
+        self._bond_props: dict = {}
 
     def _descriptors(self) -> dict:
         """RDKit's 217 descriptors, computed once per molecule."""
@@ -627,10 +748,10 @@ class Mol:
             self._adjacency_cache = adjacency
         return self._adjacency_cache
 
-    def GetBondBetweenAtoms(self, i: int, j: int):
-        for b in self._get_adjacency()[i]:
+    def GetBondBetweenAtoms(self, idx1: int, idx2: int):
+        for b in self._get_adjacency()[idx1]:
             bond = self._get_bond_cache()[b]
-            if j in (bond[0], bond[1]):
+            if idx2 in (bond[0], bond[1]):
                 return Bond(self, b)
         return None
 
@@ -644,14 +765,21 @@ class Mol:
 
     # -- atom / bond counts --------------------------------------------------
 
-    def GetNumAtoms(self, onlyHeavy: bool = False) -> int:
-        return self._mol.heavy_atoms if onlyHeavy else self._mol.atom_count
+    def GetNumAtoms(self, onlyHeavy: bool = False, onlyExplicit: bool = True) -> int:
+        if onlyHeavy:
+            return self._mol.heavy_atoms
+        if onlyExplicit:
+            return self._mol.atom_count
+        return self._mol.atom_count + sum(a[4] for a in self._get_atom_cache())
 
     def GetNumHeavyAtoms(self) -> int:
         return self._mol.heavy_atoms
 
-    def GetNumBonds(self) -> int:
-        return len(self._get_bond_cache())
+    def GetNumBonds(self, onlyHeavy: bool = True) -> int:
+        count = len(self._get_bond_cache())
+        if not onlyHeavy:  # also count the bonds to implicit hydrogens
+            count += sum(a[4] for a in self._get_atom_cache())
+        return count
 
     # -- atom / bond iteration -----------------------------------------------
 
@@ -663,15 +791,18 @@ class Mol:
         """Iterate over all bonds as ``Bond`` objects."""
         return (Bond(self, i) for i in range(self.GetNumBonds()))
 
-    def GetAtomWithIdx(self, i: int) -> "Atom":
-        if i < 0 or i >= self.GetNumAtoms():
-            raise IndexError(i)
-        return Atom(self, i)
+    def GetAtomWithIdx(self, idx: int) -> "Atom":
+        if idx < 0 or idx >= self.GetNumAtoms():
+            raise IndexError(idx)
+        return Atom(self, idx)
 
-    def GetBondWithIdx(self, i: int) -> "Bond":
-        if i < 0 or i >= self.GetNumBonds():
-            raise IndexError(i)
-        return Bond(self, i)
+    def GetBondWithIdx(self, idx: int) -> "Bond":
+        if idx < 0 or idx >= self.GetNumBonds():
+            raise IndexError(idx)
+        return Bond(self, idx)
+
+    def GetAromaticAtoms(self) -> tuple:
+        return tuple(a for a in self.GetAtoms() if a.GetIsAromatic())
 
     # -- SMILES / InChI ------------------------------------------------------
 
@@ -698,7 +829,7 @@ class Mol:
                 self._mol, query._mol, uniquify, maxMatches, useChirality)
         pattern = query._pattern if isinstance(query, _SmartsQuery) else query
         if isinstance(pattern, str):
-            return _ch.smarts_find(pattern, self._mol, useChirality)
+            return _ch.smarts_find(pattern, self._mol, useChirality, uniquify)
         return []
 
     def GetSubstructMatch(self, query, useChirality: bool = False) -> tuple:
@@ -712,15 +843,6 @@ class Mol:
         query-atom order (RDKit's keyword order: ``uniquify``,
         ``useChirality``, ``useQueryQueryMatches``, ``maxMatches``)."""
         matches = self._smarts_find(query, uniquify, maxMatches, useChirality)
-        if uniquify and not isinstance(query, Mol):
-            seen = set()
-            unique = []
-            for m in matches:
-                key = frozenset(m)
-                if key not in seen:
-                    seen.add(key)
-                    unique.append(tuple(m))
-            return tuple(unique[:maxMatches])
         return tuple(tuple(m) for m in matches[:maxMatches])
 
     # -- MOL block -----------------------------------------------------------
@@ -877,14 +999,18 @@ class _SmartsQuery:
 # Module-level functions (Chem.*)
 # ---------------------------------------------------------------------------
 
-def MolFromSmiles(smi: str, sanitize: bool = True) -> Mol | None:
+def MolFromSmiles(smi: str, sanitize: bool = True,
+                  replacements: "dict | None" = None) -> Mol | None:
     """Parse SMILES, return ``Mol`` or ``None`` on failure.
 
     With ``sanitize=True`` (RDKit default), aromaticity is perceived so that
     Kekulé input (e.g. ``C1=CC2=CC=CC=C2C=C1``) matches aromatic SMARTS like
     ``c`` and round-trips to aromatic canonical SMILES, as in RDKit.
+    ``replacements`` substitutes text before parsing, e.g. ``{"{Ph}": "c1ccccc1"}``.
     """
     try:
+        for key, value in (replacements or {}).items():
+            smi = smi.replace(key, value)
         mol = _ch.from_smiles(smi)
         if sanitize:
             mol = mol.apply_aromaticity("rdkit_like")
@@ -900,6 +1026,9 @@ def MolToSmiles(
     isomericSmiles: bool = True,
     kekuleSmiles: bool = False,
     canonical: bool = True,
+    allBondsExplicit: bool = False,
+    allHsExplicit: bool = False,
+    rootedAtAtom: int = -1,
 ) -> str:
     """Return canonical SMILES for *mol*.
 
@@ -907,16 +1036,19 @@ def MolToSmiles(
     option returns RDKit's string for that option, and raises ``ValueError``
     for a molecule RDKit's sanitization rejects.
     """
-    if isomericSmiles and not kekuleSmiles and canonical:
+    if (isomericSmiles and not kekuleSmiles and canonical and not allBondsExplicit
+            and not allHsExplicit and rootedAtAtom < 0):
         return mol._mol.smiles
     return mol._mol.rdkit_smiles_with(
-        isomeric=bool(isomericSmiles), kekule=bool(kekuleSmiles), canonical=bool(canonical)
+        isomeric=bool(isomericSmiles), kekule=bool(kekuleSmiles), canonical=bool(canonical),
+        all_bonds_explicit=bool(allBondsExplicit), all_hs_explicit=bool(allHsExplicit),
+        rooted_at_atom=None if rootedAtAtom < 0 else rootedAtAtom,
     )
 
 
-def CanonSmiles(smiles: str, **kwargs) -> str:
+def CanonSmiles(smiles: str, useChiral: int = 1) -> str:
     """RDKit-compatible convenience wrapper for canonical SMILES."""
-    return MolToSmiles(MolFromSmiles(smiles), **kwargs)
+    return MolToSmiles(MolFromSmiles(smiles), isomericSmiles=bool(useChiral))
 
 
 def MolFromMolBlock(
@@ -1558,6 +1690,22 @@ class TDTWriter:
         self.close()
 
 
+_PROTIUM_MASS = 1.00782503223
+
+
+def _exact_hydrogen_mass(atom: "Atom") -> float:
+    return atom.GetMass() if atom.GetIsotope() else _PROTIUM_MASS
+
+
+def _heavy_only(mol: Mol, total: float, implicit_mass: float, atom_mass) -> float:
+    """``total`` less every hydrogen, written as an atom or implicit."""
+    for atom in mol.GetAtoms():
+        total -= atom.GetTotalNumHs() * implicit_mass
+        if atom.GetAtomicNum() == 1:
+            total -= atom_mass(atom)
+    return total
+
+
 # ---------------------------------------------------------------------------
 # Descriptors namespace
 # ---------------------------------------------------------------------------
@@ -1566,11 +1714,16 @@ class Descriptors:
     """Mirrors ``rdkit.Chem.Descriptors``."""
 
     @staticmethod
-    def MolWt(mol: Mol) -> float:
+    def MolWt(mol: Mol, onlyHeavy: bool = False) -> float:
+        if onlyHeavy:
+            return _heavy_only(mol, mol._descriptors()["MolWt"], _ATOMIC_WEIGHTS[1],
+                               lambda atom: atom.GetMass())
         return mol._descriptors()["MolWt"]
 
     @staticmethod
-    def ExactMolWt(mol: Mol) -> float:
+    def ExactMolWt(mol: Mol, onlyHeavy: bool = False) -> float:
+        if onlyHeavy:
+            return _heavy_only(mol, mol._mol.exact_mass, _PROTIUM_MASS, _exact_hydrogen_mass)
         return mol._mol.exact_mass
 
     @staticmethod
@@ -1638,8 +1791,8 @@ class rdMolDescriptors:
         return mol._mol.heavy_atoms
 
     @staticmethod
-    def CalcExactMolWt(mol: Mol) -> float:
-        return mol._mol.exact_mass
+    def CalcExactMolWt(mol: Mol, onlyHeavy: bool = False) -> float:
+        return Descriptors.ExactMolWt(mol, onlyHeavy)
 
     @staticmethod
     def CalcFractionCSP3(mol: Mol) -> float:
@@ -1737,34 +1890,6 @@ class AllChem:
         )
 
 
-class _MorganGenerator:
-    """Small stable-API analogue of RDKit's MorganGenerator."""
-
-    __slots__ = ("_radius", "_nBits", "_includeChirality", "_useFeatures")
-
-    def __init__(self, radius: int, nBits: int, includeChirality: bool,
-                 useFeatures: bool):
-        if radius < 0:
-            raise ValueError("radius must be non-negative")
-        if nBits <= 0:
-            raise ValueError("fpSize must be positive")
-        self._radius = radius
-        self._nBits = nBits
-        self._includeChirality = includeChirality
-        self._useFeatures = useFeatures
-
-    def GetFingerprint(self, mol: Mol, additionalOutput=None) -> ExplicitBitVect:
-        if additionalOutput is not None:
-            raise NotImplementedError("AdditionalOutput is not supported")
-        return rdMolDescriptors.GetMorganFingerprintAsBitVect(
-            mol, self._radius, nBits=self._nBits,
-            useChirality=self._includeChirality, useFeatures=self._useFeatures,
-        )
-
-    def GetFingerprintAsNumPy(self, mol: Mol) -> "np.ndarray":
-        return DataStructs.ConvertToNumpyArray(self.GetFingerprint(mol))
-
-
 def _packed(mol: Mol, method: str) -> ExplicitBitVect:
     raw = getattr(mol._mol, method)()
     return ExplicitBitVect._from_bytes(bytes(raw), len(raw) * 8)
@@ -1778,15 +1903,30 @@ def _from_array(mol: Mol, method: str) -> ExplicitBitVect:
     return vector
 
 
-def _only_2048(name: str, value: int) -> None:
-    if value != 2048:
-        raise NotImplementedError(f"only {name}=2048 is supported")
+def _only(name: str, value, default) -> None:
+    if value != default:
+        raise NotImplementedError(f"only {name}={default!r} is supported")
 
 
-def RDKFingerprint(mol: Mol, fpSize: int = 2048) -> ExplicitBitVect:
-    """RDKit's topological (RDK) fingerprint with default parameters."""
-    _only_2048("fpSize", fpSize)
-    return _packed(mol, "rdkit_rdk_fp")
+def _bits(raw: bytes, nbits: int) -> ExplicitBitVect:
+    return ExplicitBitVect._from_bytes(bytes(raw), nbits)
+
+
+def RDKFingerprint(mol: Mol, minPath: int = 1, maxPath: int = 7, fpSize: int = 2048,
+                   nBitsPerHash: int = 2, useHs: bool = True, branchedPaths: bool = True,
+                   useBondOrder: bool = True, atomInvariants=None,
+                   fromAtoms=None) -> ExplicitBitVect:
+    """RDKit's topological (RDK) fingerprint."""
+    options = (minPath, maxPath, fpSize, nBitsPerHash, useHs, branchedPaths, useBondOrder)
+    if options == (1, 7, 2048, 2, True, True, True) and not atomInvariants and not fromAtoms:
+        return _packed(mol, "rdkit_rdk_fp")
+    raw, _, _ = mol._mol.rdkit_rdk_config_detail(
+        min_path=minPath, max_path=maxPath, nbits=fpSize, bits_per_feature=nBitsPerHash,
+        use_hs=useHs, branched_paths=branchedPaths, use_bond_order=useBondOrder,
+        atom_invariants=list(atomInvariants) if atomInvariants else None,
+        from_atoms=list(fromAtoms) if fromAtoms else None,
+    )
+    return _bits(raw, fpSize)
 
 
 def _maccs_keys(mol: Mol) -> ExplicitBitVect:
@@ -1802,50 +1942,166 @@ class MACCSkeys:
     GenMACCSKeys = staticmethod(_maccs_keys)
 
 
-def _atom_pair_bits(mol: Mol, nBits: int = 2048) -> ExplicitBitVect:
-    _only_2048("nBits", nBits)
-    return _from_array(mol, "rdkit_atom_pair_fp_numpy")
+def _atom_pair_bits(mol: Mol, nBits: int = 2048, minLength: int = 1, maxLength: int = 30,
+                    includeChirality: bool = False) -> ExplicitBitVect:
+    if (nBits, minLength, maxLength, includeChirality) == (2048, 1, 30, False):
+        return _from_array(mol, "rdkit_atom_pair_fp_numpy")
+    raw, _, _ = mol._mol.rdkit_atom_pair_config_detail(
+        nbits=nBits, min_distance=minLength, max_distance=maxLength,
+        include_chirality=includeChirality)
+    return _bits(raw, nBits)
 
 
-def _torsion_bits(mol: Mol, nBits: int = 2048) -> ExplicitBitVect:
-    _only_2048("nBits", nBits)
-    return _from_array(mol, "rdkit_torsion_fp_numpy")
+def _torsion_bits(mol: Mol, nBits: int = 2048, targetSize: int = 4,
+                  includeChirality: bool = False) -> ExplicitBitVect:
+    if (nBits, targetSize, includeChirality) == (2048, 4, False):
+        return _from_array(mol, "rdkit_torsion_fp_numpy")
+    raw, _, _ = mol._mol.rdkit_torsion_config_detail(
+        atom_count=targetSize, nbits=nBits, include_chirality=includeChirality)
+    return _bits(raw, nBits)
 
 
-class _FixedGenerator:
-    """A generator for one of RDKit's fingerprints with its default parameters."""
+class _Generator:
+    """A fingerprint generator with RDKit's ``FingerprintGenerator`` methods."""
 
-    __slots__ = ("_fingerprint",)
+    __slots__ = ("_size",)
 
-    def __init__(self, fingerprint, fpSize: int, kwargs: dict) -> None:
-        if kwargs:
-            raise TypeError(f"Unsupported keyword arguments: {sorted(kwargs)}")
-        _only_2048("fpSize", fpSize)
-        self._fingerprint = fingerprint
+    def _bit_fingerprint(self, mol: Mol) -> ExplicitBitVect:
+        raise NotImplementedError
 
-    def GetFingerprint(self, mol: Mol, additionalOutput=None) -> ExplicitBitVect:
+    def _folded_counts(self, mol: Mol) -> dict:
+        raise NotImplementedError
+
+    def _sparse_counts(self, mol: Mol) -> "tuple[int, dict]":
+        raise NotImplementedError
+
+    @staticmethod
+    def _check(additionalOutput) -> None:
         if additionalOutput is not None:
             raise NotImplementedError("AdditionalOutput is not supported")
-        return self._fingerprint(mol)
 
-    def GetFingerprintAsNumPy(self, mol: Mol) -> "np.ndarray":
-        return DataStructs.ConvertToNumpyArray(self.GetFingerprint(mol))
+    def GetFingerprint(self, mol: Mol, additionalOutput=None) -> ExplicitBitVect:
+        self._check(additionalOutput)
+        return self._bit_fingerprint(mol)
+
+    def GetFingerprintAsNumPy(self, mol: Mol, additionalOutput=None) -> "np.ndarray":
+        return DataStructs.ConvertToNumpyArray(self.GetFingerprint(mol, additionalOutput))
+
+    def GetCountFingerprint(self, mol: Mol, additionalOutput=None) -> SparseIntVect:
+        self._check(additionalOutput)
+        return SparseIntVect(self._size, self._folded_counts(mol))
+
+    def GetCountFingerprintAsNumPy(self, mol: Mol, additionalOutput=None) -> "np.ndarray":
+        import numpy as np
+
+        array = np.zeros(self._size, dtype=np.uint32)
+        for bit, count in self.GetCountFingerprint(mol, additionalOutput).GetNonzeroElements().items():
+            array[bit] = count
+        return array
+
+    def GetSparseCountFingerprint(self, mol: Mol, additionalOutput=None) -> SparseIntVect:
+        self._check(additionalOutput)
+        return SparseIntVect(*self._sparse_counts(mol))
+
+
+class _MorganGenerator(_Generator):
+    __slots__ = ("_radius", "_chirality", "_features", "_simulate")
+
+    def __init__(self, radius: int, fpSize: int, includeChirality: bool,
+                 useFeatures: bool, countSimulation: bool = False):
+        if radius < 0:
+            raise ValueError("radius must be non-negative")
+        if fpSize <= 0:
+            raise ValueError("fpSize must be positive")
+        self._radius, self._size = radius, fpSize
+        self._chirality, self._features = includeChirality, useFeatures
+        self._simulate = countSimulation
+
+    def _bit_fingerprint(self, mol: Mol) -> ExplicitBitVect:
+        if self._simulate:
+            raw = mol._mol.rdkit_ecfp_config(self._radius, self._size, self._chirality, True)
+            return _bits(raw, self._size)
+        return rdMolDescriptors.GetMorganFingerprintAsBitVect(
+            mol, self._radius, nBits=self._size,
+            useChirality=self._chirality, useFeatures=self._features)
+
+    def _sparse(self, mol: Mol) -> dict:
+        if self._features:
+            raise NotImplementedError("feature Morgan counts are not supported")
+        return dict(mol._mol.rdkit_morgan_sparse_counts(self._radius, self._chirality))
+
+    def _folded_counts(self, mol: Mol) -> dict:
+        folded: dict = {}
+        for identifier, count in self._sparse(mol).items():
+            bit = identifier % self._size
+            folded[bit] = folded.get(bit, 0) + count
+        return folded
+
+    def _sparse_counts(self, mol: Mol) -> tuple:
+        return (1 << 64) - 1, self._sparse(mol)
+
+
+class _DetailGenerator(_Generator):
+    """A generator backed by a native ``*_config_detail`` method."""
+
+    __slots__ = ("_method", "_options", "_sparse_length")
+
+    def __init__(self, method: str, options: dict, fpSize: int, sparse_length: int):
+        self._method, self._options = method, options
+        self._size, self._sparse_length = fpSize, sparse_length
+
+    def _detail(self, mol: Mol):
+        return getattr(mol._mol, self._method)(nbits=self._size, **self._options)
+
+    def _bit_fingerprint(self, mol: Mol) -> ExplicitBitVect:
+        return _bits(self._detail(mol)[0], self._size)
+
+    def _folded_counts(self, mol: Mol) -> dict:
+        return dict(self._detail(mol)[1])
+
+    def _sparse_counts(self, mol: Mol) -> tuple:
+        return self._sparse_length, dict(self._detail(mol)[2])
+
+
+def _bounds(countBounds):
+    return None if countBounds is None else list(countBounds)
 
 
 class rdFingerprintGenerator:
-    """Mirrors ``rdkit.Chem.rdFingerprintGenerator``'s bit-vector generators."""
+    """Mirrors ``rdkit.Chem.rdFingerprintGenerator``'s generators."""
 
     @staticmethod
-    def GetAtomPairGenerator(fpSize: int = 2048, **kwargs):
-        return _FixedGenerator(_atom_pair_bits, fpSize, kwargs)
+    def GetAtomPairGenerator(minDistance: int = 1, maxDistance: int = 30,
+                             includeChirality: bool = False, use2D: bool = True,
+                             countSimulation: bool = True, countBounds=None,
+                             fpSize: int = 2048):
+        _only("use2D", use2D, True)
+        options = dict(min_distance=minDistance, max_distance=maxDistance,
+                       include_chirality=includeChirality,
+                       count_simulation=countSimulation, count_bounds=_bounds(countBounds))
+        return _DetailGenerator("rdkit_atom_pair_config_detail", options, fpSize,
+                                1 << (27 if includeChirality else 23))
 
     @staticmethod
-    def GetTopologicalTorsionGenerator(fpSize: int = 2048, **kwargs):
-        return _FixedGenerator(_torsion_bits, fpSize, kwargs)
+    def GetTopologicalTorsionGenerator(includeChirality: bool = False,
+                                       torsionAtomCount: int = 4,
+                                       countSimulation: bool = True, countBounds=None,
+                                       fpSize: int = 2048):
+        options = dict(atom_count=torsionAtomCount, include_chirality=includeChirality,
+                       count_simulation=countSimulation, count_bounds=_bounds(countBounds))
+        width = (11 if includeChirality else 9) * torsionAtomCount
+        return _DetailGenerator("rdkit_torsion_config_detail", options, fpSize, 1 << width)
 
     @staticmethod
-    def GetRDKitFPGenerator(fpSize: int = 2048, **kwargs):
-        return _FixedGenerator(RDKFingerprint, fpSize, kwargs)
+    def GetRDKitFPGenerator(minPath: int = 1, maxPath: int = 7, useHs: bool = True,
+                            branchedPaths: bool = True, useBondOrder: bool = True,
+                            countSimulation: bool = False, countBounds=None,
+                            fpSize: int = 2048, numBitsPerFeature: int = 2):
+        options = dict(min_path=minPath, max_path=maxPath, use_hs=useHs,
+                       branched_paths=branchedPaths, use_bond_order=useBondOrder,
+                       count_simulation=countSimulation, count_bounds=_bounds(countBounds),
+                       bits_per_feature=numBitsPerFeature)
+        return _DetailGenerator("rdkit_rdk_config_detail", options, fpSize, (1 << 64) - 1)
 
     @staticmethod
     def GetMorganGenerator(radius: int = 3, countSimulation: bool = False,
@@ -1853,18 +2109,14 @@ class rdFingerprintGenerator:
                            useBondTypes: bool = True,
                            onlyNonzeroInvariants: bool = False,
                            includeRedundantEnvironments: bool = False,
-                           fpSize: int = 2048, **kwargs):
-        if countSimulation:
-            raise NotImplementedError("countSimulation is not supported")
+                           fpSize: int = 2048):
         if not useBondTypes:
             raise NotImplementedError("useBondTypes=False is not supported")
         if onlyNonzeroInvariants or includeRedundantEnvironments:
             raise NotImplementedError(
                 "onlyNonzeroInvariants/includeRedundantEnvironments are not supported"
             )
-        if kwargs:
-            raise TypeError(f"Unsupported keyword arguments: {sorted(kwargs)}")
-        return _MorganGenerator(radius, fpSize, includeChirality, False)
+        return _MorganGenerator(radius, fpSize, includeChirality, False, countSimulation)
 
 
 # ---------------------------------------------------------------------------
@@ -1900,6 +2152,15 @@ class pyAvalonTools:
         return ExplicitBitVect._from_bytes(raw, nBits)
 
 
+def _result(similarity: float, return_distance: bool) -> float:
+    return 1.0 - similarity if return_distance else similarity
+
+
+def _check_widths(fp1, fp2) -> None:
+    if fp1.GetNumBits() != fp2.GetNumBits():
+        raise ValueError("fingerprints must have the same number of bits")
+
+
 def _tanimoto(a: bytes, b: bytes) -> float:
     """``chematic.tanimoto``, but 0 for two empty vectors, as in RDKit."""
     if not any(a) and not any(b):
@@ -1923,6 +2184,8 @@ def _on_counts(fp1, fp2) -> tuple:
 class DataStructs:
     """Mirrors selected ``rdkit.DataStructs`` operations."""
 
+    ExplicitBitVect = ExplicitBitVect
+
     @staticmethod
     def FoldToTargetDensity(fp, density=0.3, minLength=64):
         """OR-fold with the corrected RDKit #9715 stopping conditions.
@@ -1940,80 +2203,159 @@ class DataStructs:
         )
         return ExplicitBitVect._from_bytes(result["fingerprint"], result["bit_width"])
 
-    @staticmethod
-    def CosineSimilarity(fp1, fp2) -> float:
-        a, b, common = _on_counts(fp1, fp2)
-        return common / math.sqrt(a * b) if a and b else 0.0
+    # The names of the arguments are RDKit's: ``returnDistance`` gives 1 - similarity.
 
     @staticmethod
-    def SokalSimilarity(fp1, fp2) -> float:
-        a, b, common = _on_counts(fp1, fp2)
+    def TanimotoSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        if isinstance(bv1, SparseIntVect):
+            a, b, common = _overlap(bv1, bv2)
+            total = a + b - common
+            return _result(common / total if total else 0.0, returnDistance)
+        _check_widths(bv1, bv2)
+        return _result(_tanimoto(_fp_bytes(bv1), _fp_bytes(bv2)), returnDistance)
+
+    @staticmethod
+    def DiceSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        if isinstance(bv1, SparseIntVect):
+            a, b, common = _overlap(bv1, bv2)
+        else:
+            a, b, common = _on_counts(bv1, bv2)
+        return _result(2.0 * common / (a + b) if a + b else 0.0, returnDistance)
+
+    @staticmethod
+    def TverskySimilarity(bv1, bv2, a: float, b: float, returnDistance: bool = False) -> float:
+        if isinstance(bv1, SparseIntVect):
+            na, nb, common = _overlap(bv1, bv2)
+        else:
+            na, nb, common = _on_counts(bv1, bv2)
+        denominator = a * na + b * nb + (1.0 - a - b) * common
+        return _result(common / denominator if denominator else 0.0, returnDistance)
+
+    @staticmethod
+    def CosineSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        a, b, common = _on_counts(bv1, bv2)
+        return _result(common / math.sqrt(a * b) if a and b else 0.0, returnDistance)
+
+    @staticmethod
+    def SokalSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        a, b, common = _on_counts(bv1, bv2)
         total = 2 * a + 2 * b - 3 * common
+        return _result(common / total if total else 0.0, returnDistance)
+
+    @staticmethod
+    def RusselSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        _, _, common = _on_counts(bv1, bv2)
+        return _result(common / bv1.GetNumBits(), returnDistance)
+
+    @staticmethod
+    def KulczynskiSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        a, b, common = _on_counts(bv1, bv2)
+        value = common * (a + b) / (2.0 * a * b) if a and b else 0.0
+        return _result(value, returnDistance)
+
+    @staticmethod
+    def McConnaugheySimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        a, b, common = _on_counts(bv1, bv2)
+        value = (common * (a + b) - a * b) / (a * b) if a and b else 0.0
+        return _result(value, returnDistance)
+
+    @staticmethod
+    def AsymmetricSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        a, b, common = _on_counts(bv1, bv2)
+        return _result(common / min(a, b) if min(a, b) else 0.0, returnDistance)
+
+    @staticmethod
+    def BraunBlanquetSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        a, b, common = _on_counts(bv1, bv2)
+        return _result(common / max(a, b) if max(a, b) else 0.0, returnDistance)
+
+    @staticmethod
+    def OnBitSimilarity(v1, v2) -> float:
+        a, b, common = _on_counts(v1, v2)
+        total = a + b - common
         return common / total if total else 0.0
 
     @staticmethod
-    def RusselSimilarity(fp1, fp2) -> float:
-        _, _, common = _on_counts(fp1, fp2)
-        return common / fp1.GetNumBits()
+    def AllBitSimilarity(v1, v2) -> float:
+        a, b, common = _on_counts(v1, v2)
+        n = v1.GetNumBits()
+        return (n - (a + b - 2 * common)) / n
 
     @staticmethod
-    def KulczynskiSimilarity(fp1, fp2) -> float:
-        a, b, common = _on_counts(fp1, fp2)
-        return common * (a + b) / (2.0 * a * b) if a and b else 0.0
+    def RogotGoldbergSimilarity(bv1, bv2, returnDistance: bool = False) -> float:
+        a, b, common = _on_counts(bv1, bv2)
+        n = bv1.GetNumBits()
+        neither = n - a - b + common
+        if a + b == 0 or a + b == 2 * n:
+            return _result(0.5, returnDistance)
+        return _result(common / (a + b) + neither / (2 * n - a - b), returnDistance)
 
     @staticmethod
-    def McConnaugheySimilarity(fp1, fp2) -> float:
-        a, b, common = _on_counts(fp1, fp2)
-        return (common * (a + b) - a * b) / (a * b) if a and b else 0.0
+    def CreateFromBitString(bits: str) -> ExplicitBitVect:
+        vector = ExplicitBitVect(len(bits))
+        for i, bit in enumerate(bits):
+            if bit == "1":
+                vector.SetBit(i)
+            elif bit != "0":
+                raise ValueError("bit strings hold only 0 and 1")
+        return vector
 
     @staticmethod
-    def TverskySimilarity(fp1, fp2, a: float, b: float) -> float:
-        n1, n2, common = _on_counts(fp1, fp2)
-        total = a * n1 + b * n2 + (1.0 - a - b) * common
-        return common / total if total else 0.0
+    def BitVectToText(bv) -> str:
+        return bv.ToBitString()
 
     @staticmethod
-    def TanimotoSimilarity(fp1, fp2) -> float:
-        return _tanimoto(_fp_bytes(fp1), _fp_bytes(fp2))
+    def BulkTanimotoSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.TanimotoSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def DiceSimilarity(fp1, fp2) -> float:
-        return _ch.dice_similarity(_fp_bytes(fp1), _fp_bytes(fp2))
+    def BulkDiceSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.DiceSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkTanimotoSimilarity(fp, fps) -> list:
-        """Return Tanimoto similarity of *fp* against each fingerprint in *fps*."""
-        b = _fp_bytes(fp)
-        return [_tanimoto(b, _fp_bytes(f)) for f in fps]
+    def BulkCosineSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.CosineSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkDiceSimilarity(fp, fps) -> list:
-        b = _fp_bytes(fp)
-        return [_ch.dice_similarity(b, _fp_bytes(f)) for f in fps]
+    def BulkSokalSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.SokalSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkCosineSimilarity(fp, fps) -> list:
-        return [DataStructs.CosineSimilarity(fp, f) for f in fps]
+    def BulkRusselSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.RusselSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkSokalSimilarity(fp, fps) -> list:
-        return [DataStructs.SokalSimilarity(fp, f) for f in fps]
+    def BulkKulczynskiSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.KulczynskiSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkRusselSimilarity(fp, fps) -> list:
-        return [DataStructs.RusselSimilarity(fp, f) for f in fps]
+    def BulkMcConnaugheySimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.McConnaugheySimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkKulczynskiSimilarity(fp, fps) -> list:
-        return [DataStructs.KulczynskiSimilarity(fp, f) for f in fps]
+    def BulkAsymmetricSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.AsymmetricSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkMcConnaugheySimilarity(fp, fps) -> list:
-        return [DataStructs.McConnaugheySimilarity(fp, f) for f in fps]
+    def BulkBraunBlanquetSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.BraunBlanquetSimilarity(bv1, f, returnDistance) for f in bvList]
 
     @staticmethod
-    def BulkTverskySimilarity(fp, fps, a: float, b: float) -> list:
-        return [DataStructs.TverskySimilarity(fp, f, a, b) for f in fps]
+    def BulkOnBitSimilarity(v1, v2, returnDistance: bool = False) -> list:
+        return [_result(DataStructs.OnBitSimilarity(v1, f), returnDistance) for f in v2]
+
+    @staticmethod
+    def BulkAllBitSimilarity(v1, v2, returnDistance: bool = False) -> list:
+        return [_result(DataStructs.AllBitSimilarity(v1, f), returnDistance) for f in v2]
+
+    @staticmethod
+    def BulkRogotGoldbergSimilarity(bv1, bvList, returnDistance: bool = False) -> list:
+        return [DataStructs.RogotGoldbergSimilarity(bv1, f, returnDistance) for f in bvList]
+
+    @staticmethod
+    def BulkTverskySimilarity(bv1, bvList, a: float, b: float,
+                              returnDistance: bool = False) -> list:
+        return [DataStructs.TverskySimilarity(bv1, f, a, b, returnDistance) for f in bvList]
 
     @staticmethod
     def ConvertToNumpyArray(
@@ -2094,6 +2436,24 @@ def _calc_mol_descriptors(mol: Mol) -> dict:
 
 Descriptors.CalcMolDescriptors = staticmethod(_calc_mol_descriptors)
 
+
+def _forceable(name: str):
+    """``_descriptor`` for those RDKit gives ``force`` (recompute its cache)."""
+    plain = _descriptor(name)
+
+    def function(mol: Mol, force: bool = False):
+        return plain(mol)
+
+    function.__name__ = function.__qualname__ = name
+    function.__doc__ = plain.__doc__
+    return function
+
+
+for _name in ("MaxEStateIndex", "MinEStateIndex", "MaxAbsEStateIndex", "MinAbsEStateIndex",
+              "MaxPartialCharge", "MinPartialCharge", "MaxAbsPartialCharge",
+              "MinAbsPartialCharge"):
+    setattr(Descriptors, _name, staticmethod(_forceable(_name)))
+
 Crippen, Lipinski, GraphDescriptors, MolSurf, Fragments = (
     _namespace(module, {name: _descriptor(name) for name in names})
     for module, names in _descriptor_names.MODULES.items()
@@ -2136,7 +2496,9 @@ _CALC_NAMES = {
     "CalcSPS": "SPS",
 }
 for _name, _source in _CALC_NAMES.items():
-    setattr(rdMolDescriptors, _name, staticmethod(_descriptor(_source)))
+    _forced = _source.startswith("Chi") and _source[-1] in "nv"
+    setattr(rdMolDescriptors, _name,
+            staticmethod((_forceable if _forced else _descriptor)(_source)))
 
 
 def _calc_crippen(mol: Mol) -> tuple:
@@ -2155,7 +2517,7 @@ rdMolDescriptors.GetHashedAtomPairFingerprintAsBitVect = staticmethod(_atom_pair
 rdMolDescriptors.GetHashedTopologicalTorsionFingerprintAsBitVect = staticmethod(_torsion_bits)
 rdMolDescriptors.CalcCrippenDescriptors = staticmethod(_calc_crippen)
 rdMolDescriptors.CalcMolFormula = staticmethod(_calc_formula)
-del _name, _source
+del _name, _source, _forced
 
 
 # ---------------------------------------------------------------------------

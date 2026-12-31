@@ -8,6 +8,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `chematic.rdkit_compat` takes more of RDKit's arguments: `RDKFingerprint`
+  and the atom-pair, torsion and RDKit generators (lengths, chirality, counts,
+  bounds), `MolToSmiles(allBondsExplicit=, allHsExplicit=, rootedAtAtom=)`,
+  `CanonSmiles(useChiral=)`, `MolFromSmiles(replacements=)`, `MolWt` and
+  `ExactMolWt(onlyHeavy=)`, `returnDistance=` on similarities.
+- Count fingerprints (`GetCountFingerprint`, `GetSparseCountFingerprint`), more
+  `DataStructs` similarities and bit-vector operators, atom and bond
+  properties, and more `Atom`, `Bond` and `RingInfo` queries.
+- `chematic.smarts_find(..., uniquify=False)`.
+
+### Fixed
+
+- `rdkit_compat`'s `GetSubstructMatches(SMARTS, uniquify=False)` returned one
+  match per set of atoms; it now returns every one, like RDKit.
+- The compatibility list counted RDKit's forwarding wrappers (`*x, **y`) as
+  arguments named `y` that were missing. Counted correctly, the previous
+  version took all arguments of 295 names, not 184.
+
 ### Performance
 
 Results are unchanged.

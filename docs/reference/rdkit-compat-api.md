@@ -6,43 +6,42 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 | RDKit namespace | Has all arguments | Some arguments missing or named differently | Not provided |
 |---|---:|---:|---:|
-| `Chem` | 26 | 14 | 267 |
-| `Chem.Mol` | 13 | 15 | 18 |
+| `Chem` | 27 | 13 | 267 |
+| `Chem.Mol` | 19 | 10 | 17 |
 | `Chem.RWMol (its own methods)` | 4 | 1 | 7 |
-| `Chem.Atom` | 17 | 2 | 48 |
-| `Chem.Bond` | 12 | 2 | 30 |
-| `Chem.RingInfo` | 3 | 2 | 21 |
-| `Chem.rdMolDescriptors` | 29 | 23 | 83 |
-| `Chem.Descriptors` | 51 | 167 | 194 |
-| `Chem.Crippen` | 0 | 2 | 0 |
-| `Chem.Lipinski` | 8 | 17 | 0 |
+| `Chem.Atom` | 31 | 6 | 30 |
+| `Chem.Bond` | 24 | 7 | 13 |
+| `Chem.RingInfo` | 15 | 0 | 11 |
+| `Chem.rdMolDescriptors` | 40 | 12 | 83 |
+| `Chem.Descriptors` | 117 | 101 | 194 |
+| `Chem.Crippen` | 2 | 0 | 0 |
+| `Chem.Lipinski` | 25 | 0 | 0 |
 | `Chem.GraphDescriptors` | 16 | 4 | 2 |
-| `Chem.MolSurf` | 0 | 38 | 7 |
+| `Chem.MolSurf` | 36 | 2 | 7 |
 | `Chem.Fragments` | 0 | 85 | 0 |
 | `Chem.QED` | 0 | 1 | 10 |
 | `Chem.MACCSkeys` | 1 | 0 | 1 |
 | `Chem.AllChem` | 3 | 1 | 715 |
 | `Chem.rdFingerprintGenerator` | 0 | 4 | 21 |
-| `DataStructs` | 1 | 17 | 60 |
+| `DataStructs` | 16 | 15 | 47 |
 
 ## Chem
 
-**Has all arguments:** `Atom`, `Bond`, `BondStereo`, `BondType`, `ChiralType`, `DeleteSubstructs`, `ForwardSDMolSupplier`, `GetAdjacencyMatrix`, `GetDistanceMatrix`, `HybridizationType`, `LayeredFingerprint`, `Mol`, `MolFromMrvBlock`, `MolFromMrvFile`, `PatternFingerprint`, `RWMol`, `RenumberAtoms`, `ReplaceSidechains`, `ReplaceSubstructs`, `RingInfo`, `SDMolSupplier`, `SDWriter`, `SmilesMolSupplier`, `SmilesWriter`, `TDTMolSupplier`, `TDTWriter`
+**Has all arguments:** `Atom`, `Bond`, `BondStereo`, `BondType`, `CanonSmiles`, `ChiralType`, `DeleteSubstructs`, `ForwardSDMolSupplier`, `GetAdjacencyMatrix`, `GetDistanceMatrix`, `HybridizationType`, `LayeredFingerprint`, `Mol`, `MolFromMrvBlock`, `MolFromMrvFile`, `PatternFingerprint`, `RWMol`, `RenumberAtoms`, `ReplaceSidechains`, `ReplaceSubstructs`, `RingInfo`, `SDMolSupplier`, `SDWriter`, `SmilesMolSupplier`, `SmilesWriter`, `TDTMolSupplier`, `TDTWriter`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
 | `AddHs` | `params`, `onlyOnAtoms`, `explicitOnly`, `addResidueInfo` |
-| `CanonSmiles` | `useChiral` |
 | `Kekulize` | `canonical` |
 | `MolFromMolBlock` | `strictParsing` |
 | `MolFromMolFile` | `strictParsing` |
 | `MolFromSmarts` | `mergeHs`, `replacements`, `params` |
-| `MolFromSmiles` | `params`, `replacements` |
+| `MolFromSmiles` | `params` |
 | `MolToMolBlock` | `params`, `kekulize`, `forceV3000` |
 | `MolToMrvBlock` | `params` |
 | `MolToMrvFile` | `params` |
-| `MolToSmiles` | `params`, `rootedAtAtom`, `allBondsExplicit`, `allHsExplicit`, `doRandom`, `ignoreAtomMapNumbers` |
-| `RDKFingerprint` | `minPath`, `maxPath`, `nBitsPerHash`, `useHs`, `tgtDensity`, `minSize`, `branchedPaths`, `useBondOrder`, `atomInvariants`, `fromAtoms`, `atomBits`, `bitInfo` |
+| `MolToSmiles` | `params`, `doRandom`, `ignoreAtomMapNumbers` |
+| `RDKFingerprint` | `tgtDensity`, `minSize`, `atomBits`, `bitInfo` |
 | `RemoveHs` | `implicitOnly`, `updateExplicitCount`, `sanitize`, `params` |
 | `SanitizeMol` | `sanitizeOps`, `catchErrors` |
 
@@ -54,15 +53,10 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.Mol
 
-**Has all arguments:** `ClearProp`, `GetAtoms`, `GetBonds`, `GetBoolProp`, `GetDoubleProp`, `GetIntProp`, `GetName`, `GetNumHeavyAtoms`, `GetProp`, `GetRingInfo`, `GetUnsignedProp`, `HasProp`, `SetName`
+**Has all arguments:** `ClearProp`, `GetAromaticAtoms`, `GetAtomWithIdx`, `GetAtoms`, `GetBondBetweenAtoms`, `GetBondWithIdx`, `GetBonds`, `GetBoolProp`, `GetDoubleProp`, `GetIntProp`, `GetName`, `GetNumAtoms`, `GetNumBonds`, `GetNumHeavyAtoms`, `GetProp`, `GetRingInfo`, `GetUnsignedProp`, `HasProp`, `SetName`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
-| `GetAtomWithIdx` | `idx` |
-| `GetBondBetweenAtoms` | `idx1`, `idx2` |
-| `GetBondWithIdx` | `idx` |
-| `GetNumAtoms` | `onlyExplicit` |
-| `GetNumBonds` | `onlyHeavy` |
 | `GetPropNames` | `includePrivate`, `includeComputed` |
 | `GetPropsAsDict` | `includePrivate`, `includeComputed`, `autoConvertStrings` |
 | `GetSubstructMatch` | `useQueryQueryMatches`, `params` |
@@ -76,7 +70,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 <details><summary>Not provided</summary>
 
-`AddConformer`, `ClearComputedProps`, `ClearPropertyCache`, `Compute2DCoords`, `ComputeGasteigerCharges`, `Debug`, `GetAromaticAtoms`, `GetAtomsMatchingQuery`, `GetConformer`, `GetConformers`, `GetNumConformers`, `GetStereoGroups`, `HasQuery`, `NeedsUpdatePropertyCache`, `RemoveAllConformers`, `RemoveConformer`, `ToBinary`, `UpdatePropertyCache`
+`AddConformer`, `ClearComputedProps`, `ClearPropertyCache`, `Compute2DCoords`, `ComputeGasteigerCharges`, `Debug`, `GetAtomsMatchingQuery`, `GetConformer`, `GetConformers`, `GetNumConformers`, `GetStereoGroups`, `HasQuery`, `NeedsUpdatePropertyCache`, `RemoveAllConformers`, `RemoveConformer`, `ToBinary`, `UpdatePropertyCache`
 
 </details>
 
@@ -96,68 +90,61 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.Atom
 
-**Has all arguments:** `GetAtomMapNum`, `GetAtomicNum`, `GetBonds`, `GetChiralTag`, `GetDegree`, `GetFormalCharge`, `GetHybridization`, `GetIdx`, `GetIsAromatic`, `GetIsotope`, `GetNeighbors`, `GetNumExplicitHs`, `GetNumImplicitHs`, `GetSymbol`, `GetTotalDegree`, `GetTotalValence`, `IsInRing`
+**Has all arguments:** `ClearProp`, `GetAtomMapNum`, `GetAtomicNum`, `GetBonds`, `GetChiralTag`, `GetDegree`, `GetExplicitValence`, `GetFormalCharge`, `GetHybridization`, `GetIdx`, `GetImplicitValence`, `GetIsAromatic`, `GetIsotope`, `GetMass`, `GetNeighbors`, `GetNumExplicitHs`, `GetNumImplicitHs`, `GetOwningMol`, `GetPropNames`, `GetSymbol`, `GetTotalDegree`, `GetTotalNumHs`, `GetTotalValence`, `HasProp`, `IsInRing`, `IsInRingSize`, `SetBoolProp`, `SetDoubleProp`, `SetIntProp`, `SetProp`, `SetUnsignedProp`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
-| `GetTotalNumHs` | `includeNeighbors` |
-| `IsInRingSize` | `size` |
+| `GetBoolProp` | `default` |
+| `GetDoubleProp` | `default` |
+| `GetIntProp` | `default` |
+| `GetProp` | `autoConvert`, `default` |
+| `GetPropsAsDict` | `autoConvertStrings` |
+| `GetUnsignedProp` | `default` |
 
 <details><summary>Not provided</summary>
 
-`ClearProp`, `ClearPropertyCache`, `DescribeQuery`, `GetBoolProp`, `GetDoubleProp`, `GetExplicitBitVectProp`, `GetExplicitValence`, `GetImplicitValence`, `GetIntProp`, `GetMass`, `GetMonomerInfo`, `GetNoImplicit`, `GetNumRadicalElectrons`, `GetOwningMol`, `GetPDBResidueInfo`, `GetProp`, `GetPropNames`, `GetPropsAsDict`, `GetQueryType`, `GetSmarts`, `GetUnsignedProp`, `GetValence`, `HasOwningMol`, `HasProp`, `HasQuery`, `HasValenceViolation`, `InvertChirality`, `Match`, `NeedsUpdatePropertyCache`, `SetAtomMapNum`, `SetAtomicNum`, `SetBoolProp`, `SetChiralTag`, `SetDoubleProp`, `SetExplicitBitVectProp`, `SetFormalCharge`, `SetHybridization`, `SetIntProp`, `SetIsAromatic`, `SetIsotope`, `SetMonomerInfo`, `SetNoImplicit`, `SetNumExplicitHs`, `SetNumRadicalElectrons`, `SetPDBResidueInfo`, `SetProp`, `SetUnsignedProp`, `UpdatePropertyCache`
+`ClearPropertyCache`, `DescribeQuery`, `GetExplicitBitVectProp`, `GetMonomerInfo`, `GetNoImplicit`, `GetNumRadicalElectrons`, `GetPDBResidueInfo`, `GetQueryType`, `GetSmarts`, `GetValence`, `HasOwningMol`, `HasQuery`, `HasValenceViolation`, `InvertChirality`, `Match`, `NeedsUpdatePropertyCache`, `SetAtomMapNum`, `SetAtomicNum`, `SetChiralTag`, `SetExplicitBitVectProp`, `SetFormalCharge`, `SetHybridization`, `SetIsAromatic`, `SetIsotope`, `SetMonomerInfo`, `SetNoImplicit`, `SetNumExplicitHs`, `SetNumRadicalElectrons`, `SetPDBResidueInfo`, `UpdatePropertyCache`
 
 </details>
 
 ## Chem.Bond
 
-**Has all arguments:** `GetBeginAtom`, `GetBeginAtomIdx`, `GetBondType`, `GetBondTypeAsDouble`, `GetEndAtom`, `GetEndAtomIdx`, `GetIdx`, `GetIsAromatic`, `GetIsConjugated`, `GetStereo`, `GetStereoAtoms`, `IsInRing`
+**Has all arguments:** `ClearProp`, `GetBeginAtom`, `GetBeginAtomIdx`, `GetBondType`, `GetBondTypeAsDouble`, `GetEndAtom`, `GetEndAtomIdx`, `GetIdx`, `GetIsAromatic`, `GetIsConjugated`, `GetOtherAtom`, `GetOtherAtomIdx`, `GetOwningMol`, `GetPropNames`, `GetStereo`, `GetStereoAtoms`, `HasProp`, `IsInRing`, `IsInRingSize`, `SetBoolProp`, `SetDoubleProp`, `SetIntProp`, `SetProp`, `SetUnsignedProp`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
-| `GetOtherAtom` | `what` |
-| `GetOtherAtomIdx` | `thisIdx` |
+| `GetBoolProp` | `default` |
+| `GetDoubleProp` | `default` |
+| `GetIntProp` | `default` |
+| `GetProp` | `autoConvert`, `default` |
+| `GetPropsAsDict` | `autoConvertStrings` |
+| `GetUnsignedProp` | `default` |
+| `GetValenceContrib` | `at` |
 
 <details><summary>Not provided</summary>
 
-`ClearProp`, `DescribeQuery`, `GetBondDir`, `GetBoolProp`, `GetDoubleProp`, `GetIntProp`, `GetOwningMol`, `GetProp`, `GetPropNames`, `GetPropsAsDict`, `GetSmarts`, `GetUnsignedProp`, `GetValenceContrib`, `HasOwningMol`, `HasProp`, `HasQuery`, `InvertChirality`, `IsInRingSize`, `Match`, `SetBondDir`, `SetBondType`, `SetBoolProp`, `SetDoubleProp`, `SetIntProp`, `SetIsAromatic`, `SetIsConjugated`, `SetProp`, `SetStereo`, `SetStereoAtoms`, `SetUnsignedProp`
+`DescribeQuery`, `GetBondDir`, `GetSmarts`, `HasOwningMol`, `HasQuery`, `InvertChirality`, `Match`, `SetBondDir`, `SetBondType`, `SetIsAromatic`, `SetIsConjugated`, `SetStereo`, `SetStereoAtoms`
 
 </details>
 
 ## Chem.RingInfo
 
-**Has all arguments:** `AtomRings`, `BondRings`, `NumRings`
-
-| Function | RDKit arguments not taken by that name |
-|---|---|
-| `NumAtomRings` | `idx` |
-| `NumBondRings` | `idx` |
+**Has all arguments:** `AreAtomsInSameRing`, `AreAtomsInSameRingOfSize`, `AreBondsInSameRing`, `AreBondsInSameRingOfSize`, `AtomRingSizes`, `AtomRings`, `BondRingSizes`, `BondRings`, `IsAtomInRingOfSize`, `IsBondInRingOfSize`, `MinAtomRingSize`, `MinBondRingSize`, `NumAtomRings`, `NumBondRings`, `NumRings`
 
 <details><summary>Not provided</summary>
 
-`AddRing`, `AreAtomsInSameRing`, `AreAtomsInSameRingOfSize`, `AreBondsInSameRing`, `AreBondsInSameRingOfSize`, `AreRingFamiliesInitialized`, `AreRingsFused`, `AtomMembers`, `AtomRingFamilies`, `AtomRingSizes`, `BondMembers`, `BondRingFamilies`, `BondRingSizes`, `IsAtomInRingOfSize`, `IsBondInRingOfSize`, `IsRingFused`, `MinAtomRingSize`, `MinBondRingSize`, `NumFusedBonds`, `NumRelevantCycles`, `NumRingFamilies`
+`AddRing`, `AreRingFamiliesInitialized`, `AreRingsFused`, `AtomMembers`, `AtomRingFamilies`, `BondMembers`, `BondRingFamilies`, `IsRingFused`, `NumFusedBonds`, `NumRelevantCycles`, `NumRingFamilies`
 
 </details>
 
 ## Chem.rdMolDescriptors
 
-**Has all arguments:** `CalcFractionCSP3`, `CalcKappa1`, `CalcKappa2`, `CalcKappa3`, `CalcNumAliphaticCarbocycles`, `CalcNumAliphaticHeterocycles`, `CalcNumAliphaticRings`, `CalcNumAmideBonds`, `CalcNumAromaticCarbocycles`, `CalcNumAromaticHeterocycles`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumHeterocycles`, `CalcNumLipinskiHBA`, `CalcNumLipinskiHBD`, `CalcNumRadicalElectrons`, `CalcNumRings`, `CalcNumSaturatedCarbocycles`, `CalcNumSaturatedHeterocycles`, `CalcNumSaturatedRings`, `CalcNumUnspecifiedAtomStereoCenters`, `CalcNumValenceElectrons`, `CalcPhi`, `CalcTPSA`, `GetMACCSKeysFingerprint`
+**Has all arguments:** `CalcChi0n`, `CalcChi0v`, `CalcChi1n`, `CalcChi1v`, `CalcChi2n`, `CalcChi2v`, `CalcChi3n`, `CalcChi3v`, `CalcChi4n`, `CalcChi4v`, `CalcExactMolWt`, `CalcFractionCSP3`, `CalcKappa1`, `CalcKappa2`, `CalcKappa3`, `CalcNumAliphaticCarbocycles`, `CalcNumAliphaticHeterocycles`, `CalcNumAliphaticRings`, `CalcNumAmideBonds`, `CalcNumAromaticCarbocycles`, `CalcNumAromaticHeterocycles`, `CalcNumAromaticRings`, `CalcNumAtomStereoCenters`, `CalcNumHBA`, `CalcNumHBD`, `CalcNumHeavyAtoms`, `CalcNumHeteroatoms`, `CalcNumHeterocycles`, `CalcNumLipinskiHBA`, `CalcNumLipinskiHBD`, `CalcNumRadicalElectrons`, `CalcNumRings`, `CalcNumSaturatedCarbocycles`, `CalcNumSaturatedHeterocycles`, `CalcNumSaturatedRings`, `CalcNumUnspecifiedAtomStereoCenters`, `CalcNumValenceElectrons`, `CalcPhi`, `CalcTPSA`, `GetMACCSKeysFingerprint`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
 | `CalcBalabanJ` | `dMat` |
-| `CalcChi0n` | `force` |
-| `CalcChi0v` | `force` |
-| `CalcChi1n` | `force` |
-| `CalcChi1v` | `force` |
-| `CalcChi2n` | `force` |
-| `CalcChi2v` | `force` |
-| `CalcChi3n` | `force` |
-| `CalcChi3v` | `force` |
-| `CalcChi4n` | `force` |
-| `CalcChi4v` | `force` |
 | `CalcCrippenDescriptors` | `includeHs`, `force` |
-| `CalcExactMolWt` | `onlyHeavy` |
 | `CalcHallKierAlpha` | `atomContribs` |
 | `CalcLabuteASA` | `includeHs`, `force` |
 | `CalcMolFormula` | `separateIsotopes`, `abbreviateHIsotopes` |
@@ -165,8 +152,8 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `CalcNumRotatableBonds` | `strict` |
 | `CalcNumSpiroAtoms` | `atoms` |
 | `CalcSPS` | `normalize` |
-| `GetHashedAtomPairFingerprintAsBitVect` | `minLength`, `maxLength`, `fromAtoms`, `ignoreAtoms`, `atomInvariants`, `nBitsPerEntry`, `includeChirality`, `use2D`, `confId` |
-| `GetHashedTopologicalTorsionFingerprintAsBitVect` | `targetSize`, `fromAtoms`, `ignoreAtoms`, `atomInvariants`, `nBitsPerEntry`, `includeChirality` |
+| `GetHashedAtomPairFingerprintAsBitVect` | `fromAtoms`, `ignoreAtoms`, `atomInvariants`, `nBitsPerEntry`, `use2D`, `confId` |
+| `GetHashedTopologicalTorsionFingerprintAsBitVect` | `fromAtoms`, `ignoreAtoms`, `atomInvariants`, `nBitsPerEntry` |
 | `GetMorganFingerprintAsBitVect` | `invariants`, `fromAtoms`, `includeRedundantEnvironments` |
 
 <details><summary>Not provided</summary>
@@ -177,7 +164,7 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.Descriptors
 
-**Has all arguments:** `Chi0`, `Chi0n`, `Chi0v`, `Chi1`, `Chi1n`, `Chi1v`, `Chi2n`, `Chi2v`, `Chi3n`, `Chi3v`, `Chi4n`, `Chi4v`, `EState_VSA1`, `EState_VSA10`, `EState_VSA11`, `EState_VSA2`, `EState_VSA3`, `EState_VSA4`, `EState_VSA5`, `EState_VSA6`, `EState_VSA7`, `EState_VSA8`, `EState_VSA9`, `FpDensityMorgan1`, `FpDensityMorgan2`, `FpDensityMorgan3`, `HallKierAlpha`, `HeavyAtomCount`, `HeavyAtomMolWt`, `Kappa1`, `Kappa2`, `Kappa3`, `NHOHCount`, `NOCount`, `NumHAcceptors`, `NumHDonors`, `NumHeteroatoms`, `NumRadicalElectrons`, `NumRotatableBonds`, `NumValenceElectrons`, `RingCount`, `VSA_EState1`, `VSA_EState10`, `VSA_EState2`, `VSA_EState3`, `VSA_EState4`, `VSA_EState5`, `VSA_EState6`, `VSA_EState7`, `VSA_EState8`, `VSA_EState9`
+**Has all arguments:** `Chi0`, `Chi0n`, `Chi0v`, `Chi1`, `Chi1n`, `Chi1v`, `Chi2n`, `Chi2v`, `Chi3n`, `Chi3v`, `Chi4n`, `Chi4v`, `EState_VSA1`, `EState_VSA10`, `EState_VSA11`, `EState_VSA2`, `EState_VSA3`, `EState_VSA4`, `EState_VSA5`, `EState_VSA6`, `EState_VSA7`, `EState_VSA8`, `EState_VSA9`, `ExactMolWt`, `FpDensityMorgan1`, `FpDensityMorgan2`, `FpDensityMorgan3`, `FractionCSP3`, `HallKierAlpha`, `HeavyAtomCount`, `HeavyAtomMolWt`, `Kappa1`, `Kappa2`, `Kappa3`, `MaxAbsEStateIndex`, `MaxAbsPartialCharge`, `MaxEStateIndex`, `MaxPartialCharge`, `MinAbsEStateIndex`, `MinAbsPartialCharge`, `MinEStateIndex`, `MinPartialCharge`, `MolLogP`, `MolMR`, `MolWt`, `NHOHCount`, `NOCount`, `NumAliphaticCarbocycles`, `NumAliphaticHeterocycles`, `NumAliphaticRings`, `NumAmideBonds`, `NumAromaticCarbocycles`, `NumAromaticHeterocycles`, `NumAromaticRings`, `NumAtomStereoCenters`, `NumBridgeheadAtoms`, `NumHAcceptors`, `NumHDonors`, `NumHeteroatoms`, `NumHeterocycles`, `NumRadicalElectrons`, `NumRotatableBonds`, `NumSaturatedCarbocycles`, `NumSaturatedHeterocycles`, `NumSaturatedRings`, `NumSpiroAtoms`, `NumUnspecifiedAtomStereoCenters`, `NumValenceElectrons`, `PEOE_VSA1`, `PEOE_VSA10`, `PEOE_VSA11`, `PEOE_VSA12`, `PEOE_VSA13`, `PEOE_VSA14`, `PEOE_VSA2`, `PEOE_VSA3`, `PEOE_VSA4`, `PEOE_VSA5`, `PEOE_VSA6`, `PEOE_VSA7`, `PEOE_VSA8`, `PEOE_VSA9`, `Phi`, `RingCount`, `SMR_VSA1`, `SMR_VSA10`, `SMR_VSA2`, `SMR_VSA3`, `SMR_VSA4`, `SMR_VSA5`, `SMR_VSA6`, `SMR_VSA7`, `SMR_VSA8`, `SMR_VSA9`, `SlogP_VSA1`, `SlogP_VSA10`, `SlogP_VSA11`, `SlogP_VSA12`, `SlogP_VSA2`, `SlogP_VSA3`, `SlogP_VSA4`, `SlogP_VSA5`, `SlogP_VSA6`, `SlogP_VSA7`, `SlogP_VSA8`, `SlogP_VSA9`, `TPSA`, `VSA_EState1`, `VSA_EState10`, `VSA_EState2`, `VSA_EState3`, `VSA_EState4`, `VSA_EState5`, `VSA_EState6`, `VSA_EState7`, `VSA_EState8`, `VSA_EState9`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
@@ -193,75 +180,9 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 | `BalabanJ` | `dMat`, `forceDMat` |
 | `BertzCT` | `cutoff`, `dMat`, `forceDMat` |
 | `CalcMolDescriptors` | `missingVal`, `silent` |
-| `ExactMolWt` | `y` |
-| `FractionCSP3` | `y` |
 | `Ipc` | `avg`, `dMat`, `forceDMat` |
-| `LabuteASA` | `y` |
-| `MaxAbsEStateIndex` | `force` |
-| `MaxAbsPartialCharge` | `force` |
-| `MaxEStateIndex` | `force` |
-| `MaxPartialCharge` | `force` |
-| `MinAbsEStateIndex` | `force` |
-| `MinAbsPartialCharge` | `force` |
-| `MinEStateIndex` | `force` |
-| `MinPartialCharge` | `force` |
-| `MolLogP` | `y` |
-| `MolMR` | `y` |
-| `MolWt` | `y` |
-| `NumAliphaticCarbocycles` | `y` |
-| `NumAliphaticHeterocycles` | `y` |
-| `NumAliphaticRings` | `y` |
-| `NumAmideBonds` | `y` |
-| `NumAromaticCarbocycles` | `y` |
-| `NumAromaticHeterocycles` | `y` |
-| `NumAromaticRings` | `y` |
-| `NumAtomStereoCenters` | `y` |
-| `NumBridgeheadAtoms` | `y` |
-| `NumHeterocycles` | `y` |
-| `NumSaturatedCarbocycles` | `y` |
-| `NumSaturatedHeterocycles` | `y` |
-| `NumSaturatedRings` | `y` |
-| `NumSpiroAtoms` | `y` |
-| `NumUnspecifiedAtomStereoCenters` | `y` |
-| `PEOE_VSA1` | `y` |
-| `PEOE_VSA10` | `y` |
-| `PEOE_VSA11` | `y` |
-| `PEOE_VSA12` | `y` |
-| `PEOE_VSA13` | `y` |
-| `PEOE_VSA14` | `y` |
-| `PEOE_VSA2` | `y` |
-| `PEOE_VSA3` | `y` |
-| `PEOE_VSA4` | `y` |
-| `PEOE_VSA5` | `y` |
-| `PEOE_VSA6` | `y` |
-| `PEOE_VSA7` | `y` |
-| `PEOE_VSA8` | `y` |
-| `PEOE_VSA9` | `y` |
-| `Phi` | `y` |
-| `SMR_VSA1` | `y` |
-| `SMR_VSA10` | `y` |
-| `SMR_VSA2` | `y` |
-| `SMR_VSA3` | `y` |
-| `SMR_VSA4` | `y` |
-| `SMR_VSA5` | `y` |
-| `SMR_VSA6` | `y` |
-| `SMR_VSA7` | `y` |
-| `SMR_VSA8` | `y` |
-| `SMR_VSA9` | `y` |
+| `LabuteASA` | `includeHs`, `force` |
 | `SPS` | `normalize` |
-| `SlogP_VSA1` | `y` |
-| `SlogP_VSA10` | `y` |
-| `SlogP_VSA11` | `y` |
-| `SlogP_VSA12` | `y` |
-| `SlogP_VSA2` | `y` |
-| `SlogP_VSA3` | `y` |
-| `SlogP_VSA4` | `y` |
-| `SlogP_VSA5` | `y` |
-| `SlogP_VSA6` | `y` |
-| `SlogP_VSA7` | `y` |
-| `SlogP_VSA8` | `y` |
-| `SlogP_VSA9` | `y` |
-| `TPSA` | `y` |
 | `fr_Al_COO` | `countUnique` |
 | `fr_Al_OH` | `countUnique` |
 | `fr_Al_OH_noTert` | `countUnique` |
@@ -357,34 +278,11 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.Crippen
 
-| Function | RDKit arguments not taken by that name |
-|---|---|
-| `MolLogP` | `y` |
-| `MolMR` | `y` |
+**Has all arguments:** `MolLogP`, `MolMR`
 
 ## Chem.Lipinski
 
-**Has all arguments:** `HeavyAtomCount`, `NHOHCount`, `NOCount`, `NumHAcceptors`, `NumHDonors`, `NumHeteroatoms`, `NumRotatableBonds`, `RingCount`
-
-| Function | RDKit arguments not taken by that name |
-|---|---|
-| `FractionCSP3` | `y` |
-| `NumAliphaticCarbocycles` | `y` |
-| `NumAliphaticHeterocycles` | `y` |
-| `NumAliphaticRings` | `y` |
-| `NumAmideBonds` | `y` |
-| `NumAromaticCarbocycles` | `y` |
-| `NumAromaticHeterocycles` | `y` |
-| `NumAromaticRings` | `y` |
-| `NumAtomStereoCenters` | `y` |
-| `NumBridgeheadAtoms` | `y` |
-| `NumHeterocycles` | `y` |
-| `NumSaturatedCarbocycles` | `y` |
-| `NumSaturatedHeterocycles` | `y` |
-| `NumSaturatedRings` | `y` |
-| `NumSpiroAtoms` | `y` |
-| `NumUnspecifiedAtomStereoCenters` | `y` |
-| `Phi` | `y` |
+**Has all arguments:** `FractionCSP3`, `HeavyAtomCount`, `NHOHCount`, `NOCount`, `NumAliphaticCarbocycles`, `NumAliphaticHeterocycles`, `NumAliphaticRings`, `NumAmideBonds`, `NumAromaticCarbocycles`, `NumAromaticHeterocycles`, `NumAromaticRings`, `NumAtomStereoCenters`, `NumBridgeheadAtoms`, `NumHAcceptors`, `NumHDonors`, `NumHeteroatoms`, `NumHeterocycles`, `NumRotatableBonds`, `NumSaturatedCarbocycles`, `NumSaturatedHeterocycles`, `NumSaturatedRings`, `NumSpiroAtoms`, `NumUnspecifiedAtomStereoCenters`, `Phi`, `RingCount`
 
 ## Chem.GraphDescriptors
 
@@ -405,46 +303,12 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## Chem.MolSurf
 
+**Has all arguments:** `PEOE_VSA1`, `PEOE_VSA10`, `PEOE_VSA11`, `PEOE_VSA12`, `PEOE_VSA13`, `PEOE_VSA14`, `PEOE_VSA2`, `PEOE_VSA3`, `PEOE_VSA4`, `PEOE_VSA5`, `PEOE_VSA6`, `PEOE_VSA7`, `PEOE_VSA8`, `PEOE_VSA9`, `SMR_VSA1`, `SMR_VSA10`, `SMR_VSA2`, `SMR_VSA3`, `SMR_VSA4`, `SMR_VSA5`, `SMR_VSA6`, `SMR_VSA7`, `SMR_VSA8`, `SMR_VSA9`, `SlogP_VSA1`, `SlogP_VSA10`, `SlogP_VSA11`, `SlogP_VSA12`, `SlogP_VSA2`, `SlogP_VSA3`, `SlogP_VSA4`, `SlogP_VSA5`, `SlogP_VSA6`, `SlogP_VSA7`, `SlogP_VSA8`, `SlogP_VSA9`
+
 | Function | RDKit arguments not taken by that name |
 |---|---|
-| `LabuteASA` | `y` |
-| `PEOE_VSA1` | `y` |
-| `PEOE_VSA10` | `y` |
-| `PEOE_VSA11` | `y` |
-| `PEOE_VSA12` | `y` |
-| `PEOE_VSA13` | `y` |
-| `PEOE_VSA14` | `y` |
-| `PEOE_VSA2` | `y` |
-| `PEOE_VSA3` | `y` |
-| `PEOE_VSA4` | `y` |
-| `PEOE_VSA5` | `y` |
-| `PEOE_VSA6` | `y` |
-| `PEOE_VSA7` | `y` |
-| `PEOE_VSA8` | `y` |
-| `PEOE_VSA9` | `y` |
-| `SMR_VSA1` | `y` |
-| `SMR_VSA10` | `y` |
-| `SMR_VSA2` | `y` |
-| `SMR_VSA3` | `y` |
-| `SMR_VSA4` | `y` |
-| `SMR_VSA5` | `y` |
-| `SMR_VSA6` | `y` |
-| `SMR_VSA7` | `y` |
-| `SMR_VSA8` | `y` |
-| `SMR_VSA9` | `y` |
-| `SlogP_VSA1` | `y` |
-| `SlogP_VSA10` | `y` |
-| `SlogP_VSA11` | `y` |
-| `SlogP_VSA12` | `y` |
-| `SlogP_VSA2` | `y` |
-| `SlogP_VSA3` | `y` |
-| `SlogP_VSA4` | `y` |
-| `SlogP_VSA5` | `y` |
-| `SlogP_VSA6` | `y` |
-| `SlogP_VSA7` | `y` |
-| `SlogP_VSA8` | `y` |
-| `SlogP_VSA9` | `y` |
-| `TPSA` | `y` |
+| `LabuteASA` | `includeHs`, `force` |
+| `TPSA` | `force`, `includeSandP` |
 
 <details><summary>Not provided</summary>
 
@@ -582,10 +446,10 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
-| `GetAtomPairGenerator` | `maxDistance`, `includeChirality`, `use2D`, `countSimulation`, `countBounds`, `atomInvariantsGenerator` |
+| `GetAtomPairGenerator` | `atomInvariantsGenerator` |
 | `GetMorganGenerator` | `includeRingMembership`, `countBounds`, `atomInvariantsGenerator`, `bondInvariantsGenerator` |
-| `GetRDKitFPGenerator` | `maxPath`, `useHs`, `branchedPaths`, `useBondOrder`, `countSimulation`, `countBounds`, `numBitsPerFeature`, `atomInvariantsGenerator` |
-| `GetTopologicalTorsionGenerator` | `torsionAtomCount`, `countSimulation`, `countBounds`, `atomInvariantsGenerator` |
+| `GetRDKitFPGenerator` | `atomInvariantsGenerator` |
+| `GetTopologicalTorsionGenerator` | `atomInvariantsGenerator` |
 
 <details><summary>Not provided</summary>
 
@@ -595,30 +459,28 @@ Which RDKit 2026.9.3 names `chematic.rdkit_compat` has, and which of their argum
 
 ## DataStructs
 
-**Has all arguments:** `FoldToTargetDensity`
+**Has all arguments:** `AllBitSimilarity`, `BitVectToText`, `BulkAllBitSimilarity`, `BulkAsymmetricSimilarity`, `BulkBraunBlanquetSimilarity`, `BulkCosineSimilarity`, `BulkKulczynskiSimilarity`, `BulkMcConnaugheySimilarity`, `BulkOnBitSimilarity`, `BulkRogotGoldbergSimilarity`, `BulkRusselSimilarity`, `BulkSokalSimilarity`, `CreateFromBitString`, `ExplicitBitVect`, `FoldToTargetDensity`, `OnBitSimilarity`
 
 | Function | RDKit arguments not taken by that name |
 |---|---|
-| `BulkCosineSimilarity` | `bvList`, `returnDistance` |
-| `BulkDiceSimilarity` | `bvList`, `returnDistance`, `v2` |
-| `BulkKulczynskiSimilarity` | `bvList`, `returnDistance` |
-| `BulkMcConnaugheySimilarity` | `bvList`, `returnDistance` |
-| `BulkRusselSimilarity` | `bvList`, `returnDistance` |
-| `BulkSokalSimilarity` | `bvList`, `returnDistance` |
-| `BulkTanimotoSimilarity` | `bvList`, `returnDistance`, `v2` |
-| `BulkTverskySimilarity` | `bvList`, `returnDistance`, `v2` |
+| `AsymmetricSimilarity` | `pkl` |
+| `BraunBlanquetSimilarity` | `pkl` |
+| `BulkDiceSimilarity` | `v2` |
+| `BulkTanimotoSimilarity` | `v2` |
+| `BulkTverskySimilarity` | `v2` |
 | `ConvertToNumpyArray` | `destArray` |
-| `CosineSimilarity` | `bv2`, `returnDistance`, `pkl` |
-| `DiceSimilarity` | `bv2`, `returnDistance`, `pkl`, `siv2`, `bounds` |
-| `KulczynskiSimilarity` | `bv2`, `returnDistance`, `pkl` |
-| `McConnaugheySimilarity` | `bv2`, `returnDistance`, `pkl` |
-| `RusselSimilarity` | `bv2`, `returnDistance`, `pkl` |
-| `SokalSimilarity` | `bv2`, `returnDistance`, `pkl` |
-| `TanimotoSimilarity` | `bv2`, `returnDistance`, `pkl`, `siv2`, `bounds` |
-| `TverskySimilarity` | `bv2`, `returnDistance`, `pkl`, `siv2`, `bounds` |
+| `CosineSimilarity` | `pkl` |
+| `DiceSimilarity` | `pkl`, `siv2`, `bounds` |
+| `KulczynskiSimilarity` | `pkl` |
+| `McConnaugheySimilarity` | `pkl` |
+| `RogotGoldbergSimilarity` | `pkl` |
+| `RusselSimilarity` | `pkl` |
+| `SokalSimilarity` | `pkl` |
+| `TanimotoSimilarity` | `pkl`, `siv2`, `bounds` |
+| `TverskySimilarity` | `pkl`, `siv2`, `bounds` |
 
 <details><summary>Not provided</summary>
 
-`AllBitSimilarity`, `AllProbeBitsMatch`, `AsymmetricSimilarity`, `AsymmetricSimilarityNeighbors`, `AsymmetricSimilarityNeighbors_sparse`, `BitVectToBinaryText`, `BitVectToFPSText`, `BitVectToText`, `BraunBlanquetSimilarity`, `BraunBlanquetSimilarityNeighbors`, `BraunBlanquetSimilarityNeighbors_sparse`, `BulkAllBitSimilarity`, `BulkAsymmetricSimilarity`, `BulkBraunBlanquetSimilarity`, `BulkOnBitSimilarity`, `BulkRogotGoldbergSimilarity`, `ComputeL1Norm`, `ConvertToExplicit`, `CosineSimilarityNeighbors`, `CosineSimilarityNeighbors_sparse`, `CreateFromBinaryText`, `CreateFromBitString`, `CreateFromFPSText`, `DiceSimilarityNeighbors`, `DiceSimilarityNeighbors_sparse`, `DiscreteValueType`, `DiscreteValueVect`, `ExplicitBitVect`, `FPBReader`, `FingerprintSimilarity`, `FoldFingerprint`, `InitFromDaylightString`, `IntSparseIntVect`, `KulczynskiSimilarityNeighbors`, `KulczynskiSimilarityNeighbors_sparse`, `LongSparseIntVect`, `McConnaugheySimilarityNeighbors`, `McConnaugheySimilarityNeighbors_sparse`, `MultiFPBReader`, `NumBitsInCommon`, `OffBitProjSimilarity`, `OffBitsInCommon`, `OnBitProjSimilarity`, `OnBitSimilarity`, `OnBitsInCommon`, `RealValueVect`, `RogotGoldbergSimilarity`, `RogotGoldbergSimilarityNeighbors`, `RogotGoldbergSimilarityNeighbors_sparse`, `RusselSimilarityNeighbors`, `RusselSimilarityNeighbors_sparse`, `SokalSimilarityNeighbors`, `SokalSimilarityNeighbors_sparse`, `SparseBitVect`, `TanimotoSimilarityNeighbors`, `TanimotoSimilarityNeighbors_sparse`, `UIntSparseIntVect`, `ULongSparseIntVect`, `getElementFromFlatMatrix`, `getNForFlatMatrix`
+`AllProbeBitsMatch`, `AsymmetricSimilarityNeighbors`, `AsymmetricSimilarityNeighbors_sparse`, `BitVectToBinaryText`, `BitVectToFPSText`, `BraunBlanquetSimilarityNeighbors`, `BraunBlanquetSimilarityNeighbors_sparse`, `ComputeL1Norm`, `ConvertToExplicit`, `CosineSimilarityNeighbors`, `CosineSimilarityNeighbors_sparse`, `CreateFromBinaryText`, `CreateFromFPSText`, `DiceSimilarityNeighbors`, `DiceSimilarityNeighbors_sparse`, `DiscreteValueType`, `DiscreteValueVect`, `FPBReader`, `FingerprintSimilarity`, `FoldFingerprint`, `InitFromDaylightString`, `IntSparseIntVect`, `KulczynskiSimilarityNeighbors`, `KulczynskiSimilarityNeighbors_sparse`, `LongSparseIntVect`, `McConnaugheySimilarityNeighbors`, `McConnaugheySimilarityNeighbors_sparse`, `MultiFPBReader`, `NumBitsInCommon`, `OffBitProjSimilarity`, `OffBitsInCommon`, `OnBitProjSimilarity`, `OnBitsInCommon`, `RealValueVect`, `RogotGoldbergSimilarityNeighbors`, `RogotGoldbergSimilarityNeighbors_sparse`, `RusselSimilarityNeighbors`, `RusselSimilarityNeighbors_sparse`, `SokalSimilarityNeighbors`, `SokalSimilarityNeighbors_sparse`, `SparseBitVect`, `TanimotoSimilarityNeighbors`, `TanimotoSimilarityNeighbors_sparse`, `UIntSparseIntVect`, `ULongSparseIntVect`, `getElementFromFlatMatrix`, `getNForFlatMatrix`
 
 </details>
