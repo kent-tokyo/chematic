@@ -47,7 +47,7 @@ chematicは根拠を3段階に分け、主張ごとにどの段階かを示し�
 | SDFのレコード | 分割で行が失われず、再開した処理は残りのレコードをちょうど受け取る。 | ランダムな入力15万件 |
 | 3D幾何（厳密な有理数） | 最適RMSDは入力の姿勢によらない。距離の上下限の平滑化は、条件を満たす幾何を除外しない。MMFF94の `dE/dr`、`dE/dθ`、ねじれ項はエネルギーの導関数である。回転はR/Sを保ち、鏡像は反転させる。 | MMFF94のペア項131万件、R/SとE/Zは1,378分子 |
 
-証明のソース：[kekule](formal/kekule/README.md)、[graph](formal/graph/README.md)、[fp](formal/fp/README.md)、[sdf](formal/sdf/README.md)、[geom](formal/geom/README.md)。指紋のビット列、SMILESの環番号、グラフの組み立てについては、別の証明検査器を使った実験的な証明があります（[rattle](formal/rattle/README.md)）。
+証明のソース：[kekule](formal/kekule/README.md)、[graph](formal/graph/README.md)、[fp](formal/fp/README.md)、[sdf](formal/sdf/README.md)、[geom](formal/geom/README.md)。指紋のビット列、SMILESの環番号、グラフの組み立てについては、別の証明検査器を使った実験的な証明があります（[rattle](formal/rattle/README.md)）。指紋のビット列は、Rustのコードそのものを決めた範囲内で検証する試みもあります。類似度の計算は対象外です（[kani](formal/kani/README.md)）。
 
 この取り組みで、実際の不具合も見つかりました。MCSの網羅探索は、本来より小さい結果を返し、入力順で結果が変わることがありました。Leanの検査器が見つけ、ChEMBLでも1,778組中4組で起きていたため、v1.2.9で修正しました。Kekulé化の検査では、原子が自分自身と結合するSMILES（`C11`）をパーサーが受け入れる不具合が見つかり、これも修正済みです。各プロジェクトでは、Rustのコードにわざと誤りを入れ、検査器がそれを検出することも確かめています。
 
