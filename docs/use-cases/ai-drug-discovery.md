@@ -11,7 +11,7 @@ or clinical judgement.
 
 Without Rust, open the `.mcpb` file of the
 [latest release](https://github.com/kent-tokyo/chematic/releases/latest)
-(releases after 1.4.0) with Claude Desktop. See
+(1.4.1 or later) with Claude Desktop. See
 [MCP Bundle](https://github.com/kent-tokyo/chematic/blob/main/crates/chematic-mcp/README.md#without-rust-mcp-bundle).
 
 With Rust, install the published binary:

@@ -1,7 +1,7 @@
 //! MCS with RDKit `rdFMCS.FindMCS` defaults for Rust callers.
 //!
 //! The Python `find_mcs*` functions, the WASM `mcs_*_json*` functions, the
-//! MCP `find_mcs*` tools and, since 1.5, the Rust [`find_mcs`],
+//! MCP `find_mcs*` tools and, since 1.4.1, the Rust [`find_mcs`],
 //! [`find_mcs_with_config`] and [`find_mcs_with_config_checked`] use these
 //! defaults.
 //!

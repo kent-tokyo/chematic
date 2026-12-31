@@ -13,7 +13,7 @@ follow RDKit. One Rust core serves Python, Rust, Node and the browser.</p>
   <a class="chm-btn chm-btn-secondary" href="https://kent-tokyo.github.io/chematic/explorer/">Open Local Compound Explorer</a>
 </div>
 
-<p class="chm-links-row">Current release: <strong>v1.4.0</strong> · <a href="reference/changelog/">release notes</a></p>
+<p class="chm-links-row">Current release: <strong>v1.4.1</strong> · <a href="reference/changelog/">release notes</a></p>
 
 </div>
 

@@ -29,7 +29,10 @@ Also since 0.4.29:
 - Do not rely on the numeric value of an enum variant (`as u8`); several changed.
 - `spectrophores` was removed from `chematic-3d`.
 
-## 1.4 to 1.5
+## 1.4.0 to 1.4.1
+
+The API stays compatible, but results change for the same input. Every row below
+applies as soon as `cargo update` or `pip install -U` picks up 1.4.1.
 
 | Before | After |
 |---|---|
@@ -80,7 +83,7 @@ Canonical SMILES differs for two groups of molecules: those with a chiral S, Se,
 P or As centre (below), and a few with an exocyclic E/Z double bond next to a
 small ring, whose two input spellings used to give two different strings.
 
-From the release after 1.4.0, `chematic.fingerprint_spec(name, ...)` returns
+From 1.4.1, `chematic.fingerprint_spec(name, ...)` returns
 every setting of a fingerprint as a JSON-serialisable dictionary. Store it with
 the bits and compare only fingerprints whose dictionaries are equal. It tells
 `Mol.ecfp4()` apart from the `rdkit_compat` Morgan functions

@@ -14,14 +14,14 @@ single bond may match an aromatic bond) and bond-first optimisation
 (`maximizeBonds`). Through 1.3.7 they were `CompareOrderExact` and
 atom-first, so the same call can now return a different, usually larger,
 substructure. The default search-node limit also rose from 1,000,000 to
-20,000,000. Rust's `find_mcs*` functions follow since 1.5.
+20,000,000. Rust's `find_mcs*` functions follow since 1.4.1.
 
 | | Default since 1.3.8 (RDKit) | Keep the 1.3.7 result |
 |---|---|---|
 | Python `find_mcs`, `find_mcs_checked`, `find_mcs_smarts_checked` | `bond_compare="order"`, `bond_count_first=True` | `bond_compare="order_or_aromatic", bond_count_first=False, max_search_nodes=1_000_000` |
 | JavaScript `mcs_smiles_json_with_config` (`mcs_smiles_json` and `mcs_smiles_json_with_ring_config` always use the new defaults) | `{"bondCompare": "order", "bondCountFirst": true}` | `{"bondCompare": "order_or_aromatic", "bondCountFirst": false, "maxSearchNodes": 1000000}` |
 | MCP `find_mcs`, `find_mcs_checked` | RDKit defaults | Not configurable; call the Python or Rust API |
-| Rust | `chematic_smarts::find_mcs_rdkit_default_checked`; `find_mcs*` since 1.5 | `find_mcs_order_exact_checked` |
+| Rust | `chematic_smarts::find_mcs_rdkit_default_checked`; `find_mcs*` since 1.4.1 | `find_mcs_order_exact_checked` |
 
 ```python
 import chematic

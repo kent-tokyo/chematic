@@ -29,17 +29,17 @@ sha2 = "0.11"
 csv = "1.4"
 rayon = "1"
 tempfile = "3"
-chematic-3d = { path = "../chematic-3d", version = "1.4.0" }
-chematic-trajectory = { path = "../chematic-trajectory", version = "1.4.0" }
-chematic-smarts = { path = "../chematic-smarts", version = "1.4.0" }
-chematic-core = { path = "../chematic-core", version = "1.4.0" }
-chematic-elements = { path = "../chematic-elements", version = "1.4.0" }
-chematic-fp = { path = "../chematic-fp", version = "1.4.0", default-features = false }
-chematic-chem = { path = "../chematic-chem", version = "1.4.0", features = ["serde"] }
-chematic-rxn = { path = "../chematic-rxn", version = "1.4.0" }
-chematic-mol = { path = "../chematic-mol", version = "1.4.0" }
-chematic-perception = { path = "../chematic-perception", version = "1.4.0" }
-chematic-smiles = { path = "../chematic-smiles", version = "1.4.0" }
+chematic-3d = { path = "../chematic-3d", version = "1.4.1" }
+chematic-trajectory = { path = "../chematic-trajectory", version = "1.4.1" }
+chematic-smarts = { path = "../chematic-smarts", version = "1.4.1" }
+chematic-core = { path = "../chematic-core", version = "1.4.1" }
+chematic-elements = { path = "../chematic-elements", version = "1.4.1" }
+chematic-fp = { path = "../chematic-fp", version = "1.4.1", default-features = false }
+chematic-chem = { path = "../chematic-chem", version = "1.4.1", features = ["serde"] }
+chematic-rxn = { path = "../chematic-rxn", version = "1.4.1" }
+chematic-mol = { path = "../chematic-mol", version = "1.4.1" }
+chematic-perception = { path = "../chematic-perception", version = "1.4.1" }
+chematic-smiles = { path = "../chematic-smiles", version = "1.4.1" }
 
 [dev-dependencies]
 flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }

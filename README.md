@@ -100,9 +100,9 @@ The Python wheels install without a C/C++ compiler. In the browser, WebAssembly 
 
 Web pages that only need SMILES, SMARTS, fingerprints, common descriptors and 2D SVG can use the smaller `@kent-tokyo/chematic-lite` package (0.8 MB of WebAssembly gzipped instead of 6.9 MB in 1.3.17, same results as the full package; [README](crates/chematic-wasm-lite/README.md)).
 
-### v1.4.0 release boundary
+### v1.4.1 release boundary
 
-The current release is **v1.4.0**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.0) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+The current release is **v1.4.1**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.1) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
 
 ## Molecular search and analysis
 

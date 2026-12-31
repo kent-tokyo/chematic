@@ -238,7 +238,7 @@ migration remains the appropriate option when Python metadata must be retained.
 The CHFPIDX2 algorithm epoch is guarded by
 `crates/chematic-fp/tests/snapshot_epoch_139.rs`. It compares all seven
 profile bit streams for a small fixture against hashes: those of the public
-1.3.9 wheel for `maccs` and `rdkit_ecfp4`, and those of 1.5.0 for the others. If a change affects fingerprints, review the compatibility contract
+1.3.9 wheel for `maccs` and `rdkit_ecfp4`, and those of 1.4.1 for the others. If a change affects fingerprints, review the compatibility contract
 and assign an appropriate new epoch; do not treat updating the fixture hash as
 proof of backward compatibility. The fixture is a regression guard, not an
 exhaustive equivalence proof.
