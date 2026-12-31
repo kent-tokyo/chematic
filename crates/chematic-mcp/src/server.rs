@@ -58,7 +58,7 @@ fn handle_legacy(id: &Value, method: &str, params: &Value) -> Value {
                 }
             }),
         ),
-        "tools/list" => protocol::result_response(id, tools::list_tools()),
+        "tools/list" => protocol::result_response(id, legacy_tools_list()),
         "tools/call" => handle_legacy_tools_call(id, params),
         "ping" => protocol::result_response(id, json!({})),
         _ => protocol::error_response(
@@ -68,6 +68,23 @@ fn handle_legacy(id: &Value, method: &str, params: &Value) -> Value {
             None,
         ),
     }
+}
+
+/// Legacy-era `tools/list`: the registry without `outputSchema`.
+///
+/// `outputSchema` does not exist in `2024-11-05`, the version this era
+/// answers with. Clients that know the later versions refuse the whole list
+/// when one output schema is not `"type": "object"`, and refuse a call result
+/// that has no `structuredContent` for a tool that declares an output schema.
+/// Legacy results never carry `structuredContent`, so it must not be declared.
+fn legacy_tools_list() -> Value {
+    let mut result = tools::list_tools();
+    for tool in result["tools"].as_array_mut().into_iter().flatten() {
+        if let Some(tool) = tool.as_object_mut() {
+            tool.remove("outputSchema");
+        }
+    }
+    result
 }
 
 fn handle_legacy_tools_call(id: &Value, params: &Value) -> Value {
