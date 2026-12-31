@@ -37,7 +37,7 @@ To update, install the file of the newer release.
 ### With Cargo
 
 ```bash
-cargo install chematic-mcp --version 1.4.1 --locked
+cargo install chematic-mcp --version 1.4.2 --locked
 ```
 
 Ensure Cargo's binary directory is on `PATH` (`$CARGO_HOME/bin`, normally
@@ -65,7 +65,7 @@ cargo run -p chematic-mcp --release
 
 ```toml
 [dependencies]
-chematic-mcp = { version = "1.4.1", path = "../chematic-mcp" }
+chematic-mcp = { version = "1.4.2", path = "../chematic-mcp" }
 ```
 
 ## Transports and protocol

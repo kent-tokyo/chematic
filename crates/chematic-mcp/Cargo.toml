@@ -26,19 +26,19 @@ cjk-names = ["chematic-resolver/cjk-names"]
 [dependencies]
 serde_json = "1.0"
 base64 = "0.23"
-chematic-trajectory = { path = "../chematic-trajectory", version = "1.4.1" }
+chematic-trajectory = { path = "../chematic-trajectory", version = "1.4.2" }
 serde = { version = "1.0", features = ["derive"] }
-chematic-resolver   = { path = "../chematic-resolver",   version = "1.4.1", features = ["http"] }
-chematic-core       = { path = "../chematic-core",       version = "1.4.1" }
-chematic-elements    = { path = "../chematic-elements",    version = "1.4.1" }
-chematic-smiles     = { path = "../chematic-smiles",     version = "1.4.1" }
-chematic-chem       = { path = "../chematic-chem",       version = "1.4.1", features = ["serde", "rdkit-sa-score-table"] }
-chematic-fp         = { path = "../chematic-fp",         version = "1.4.1", default-features = false }
-chematic-smarts     = { path = "../chematic-smarts",     version = "1.4.1" }
-chematic-3d         = { path = "../chematic-3d",         version = "1.4.1" }
-chematic-inchi      = { path = "../chematic-inchi",      version = "1.4.1" }
-chematic-mol        = { path = "../chematic-mol",        version = "1.4.1" }
-chematic-perception = { path = "../chematic-perception", version = "1.4.1" }
+chematic-resolver   = { path = "../chematic-resolver",   version = "1.4.2", features = ["http"] }
+chematic-core       = { path = "../chematic-core",       version = "1.4.2" }
+chematic-elements    = { path = "../chematic-elements",    version = "1.4.2" }
+chematic-smiles     = { path = "../chematic-smiles",     version = "1.4.2" }
+chematic-chem       = { path = "../chematic-chem",       version = "1.4.2", features = ["serde", "rdkit-sa-score-table"] }
+chematic-fp         = { path = "../chematic-fp",         version = "1.4.2", default-features = false }
+chematic-smarts     = { path = "../chematic-smarts",     version = "1.4.2" }
+chematic-3d         = { path = "../chematic-3d",         version = "1.4.2" }
+chematic-inchi      = { path = "../chematic-inchi",      version = "1.4.2" }
+chematic-mol        = { path = "../chematic-mol",        version = "1.4.2" }
+chematic-perception = { path = "../chematic-perception", version = "1.4.2" }
 
 [dev-dependencies]
 # Real JSON Schema 2020-12 validator, used only in tests to independently

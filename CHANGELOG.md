@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.2] - 2027-01-01
+
 ### Added
 
 - `rdkit_compat`: conformers, `EmbedMolecule`, `EmbedMultipleConfs`, `ETKDGv3`,
@@ -26,6 +28,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `charge_parent_with_report()` say whether RDKit's algorithm or the fallback
   ran; `canonical_tautomer_checked()` (Rust: `canonical_tautomer_checked`)
   raises instead of falling back.
+- Rust: `chematic_mol::mol2000::parse_mol_drawing` and
+  `chematic_inchi::native::standard_inchi_from_drawing` make a Standard InChI
+  from a V2000 drawing as drawn, with its wedges, radicals and explicit
+  valences. On 4,188 upstream V2000 records the result equals the InChI
+  library's own Molfile conversion. Existing InChI functions are unchanged.
 - A policy that patch releases do not change default results, checked in CI on a
   fixed set of molecules.
 
