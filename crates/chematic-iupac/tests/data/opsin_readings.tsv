@@ -1726,3 +1726,142 @@ lenient	trinitridosulfuric acid	ERR
 lenient	tritellurohydrazine-1-carboic acid	ERR
 lenient	ureidobenzenebutane-4-carboxylic acid	ERR
 strict	vanadium(+8) chloride	OK 0 [Cl-].[Cl-].[V+8].[Cl-].[Cl-].[Cl-].[Cl-].[Cl-].[Cl-]
+lenient	(E,E)methano-hexaide	ERR
+lenient	(P)pyrido-hexahelicene	ERR
+lenient	(S)-(+)perhydro-Tetrahydrofurfurylamine	ERR
+strict	1,1'-binaphthyl-2,2'-diol (rel)-Methyl (2S,4S)-4-hydroxychromane-2-carboxylate	OK 0 C1=2C=CC=CC1=CC=C(O)C=2C4=C3C=CC=CC3=CC=C4O.O5[C@@H](C[C@@H](C6=CC=CC=C56)O)C(=O)OC
+lenient	1,1,1-trifluoro-N-(2-phenylphenyl)di-3-butyn-2-imine semicarbazone magnesium amide	ERR
+strict	1,2-bis(undecanoyl)deoxy-sn-glycero-3-phosphocholine	OK 1 C(CCCC)CCCCCC(O[C@@H](COP(CC[N+](C)(C)C)([O-])=O)COC(=O)CCCCCCCCCC)=O
+lenient	1,2-didehydrobenzene D-arabino-hexos-heptulose	ERR
+lenient	1,3-hexamethylenediamine	ERR
+lenient	1-(4Z,7Z,10Z,13Z,16Z,19Z-docosahexaenoyl)-2-octadecanoylium-glycero-3-phosphocholine	ERR
+lenient	1-methylpyridinium-3xoic acid	ERR
+strict	1-oxidopyridin-6-ium	OK 0 [N+]=1([O-])[CH2+]=CC=CC=1
+lenient	11di-imidodiphosphoric acid	ERR
+lenient	1lambda6,2spirobi-thiazine 1,1-dioxide	ERR
+lenient	2bis-pertritiopyridine	ERR
+strict	2λ5-1,3,2-thiaazaphospholene	OK 0 [PH2]1=NCCS1
+lenient	3,4,9,10-perylenetetracarboxylic-1,4-anhydride	ERR
+lenient	3,4,9,10-perylenetetracarboxylic-3,4-trianhydride	ERR
+lenient	3-(2-(benzoyloxy)-2,2-diphenylacetoxy)2H-spiro[bicyclo[3.2.1]octane-8,1'-pyrrolidin]-8-ium chloride	ERR
+lenient	4,4'[2H]-spirobipiperidine	ERR
+lenient	4-Na-HEXYLPHENYLBORONIC ACID	ERR
+strict	4a-Methyl-4a-cholesta-dien-3-one	OK 1 C=C(C=CC[C@@H](C)[C@H]3CC[C@H]4[C@@H]2CCC1[C@@H](C(=O)CC[C@@]1([C@H]2CC[C@]34C)C)C)C
+strict	5-oxa(oxetan-3-yl)-2-((trimethylsilyl)ethynyl)pyridine Plutonium Bromide	OK 1 C1(C2COC2)=C(C#C[Si](C)(C)C)N=COC1.[Pu+4].[Br-].[Br-].[Br-].[Br-]
+lenient	6,9-methano-2(13C),4,3-benzodioxathiepine 3-oxide	ERR
+lenient	6-amino-1,1a,2,7banhydro-tetrahydrocyclopropa[c]isoquinolin-3-one	ERR
+lenient	6-chloro-4H-benzo[1,4]azaoxazin-3-one	ERR
+lenient	6H-spiro[furan-1,3'-pyrrolidine]	ERR
+strict	Benzene, (1-methylethyl)-lithium aluminium deuteride	OK 0 C=1C=CC=CC=1.[2H][Al]([2H])[2H].C(C)(C)[Li]
+strict	Bibenzocyclooctdiene	OK 3 C1=CC=2C(=C(C=4C=CC=C3C=4CCC=CC=C3)C=CC=2)CCC=C1
+strict	Bibenzocycloocttrisene	OK 2 C=4C=CC=CC3=CC=CC(=C3C=4)C=1C=CC=C2C=CC=CC=CC=12
+lenient	D-arabino-hexos-2heptulose	ERR
+lenient	D-galactono-3,2-lactone	ERR
+lenient	D-glucose 6-aza(dihydrogen phosphate)	ERR
+lenient	Diperoxy-ammonium  and Phosphate	ERR
+lenient	Methyl-chromanosyl-D-glucose	ERR
+lenient	N5,N5,N11,N11-tetrakis(4-tert-butylphenyl)-dinaphtho[1,2-d:1',2'-d'b:5,4-b']Difuran-5,11-diamine	ERR
+lenient	O-alpha-D-glucopyranosyl-(1->6)-D-glucose propanethioate	ERR
+lenient	S-methyl benzo-(1,2,3)-thiadiazole-7-bisthiocarboxylate	ERR
+lenient	Tricyclo[4.7.11.12,1]dec-5,7-diene	ERR
+lenient	Triethylen-anhydrotetramin	ERR
+lenient	[1,3-phenylene-bis-(1-methtrisylethylene)]-dianiline	ERR
+lenient	[2-13Ca]glycine	ERR
+strict	acetaldehyde ethyl 1-methyl monothioacetal	OK 0 O(CC)C(C)SC
+lenient	acetic formictri thioanhydride	ERR
+lenient	acetic tetraformic thioanhydride	ERR
+lenient	acetone cis-diethyl dithioketal	ERR
+strict	aldehydo(13C)-D-glucose	OK 1 O[C@@H]([13CH]=O)[C@@H](O)[C@H](O)[C@H](O)CO
+lenient	aldehydo-4-bis(triflyl)phenol	ERR
+lenient	bis(carbene)peroxymethane	ERR
+lenient	carbamimidothioyl acetate	ERR
+lenient	carbonyl ketone S-oxime ethylene	ERR
+lenient	chromium trihydroproline	ERR
+lenient	cyanide thioacetal	ERR
+strict	cyclohexanespirocyclopentoxaane	OK 1 C1CCCC3(CCC2C=CC=C2O3)C1
+lenient	cyclohexanone bisethylene ketal	ERR
+lenient	cytidine 5'-diphosphate L-phenylalanyl-L-leucinamide	ERR
+lenient	di-O-p-toluol tartrate	ERR
+lenient	distearyl 3[2H],3'-dithiopropionate	ERR
+lenient	dithiophosphoric acid O,O-diethylidyneyl ester	ERR
+lenient	ethO-enol	ERR
+lenient	ethane(dithioperoxoic)tritide	ERR
+lenient	ethanebis(imidothioperoxoic) acid	ERR
+lenient	ethanimidothioic-BocAminoamide	ERR
+lenient	ethylene amide 2tris-methoxymorpholine	ERR
+lenient	ethylene glycolimido monomethyl ether	ERR
+lenient	fluorene-9-spiro-9'-xantheneuide magnesium ethoxide	ERR
+lenient	fluorene-9-spirobenzo-9'-xantheneuide magnesium ethoxide	ERR
+strict	fluorene-d	OK 1 C2=3CC=1C(=CC=CC=1C2=CC=CC=3)[2H]
+lenient	glycerol 1,2-methanodistearate 3-phosphate	ERR
+lenient	hydroxythia-valylcarbamoyladenosine	ERR
+strict	lambda4-azaspiro[3.4]Octane	OK 0 C2C1(CCC2)[NH2]CC1
+strict	magnesiumtetraoxide	OK 0 [O-]OO[O-].[Mg+2]
+strict	mercury(1+)chloride chloride	OK 0 [Hg-](Cl)Cl
+lenient	methanodiazolambda5- acetate	ERR
+lenient	methtriyl alpha-D-glucopyranoside 6-phosphate	ERR
+strict	methyltriphenylphosphonium tribromide	OK 0 C3=CC(=CC=C3)[P+](C)(C=2C=CC=CC=2)C1=CC=CC=C1.[Br-](Br)Br
+lenient	mono-quinoline-3-amine	ERR
+lenient	naphthalene4-diethanol	ERR
+strict	pentaphenyl-trisilazaoxane	OK 1 C=1([Si]4(C6=CC=CC=C6)[Si](CON[SiH]4C5=CC=CC=C5)(C3=CC=CC=C3)C2=CC=CC=C2)C=CC=CC=1
+lenient	phenanthridine-1,4-diol azuleneoxalic acid cyanoamide	ERR
+lenient	phenol, tri4-[(2-]-, N,N-dimethyl-	ERR
+strict	phenol9CI	OK 0 C1=CC(O)=CC=C1
+lenient	phenylacetamidoic ditelluroanhydrid	ERR
+lenient	phosphoric deoxyethyl benzoic anhydride	ERR
+lenient	potassium 1-dihydrogenphosphate	ERR
+strict	propenyl-oxytrioxyethylsilane	OK 0 CC=COOOOCC[SiH3]
+lenient	pyridotriphenylphosphineS- oxide	ERR
+lenient	sec-butene	ERR
+strict	sn-glycerol deoxa3-phosphate	OK 1 P(O)(O)(=C)OC[C@H](O)CO
+lenient	spiro[indazole-5,4'a-piperidin]	ERR
+lenient	sulfurothioic anhydrodiamide	ERR
+lenient	sulfurothioic3,3- diamide	ERR
+lenient	tetrabenzo[def,lmspirobiqrs,yz]pyranthrene	ERR
+lenient	trans-beta-4''-butylcyclohexyl-3'-methyl-3,5-difluoro-1-isothiocyanatoterphenyl	ERR
+lenient	vinylideneyl chloride cyanide	ERR
+lenient	β-D-apiofuranosylO-alpha-D-glucopyranosyl-(1->6)-D-glucose propanethioate	ERR
+lenient	(+)-exo-N-1methano-amino-pyrrolizidine	ERR
+lenient	(5alpha,5beta)-3-hydroxycholan-11-oic acid	ERR
+lenient	1,1'-(3,3'-dimethylthio[1,1'-biphenyl]-4,4'-diyl)bis{2-amino-3-[(E)-thiodiazenyl]naphthalene-1-sulfonic acid}	ERR
+strict	1,1,3,3-tetramethyldisiloxane thiopyruvic acid	OK 0 C[SiH](O[SiH](C)C)C.C(=S)(O)C(C)=O
+strict	1,4-metheno-oestrane	OK 0 C=14CCC([C@@H]5[C@H]3CC[C@@]2(CCC[C@H]2[C@@H]3CCC45)C)C=1
+lenient	1bi2-dihydrobenzene	ERR
+strict	2,3-dithiazoleuide-5-carboxamide	OK 0 N=1C(=CS[S-]=1)C(=O)N
+lenient	2-amino-9(10H)-perfluorohexylethyl acrylate	ERR
+lenient	2CI	ERR
+lenient	4-tosylbenzoic acid tetrabenzo[def,lmspirobiqrs,yz]tripyranthrene	ERR
+strict	4a-Methyl-4a-spirobicholesta-dien-3-one	OK 1 [C@H]8([C@]7(C)[C@@H](CC8)[C@@H]6CCC5[C@@]([C@H]6CC7)(C1(CCC5)CC(=O)[C@@H](C)C2[C@]1([C@H]3CC[C@]4(C)[C@@H]([C@@H](CC=CC(=C)C)C)CC[C@H]4[C@@H]3CC2)C)C)[C@H](C)CCCC(C)C
+lenient	7,8-dimethoxy-1-(4-(S-thiomethylsulfonimidoyl)benzyl)-1H-imidazo[4,5-c]quinolone	ERR
+lenient	9H-pyrazino[2',3':2,1]pyrrolo[2,3-d]pyrimidin-4-ol	ERR
+lenient	ButO-eneDial	ERR
+lenient	D-apio-βfuranose	ERR
+strict	D-threo-pent-2-ulose Morpholine, 4,4'-carbonylbis-	OK 0 C1COCCN1.[C@](CO)(C(=O)[C@@](CO)([C@@H](C(=O)CO)O)O)([C@@H](C(CO)=O)O)O
+lenient	Dibenzo(e)perylenephthalic anhydrid	ERR
+lenient	L-Lysine-bis2HCl	ERR
+lenient	alloxyyldiethylene glycol	ERR
+lenient	benzene-1,2,4-tricarboxylicalpha- anhydride	ERR
+lenient	benztetraoxazolin-ol	ERR
+strict	benzyne(13C)anilide	OK 2 C1=C[13C](NC(C2=CC=CC#C2)=O)=CC=C1
+lenient	cisketo-alpha-D-fructose	ERR
+lenient	cyclo(L-alanyl)	ERR
+strict	cyclohexanespirocyclopentazaoxaane	OK 2 C1CCCC3(ONC=2C(C3)C=CC=2)C1
+lenient	diethylenediamine	ERR
+lenient	ethimidoylnitrolic acid	ERR
+lenient	ethylene glycolimido monomethyl ylbenzene	ERR
+lenient	ethylene-(4-tert-butoxyphenyl)-methylimino-diphenyl-oxyphosphorane	ERR
+strict	indane-3xoic acid	OK 0 C1CC(C=2C1=CC=CC=2)C(O)=O
+lenient	indaneomethane	ERR
+lenient	ketoN--fructose	ERR
+strict	lithium aluminiumtetra hydride	OK 0 [Li+].[AlH4-]
+lenient	methylbis(trimethoxysilthioylpropyl) hexasulfide	ERR
+lenient	peroxyacetic acid phenylacetamidoic ditelluroanhydrid	ERR
+lenient	prolineamoyl chloride	ERR
+lenient	quinolin-2(N-1H)-one	ERR
+strict	quinolizine-1 xanthate	OK 0 C1=CC=C2OC=3C=CC=C(C(=O)O)C=3CC2=C1.C4=CC=CN5CC=CC=C45
+lenient	spiro[pyrrolidine-3,4'-pyrrolo[1,2-b](13C)pyrazole]-1-carboxamide	ERR
+lenient	thiodiazoaminobenzene	ERR
+strict	thiopyruvic acid cyclohexanespirocyclopentazaoxathiaane	OK 1 C12=CC=CC1C3(CCCCC3)SON2.OC(=S)C(C)=O
+strict	trans-(2r)-cyclohexane-1,2-diamine	OK 0 [C@H]1(N)[C@@H](CCCC1)N
+lenient	triazolobenzo-thiazoleN-methyl-N-((S)-1-((S)-1-trityl-aziridine-2-carbonyl)pyrrolidine-3-carbonyl)-L-valine	ERR
+lenient	tritellurohydrazine-1-carboic S-acid	ERR
