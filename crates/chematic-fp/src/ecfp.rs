@@ -3,7 +3,7 @@
 //! Uses FNV-1a 64-bit hashing for reproducibility and WASM-compatibility.
 
 use chematic_core::{AtomIdx, BondOrder, Molecule, implicit_hcount};
-use chematic_perception::find_sssr;
+use chematic_perception::ring_atom_flags;
 use chematic_perception::with_perceived_aromaticity;
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
@@ -278,7 +278,7 @@ pub(crate) fn rdkit_isotope_delta(mol: &Molecule, idx: AtomIdx) -> i32 {
 fn rdkit_connectivity_invariant_bytes(
     mol: &Molecule,
     idx: AtomIdx,
-    ring_set: &chematic_perception::RingSet,
+    ring_atoms: &[bool],
 ) -> SmallVec<[u8; 16]> {
     let atom = mol.atom(idx);
     let mut bytes: SmallVec<[u8; 16]> = SmallVec::new();
@@ -290,7 +290,7 @@ fn rdkit_connectivity_invariant_bytes(
     // collides charges outside roughly -8..+247) — a new public
     // "RdkitMorgan" invariant has no reason to inherit that collision.
     bytes.push(atom.charge as u8);
-    bytes.push(ring_set.contains_atom(idx) as u8);
+    bytes.push(ring_atoms[idx.0 as usize] as u8);
     bytes.extend_from_slice(&rdkit_isotope_delta(mol, idx).to_le_bytes());
     bytes
 }
@@ -298,7 +298,7 @@ fn rdkit_connectivity_invariant_bytes(
 fn invariant_bytes(
     mol: &Molecule,
     idx: AtomIdx,
-    ring_set: &chematic_perception::RingSet,
+    ring_atoms: &[bool],
     mode: EcfpInvariantMode,
 ) -> SmallVec<[u8; 16]> {
     match mode {
@@ -310,11 +310,11 @@ fn invariant_bytes(
                 mol.neighbors(idx).count().min(255) as u8,
                 implicit_hcount(mol, idx),
                 charge_adjusted,
-                ring_set.contains_atom(idx) as u8,
+                ring_atoms[idx.0 as usize] as u8,
                 atom.aromatic as u8,
             ])
         }
-        EcfpInvariantMode::RdkitMorgan => rdkit_connectivity_invariant_bytes(mol, idx, ring_set),
+        EcfpInvariantMode::RdkitMorgan => rdkit_connectivity_invariant_bytes(mol, idx, ring_atoms),
     }
 }
 
@@ -326,11 +326,11 @@ fn invariant_bytes(
 pub(crate) fn initial_atom_id(
     mol: &Molecule,
     idx: AtomIdx,
-    ring_set: &chematic_perception::RingSet,
+    ring_atoms: &[bool],
     chirality_bytes: Option<&[u8]>,
     mode: EcfpInvariantMode,
 ) -> u64 {
-    let mut bytes = invariant_bytes(mol, idx, ring_set, mode);
+    let mut bytes = invariant_bytes(mol, idx, ring_atoms, mode);
     if let Some(codes) = chirality_bytes {
         bytes.push(codes[idx.0 as usize]);
     }
@@ -345,7 +345,7 @@ pub(crate) fn initial_atom_id(
 /// apart (the code is then a property of that neighbourhood only). Centres
 /// whose neighbours never differ are left uncoded. Allene, square-planar,
 /// trigonal-bipyramidal and octahedral centres keep their tag.
-pub(crate) fn chirality_bytes(mol: &Molecule, ring_set: &chematic_perception::RingSet) -> Vec<u8> {
+pub(crate) fn chirality_bytes(mol: &Molecule, ring_atoms: &[bool]) -> Vec<u8> {
     use chematic_core::Chirality;
     let mut codes = vec![0u8; mol.atom_count()];
     let mut centres = Vec::new();
@@ -366,7 +366,7 @@ pub(crate) fn chirality_bytes(mol: &Molecule, ring_set: &chematic_perception::Ri
         };
     }
     if !centres.is_empty() {
-        code_tetrahedral_centres(mol, ring_set, centres, &mut codes);
+        code_tetrahedral_centres(mol, ring_atoms, centres, &mut codes);
     }
     codes
 }
@@ -374,7 +374,7 @@ pub(crate) fn chirality_bytes(mol: &Molecule, ring_set: &chematic_perception::Ri
 /// Set `codes` to 1 or 2 for the tetrahedral `centres` of `mol`.
 fn code_tetrahedral_centres(
     mol: &Molecule,
-    ring_set: &chematic_perception::RingSet,
+    ring_atoms: &[bool],
     mut centres: Vec<AtomIdx>,
     codes: &mut [u8],
 ) {
@@ -383,7 +383,7 @@ fn code_tetrahedral_centres(
     let mut ids: Vec<u64> = (0..mol.atom_count())
         .map(|i| {
             let idx = AtomIdx(i as u32);
-            initial_atom_id(mol, idx, ring_set, None, EcfpInvariantMode::Chematic)
+            initial_atom_id(mol, idx, ring_atoms, None, EcfpInvariantMode::Chematic)
         })
         .collect();
     for radius in 1..=MAX_RADIUS {
@@ -536,17 +536,17 @@ pub fn ecfp_with_invariant_mode(
         return fp;
     }
 
-    let ring_set = find_sssr(mol);
+    let ring_atoms = ring_atom_flags(mol);
     let descriptors = neighbor_descriptors(mol);
     let chirality = config
         .use_chirality
-        .then(|| chirality_bytes(mol, &ring_set));
+        .then(|| chirality_bytes(mol, &ring_atoms));
 
     // Step 1: initial atom identifiers (iteration 0).
     let mut ids: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), mode);
+        let id = initial_atom_id(mol, idx, &ring_atoms, chirality.as_deref(), mode);
         fp.set((id % nbits as u64) as usize);
         if config.use_double_fold {
             fp.set(((id >> 11) % nbits as u64) as usize);
@@ -608,16 +608,16 @@ pub fn ecfp_with_bitinfo_and_mode(
         return (fp, info);
     }
 
-    let ring_set = find_sssr(mol);
+    let ring_atoms = ring_atom_flags(mol);
     let chirality = config
         .use_chirality
-        .then(|| chirality_bytes(mol, &ring_set));
+        .then(|| chirality_bytes(mol, &ring_atoms));
 
     // Iteration 0: initial atom identifiers.
     let mut ids: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), mode);
+        let id = initial_atom_id(mol, idx, &ring_atoms, chirality.as_deref(), mode);
         record_bit(
             &mut fp,
             &mut info,
@@ -696,7 +696,7 @@ pub fn morgan_fp_counts(mol: &Molecule, radius: u32) -> FxHashMap<u64, u32> {
         return counts;
     }
 
-    let ring_set = find_sssr(mol);
+    let ring_atoms = ring_atom_flags(mol);
 
     // Radius-0: initial atom identifiers.
     let mut ids: Vec<u64> = (0..n)
@@ -704,7 +704,7 @@ pub fn morgan_fp_counts(mol: &Molecule, radius: u32) -> FxHashMap<u64, u32> {
             initial_atom_id(
                 mol,
                 AtomIdx(i as u32),
-                &ring_set,
+                &ring_atoms,
                 None,
                 EcfpInvariantMode::Chematic,
             )
@@ -829,9 +829,9 @@ pub fn ecfp_with_bitinfo_rdkit_environment_experimental(
 /// the *same* value as each other (the equivalence partition).
 pub fn atom_invariants(mol: &Molecule, mode: EcfpInvariantMode) -> Vec<u64> {
     let mol = &*with_perceived_aromaticity(mol);
-    let ring_set = find_sssr(mol);
+    let ring_atoms = ring_atom_flags(mol);
     (0..mol.atom_count())
-        .map(|i| initial_atom_id(mol, AtomIdx(i as u32), &ring_set, None, mode))
+        .map(|i| initial_atom_id(mol, AtomIdx(i as u32), &ring_atoms, None, mode))
         .collect()
 }
 

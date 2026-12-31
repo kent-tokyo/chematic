@@ -20,7 +20,7 @@
 #![allow(dead_code)] // only reachable via the `diagnostics` feature + this file's own tests
 
 use chematic_core::{AtomIdx, Molecule};
-use chematic_perception::find_sssr;
+use chematic_perception::ring_atom_flags;
 use rustc_hash::FxHashSet;
 
 use crate::ecfp::{
@@ -68,16 +68,16 @@ pub fn morgan_trace(
         return trace;
     }
 
-    let ring_set = find_sssr(mol);
+    let ring_atoms = ring_atom_flags(mol);
     let chirality = config
         .use_chirality
-        .then(|| chirality_bytes(mol, &ring_set));
+        .then(|| chirality_bytes(mol, &ring_atoms));
 
     // Iteration 0: initial atom identifiers (same call ecfp_with_bitinfo_and_mode makes).
     let mut ids: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), mode);
+        let id = initial_atom_id(mol, idx, &ring_atoms, chirality.as_deref(), mode);
         trace.push(MorganTraceEntry {
             atom_idx: i as u32,
             radius: 0,
