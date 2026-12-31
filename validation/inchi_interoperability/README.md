@@ -24,15 +24,20 @@ in data/ with their original names. No upstream datasets are bundled.
   Join on (dataset, id). The extractor handles these V2000 fixtures only.
   It reads ID or Mcule_ID by name, preserves blank title lines, normalizes
   CRLF to LF, decodes legacy text as Latin-1 and keeps the block through M  END.
-* With a binary, out/results.jsonl adds reference, graph, positions and status
+* With a binary, out/results.jsonl adds reference, graph, positions, drawing and status
   to the identifiers. Each output pair is [InChI, InChIKey] or ["ERROR", detail].
   A worker failure is recorded separately and fails the run. Each process
   receives one block and has a 30 second timeout. Adjust concurrency with --jobs.
 * The reference is MakeINCHIFromMolfileText with empty options (success or
-  warning). Both chematic paths parse the same block with parse_mol_with_coords_3d.
+  warning). Graph and positions parse the same block with parse_mol_with_coords_3d.
   Only positions passes the original XYZ triples to standard_inchi_with_positions.
   Graph uses standard_inchi after parsing, so coordinate-based perception may
-  already have occurred. All three use the same native library and key function.
+  already have occurred. Drawing independently parses
+  the V2000 block with chematic_mol::mol2000::parse_mol_drawing. It submits
+  atoms, bonds, XYZ, wedge codes, radical multiplicities and hydrogen counts
+  through chematic_inchi::native::standard_inchi_from_drawing (GetStdINCHI).
+  Only the reference uses MakeINCHIFromMolfileText. All paths share the same
+  native library and key function.
 * out/summary.json counts exact matches of **both** strings, differences and
   failures. Differences are observations, not a CI failure. This does not test
   AuxInfo, warning equivalence, other toolkits or chemical correctness.
@@ -64,3 +69,22 @@ Passing coordinates gained 76 matches and lost two (see
 KekulizationFailed for rad-07, T20, T40 and T43. The two remaining Mcule
 differences (7906123102 and 7145741740) involve the hydrogen layer.
 Investigate these cases before changing generation defaults.
+
+## Drawing comparison
+
+The opt-in drawing path matched both strings for 2,188/2,188 inchi and
+2,000/2,000 mcule inputs in the same reduced offline build. All existing
+graph and positions results were unchanged, including errors. This measures
+agreement for these two pinned V2000 sets only. No reference output or
+record ID is supplied to the drawing converter.
+
+Of the 302 previous positions failures, 156 differed only in stereo layers,
+130 differed in formula, 12 had other differences and four failed during
+kekulization. Preserving the wedge orientation avoids projecting the drawing
+through 0D stereo. Missing valences are inferred by InChI. Aromatic bonds
+use the native alternating type. Radical codes remain distinct from explicit
+hydrogens. These are combined changes, not a causal attribution for every case.
+
+The drawing path expects a source CTAB. It ignores 0D atom parity and is
+unsuitable for a SMILES graph with directional bonds. This check does not
+cover V3000 or query structures.

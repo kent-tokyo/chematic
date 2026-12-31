@@ -31,6 +31,12 @@ fn coordinate(row: &str, atom_line: usize, axis: usize) -> Result<f64, MolParseE
 pub fn parse_mol_with_coords_3d(
     input: &str,
 ) -> Result<(Molecule, MolMetadata, Vec<(f64, f64, f64)>), MolParseError> {
+    let coords = source_coordinates(input)?;
+    let report = super::read_mol_with_diagnostics(input)?;
+    Ok((report.mol, report.metadata, coords))
+}
+
+pub(super) fn source_coordinates(input: &str) -> Result<Vec<(f64, f64, f64)>, MolParseError> {
     const MAX_INPUT_BYTES: usize = 16 * 1024 * 1024;
     if input.len() > MAX_INPUT_BYTES {
         return Err(MolParseError::ResourceLimit {
@@ -51,6 +57,5 @@ pub fn parse_mol_with_coords_3d(
             coordinate(row, index + 1, 2)?,
         ));
     }
-    let report = super::read_mol_with_diagnostics(input)?;
-    Ok((report.mol, report.metadata, coords))
+    Ok(coords)
 }
