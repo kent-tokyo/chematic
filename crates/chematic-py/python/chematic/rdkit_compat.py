@@ -809,7 +809,7 @@ class Mol:
     # -- SMILES / InChI ------------------------------------------------------
 
     def GetSmiles(self) -> str:
-        return self._mol.smiles
+        return MolToSmiles(self)
 
     # -- Substructure --------------------------------------------------------
 
@@ -1032,15 +1032,14 @@ def MolToSmiles(
     allHsExplicit: bool = False,
     rootedAtAtom: int = -1,
 ) -> str:
-    """Return canonical SMILES for *mol*.
+    """Return the SMILES RDKit writes for *mol*.
 
-    The default call returns chematic's own canonical spelling. Any non-default
-    option returns RDKit's string for that option, and raises ``ValueError``
-    for a molecule RDKit's sanitization rejects.
+    Raises ``ValueError`` for a molecule RDKit's sanitization rejects.
+    ``mol._mol.smiles`` is chematic's own canonical spelling.
     """
     if (isomericSmiles and not kekuleSmiles and canonical and not allBondsExplicit
             and not allHsExplicit and rootedAtAtom < 0):
-        return mol._mol.smiles
+        return mol._mol.rdkit_smiles
     return mol._mol.rdkit_smiles_with(
         isomeric=bool(isomericSmiles), kekule=bool(kekuleSmiles), canonical=bool(canonical),
         all_bonds_explicit=bool(allBondsExplicit), all_hs_explicit=bool(allHsExplicit),
@@ -1555,7 +1554,7 @@ class SmilesWriter:
         )
 
     def write(self, mol: Mol) -> None:
-        self._writer.write(mol._mol)
+        self._writer._write_with_smiles(mol._mol, MolToSmiles(mol))
 
     def SetProps(self, props) -> None:
         """Restrict (and order) which properties are written as extra columns."""
@@ -1660,7 +1659,7 @@ class TDTWriter:
         self._writer = _ch.TDTWriter(filename)
 
     def write(self, mol: Mol) -> None:
-        self._writer.write(mol._mol)
+        self._writer._write_with_smiles(mol._mol, MolToSmiles(mol))
 
     def SetProps(self, props) -> None:
         """Restrict (and order) which properties are written."""

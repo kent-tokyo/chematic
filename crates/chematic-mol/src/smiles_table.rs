@@ -580,14 +580,23 @@ impl<W: Write> SmilesRecordWriter<W> {
     /// [`chematic_smiles::write`] (canonical, isomeric, aromatic-bond SMILES
     /// — chematic has no separate Kekule-SMILES writer mode at present).
     pub fn write_record(&mut self, record: &MoleculeRecord) -> std::io::Result<()> {
+        self.write_record_with_smiles(record, &chematic_smiles::write(&record.mol))
+    }
+
+    /// [`Self::write_record`] with the SMILES spelling chosen by the caller;
+    /// `smi` must describe `record.mol`.
+    pub fn write_record_with_smiles(
+        &mut self,
+        record: &MoleculeRecord,
+        smi: &str,
+    ) -> std::io::Result<()> {
         if self.options.include_header && !self.header_written {
             self.write_header()?;
         }
         self.header_written = true;
 
         let delim = delimiter_char(self.options.delimiter);
-        let smi = chematic_smiles::write(&record.mol);
-        write!(self.writer, "{}", write_field(self.options.delimiter, &smi))?;
+        write!(self.writer, "{}", write_field(self.options.delimiter, smi))?;
         if !self.options.name_header.is_empty() {
             write!(
                 self.writer,

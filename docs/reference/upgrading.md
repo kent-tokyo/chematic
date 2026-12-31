@@ -46,6 +46,7 @@ Also since 0.4.29:
 | `mw` ignores isotope labels | Uses the mass of the labelled isotope |
 | `C/C(\F)=C/F` (both substituents on one side) is read as Z | Parse error |
 | WASM `enumerate_stereo_isomers_json` varies carbon centres only | Also N, S, P centres and double bonds, like Python |
+| `rdkit_compat` `MolToSmiles`, `CanonSmiles`, `GetSmiles`, `SmilesWriter`, `TDTWriter` write chematic's spelling | RDKit's spelling; the old one is `mol._mol.smiles` |
 
 ## 1.3 to 1.4
 
