@@ -85,6 +85,21 @@ cargo install chematic-mcp --locked
 
 [MCP setup and tools](../use-cases/ai-drug-discovery.md)
 
+## What is the difference between chematic and RDKit?
+
+chematic is a separate pure-Rust engine for Python, Rust, Node.js and the
+browser, with Lean 4 proofs for models of its core algorithms. RDKit is a mature
+C++ toolkit with a much broader chemistry and Python ecosystem.
+[chematic vs RDKit](rdkit-comparison.md) · [日本語](rdkit-comparison-ja.md)
+
+## Is chematic faster than RDKit?
+
+In one measurement, yes: chematic 1.3.14 screened one million ChEMBL molecules
+against 100 SMARTS patterns in 17.20 s and RDKit 2026.9.3 took 515.98 s (one
+thread, Linux, published Python wheels; chematic called once per molecule, RDKit
+once per pattern). That does not apply to every operation.
+[Speed comparison](speed-comparison.md)
+
 ## Does chematic give the same results as RDKit?
 
 Default results follow RDKit 2026.09 where the value is a matter of definition,

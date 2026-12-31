@@ -49,6 +49,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `ecfp4`, `ecfp6`, their chiral and bit-info forms and `morgan_fp_counts` are
+  faster on a molecule whose rings are not computed yet. Results are unchanged.
 - `butina_cluster` and `maxmin_picks` parse and fingerprint in parallel, and
   Butina skips pairs whose bit counts rule them out. Results are unchanged.
 

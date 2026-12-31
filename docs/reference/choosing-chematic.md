@@ -37,6 +37,9 @@ KNIME workflow, see [using it with those tools](../use-cases/python-ecosystem.md
   broad Markush/polymer chemistry, rich CDXML editing, or a 3D method outside
   the RDKit-compatible ETKDGv3 and MMFF94 paths.
 
+For a side-by-side summary with measured numbers, see
+[chematic vs RDKit](rdkit-comparison.md).
+
 This is a selection guide, not a claim that one toolkit is universally
 better. A project can also use chematic for a local browser or Rust path while
 retaining RDKit or Open Babel for unsupported work.
