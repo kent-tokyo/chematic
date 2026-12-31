@@ -94,8 +94,9 @@ pub enum EzDirectionRejectionReason {
     MissingCoordinate,
     /// A required coordinate is present but not finite (NaN or infinite).
     NonFiniteCoordinate,
-    /// Zero-length double bond, collinear substituent geometry, or nearly
-    /// orthogonal 3D substituent planes without a stable E/Z assignment.
+    /// Zero-length double bond, collinear substituent geometry, nearly
+    /// orthogonal 3D substituent planes, or a distorted 3D geometry whose
+    /// substituent pairs state opposite E/Z assignments.
     DegenerateGeometry,
     /// The file explicitly marked this double bond's stereo as unspecified
     /// (MDL V2000 double-bond stereo code 3 / V3000 bond `CFG=2`, the
@@ -181,7 +182,8 @@ pub fn apply_ez_directions_from_2d_ex(
 
 /// Recover alkene directions from a 3D conformer. Each double bond uses its
 /// own axis, so the answer is invariant under rotation of the molecule.
-/// Nearly orthogonal substituent planes are left unspecified.
+/// Nearly orthogonal substituent planes, and distorted ends whose substituents
+/// give opposite answers, are left unspecified.
 pub fn apply_ez_directions_from_3d(
     mol: &mut Molecule,
     coords: &[(f64, f64, f64)],
@@ -628,6 +630,63 @@ fn alignment(a: (f64, f64, f64), b: (f64, f64, f64)) -> f64 {
     dot3d(a, b) / (dot3d(a, a) * dot3d(b, b)).sqrt()
 }
 
+/// Component of `p - origin` perpendicular to `axis`; `None` on the axis.
+fn transverse_3d(
+    p: (f64, f64, f64),
+    origin: (f64, f64, f64),
+    axis: (f64, f64, f64),
+    axis_sq: f64,
+) -> Option<(f64, f64, f64)> {
+    let vector = sub3d(p, origin);
+    let projection = dot3d(vector, axis) / axis_sq;
+    let transverse = (
+        vector.0 - projection * axis.0,
+        vector.1 - projection * axis.1,
+        vector.2 - projection * axis.2,
+    );
+    (dot3d(transverse, transverse) >= AXIS_EPS * AXIS_EPS).then_some(transverse)
+}
+
+/// The substituents of one double-bond end and the position of its atom.
+type AlkeneEnd3d<'a> = (&'a [(AtomIdx, BondIdx)], (f64, f64, f64));
+
+/// Whether two substituent pairs of one double bond, each clearly cis or
+/// trans, state opposite geometries. The two substituents of an end lie on
+/// opposite sides, so exchanging one of them must reverse the answer; in a
+/// badly distorted structure it may not, and the E/Z would then depend on
+/// which substituent comes first.
+fn carrier_pairs_disagree_3d(
+    coords: &[(f64, f64, f64)],
+    ends: [AlkeneEnd3d<'_>; 2],
+    axis: (f64, f64, f64),
+    axis_sq: f64,
+) -> bool {
+    let arms = ends.map(|(subs, origin)| {
+        subs.iter()
+            .enumerate()
+            .filter_map(|(i, &(atom, _))| {
+                let p = coord3d(coords, atom).ok()?;
+                Some((i, transverse_3d(p, origin, axis, axis_sq)?))
+            })
+            .collect::<Vec<_>>()
+    });
+    let mut seen = None;
+    for &(i, u) in &arms[0] {
+        for &(j, v) in &arms[1] {
+            let cosine = alignment(u, v);
+            if cosine.abs() < MIN_ALIGNMENT {
+                continue;
+            }
+            // Expressed for the first substituent of both ends.
+            let cis = (cosine > 0.0) == ((i + j) % 2 == 0);
+            if *seen.get_or_insert(cis) != cis {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 fn resolve_pair_3d(
     mol: &Molecule,
     coords: &[(f64, f64, f64)],
@@ -679,7 +738,9 @@ fn resolve_pair_3d(
         (Err(e), Ok(_)) | (Ok(_), Err(e)) => (e, e),
         (Ok((b1, v1)), Ok((b2, v2))) => {
             let cosine = alignment(v1, v2);
-            if cosine.abs() < MIN_ALIGNMENT {
+            if cosine.abs() < MIN_ALIGNMENT
+                || carrier_pairs_disagree_3d(coords, [(subs_a1, p1), (subs_a2, p2)], axis, axis_sq)
+            {
                 let failed = EndOutcome::Failed(EzDirectionRejectionReason::DegenerateGeometry);
                 (failed, failed)
             } else {
@@ -721,17 +782,10 @@ fn resolve_end_3d(
                 continue;
             }
         };
-        let vector = sub3d(p, origin);
-        let projection = dot3d(vector, axis) / axis_sq;
-        let transverse = (
-            vector.0 - projection * axis.0,
-            vector.1 - projection * axis.1,
-            vector.2 - projection * axis.2,
-        );
-        if dot3d(transverse, transverse) < AXIS_EPS * AXIS_EPS {
+        let Some(transverse) = transverse_3d(p, origin, axis, axis_sq) else {
             first_failure.get_or_insert(EzDirectionRejectionReason::DegenerateGeometry);
             continue;
-        }
+        };
         return Ok((sub_bond, transverse));
     }
     Err(EndOutcome::Failed(
