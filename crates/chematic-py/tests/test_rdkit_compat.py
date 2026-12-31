@@ -1428,8 +1428,8 @@ def test_default_smiles_is_rdkits_spelling(tmp_path):
     out = tmp_path / "x.smi"
     with Chem.SmilesWriter(str(out), includeHeader=False, nameHeader="") as writer:
         writer.write(mol)
-    assert out.read_text().strip() == expected
+    assert out.read_text(encoding="utf-8").strip() == expected
     tdt = tmp_path / "x.tdt"
     with Chem.TDTWriter(str(tdt)) as writer:
         writer.write(mol)
-    assert f"$SMI<{expected}>" in tdt.read_text()
+    assert f"$SMI<{expected}>" in tdt.read_text(encoding="utf-8")
