@@ -207,6 +207,8 @@ mod hin_source_and_gro_lammps_units_contract;
 mod hub_atom_fidelity;
 #[path = "hub_crystal_refusals.rs"]
 mod hub_crystal_refusals;
+#[path = "hub_damaged_inputs.rs"]
+mod hub_damaged_inputs;
 #[path = "hub_malformed_input.rs"]
 mod hub_malformed_input;
 #[path = "hub_mol2_3d_checked.rs"]
