@@ -429,6 +429,8 @@ mod reaction_cdxml;
 mod reader_edge_records_contract;
 #[path = "reader_error_display_contract.rs"]
 mod reader_error_display_contract;
+#[path = "refusal_paths.rs"]
+mod refusal_paths;
 #[path = "ring_lone_pair_molblock.rs"]
 mod ring_lone_pair_molblock;
 #[path = "rxn_document_invalid_write_contract.rs"]

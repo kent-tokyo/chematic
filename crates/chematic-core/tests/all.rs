@@ -21,6 +21,8 @@ mod metadata_remap;
 mod nontetrahedral_bounds_contract;
 #[path = "out_of_range_index_panic_contract.rs"]
 mod out_of_range_index_panic_contract;
+#[path = "query_labels.rs"]
+mod query_labels;
 #[path = "silicon_anion_kekulization.rs"]
 mod silicon_anion_kekulization;
 #[path = "source_compat_v1_1_2.rs"]

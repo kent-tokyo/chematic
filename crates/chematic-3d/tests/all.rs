@@ -95,6 +95,8 @@ mod square_planar_error_contract;
 mod stereo_builder_order_contract;
 #[path = "stereo_coordinate_roundtrip.rs"]
 mod stereo_coordinate_roundtrip;
+#[path = "strict_input_errors.rs"]
+mod strict_input_errors;
 #[path = "torsion_empty_profile_contract.rs"]
 mod torsion_empty_profile_contract;
 #[path = "torsion_heuristic_contract.rs"]
