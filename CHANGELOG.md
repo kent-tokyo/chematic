@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   TypeScript SDK. They refused the tool list, because it declared output schemas
   that this handshake's protocol version (`2024-11-05`) does not have. The list
   no longer declares them there. The 2026-07-28 protocol is unchanged.
+- A double bond in a distorted 3D structure no longer loses E/Z when the first
+  substituent sticks out of the alkene plane, so the result does not depend on
+  the atom order.
 
 ## [1.4.1] - 2026-12-31
 
