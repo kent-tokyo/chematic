@@ -35,6 +35,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   substituent sticks out of the alkene plane, so the result does not depend on
   the atom order.
 
+### Changed
+
+- `butina_cluster` and `maxmin_picks` parse and fingerprint in parallel, and
+  Butina skips pairs whose bit counts rule them out. Results are unchanged.
+
 ## [1.4.1] - 2026-12-31
 
 **This release changes some results for the same input.** The API is compatible
