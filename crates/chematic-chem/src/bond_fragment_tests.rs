@@ -156,3 +156,32 @@ fn many_cuts_report_the_first_bad_cut() {
         .unwrap();
     assert_eq!(error.0, format!("bond {} is in a ring", ring.0));
 }
+
+#[test]
+fn both_sides_of_the_low_link_switch_report_the_same_first_error() {
+    // Nine chain bonds followed by a three-membered ring.
+    let mol = chematic_smiles::parse("CCCCCCCCCC1CC1").unwrap();
+    let ring = mol
+        .bonds()
+        .map(|(index, _)| index)
+        .find(|&index| is_ring_bond(&mol, index))
+        .unwrap();
+    for (bad, expected) in [
+        (ring, format!("bond {} is in a ring", ring.0)),
+        // A duplicate before the ring cut wins.
+        (BondIdx(0), "duplicate bond index 0".to_string()),
+    ] {
+        // Position 3 holds the first bad cut; the ring cut follows it.
+        let mut long: Vec<BondIdx> = (0..3).map(BondIdx).collect();
+        long.extend([bad, ring]);
+        long.extend((3..7).map(BondIdx));
+        assert_eq!(long.len(), LOW_LINK_MIN_CUTS);
+        let short = &long[..LOW_LINK_MIN_CUTS - 1];
+        for cuts in [short, &long[..]] {
+            let error = fragment_single_bonds_checked(&mol, cuts, None)
+                .err()
+                .unwrap();
+            assert_eq!(error.0, expected, "{} cuts", cuts.len());
+        }
+    }
+}
