@@ -34,6 +34,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A double bond in a distorted 3D structure no longer loses E/Z when the first
   substituent sticks out of the alkene plane, so the result does not depend on
   the atom order.
+- `generate_3d`: when ETKDG produces no conformer, it now retries from random
+  coordinates (RDKit's `useRandomCoords`) before the DREIDING fallback, which
+  does not keep stereochemistry. Large peptides no longer come out with
+  inverted stereocentres. Molecules that embedded before are unchanged.
 
 ### Changed
 
