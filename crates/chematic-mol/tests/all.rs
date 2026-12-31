@@ -473,6 +473,8 @@ mod tinker_validation_limits_contract;
 mod tinker_xyz;
 #[path = "turbomole_contract.rs"]
 mod turbomole_contract;
+#[path = "twisted_alkene_3d.rs"]
+mod twisted_alkene_3d;
 #[path = "unixyz_contract.rs"]
 mod unixyz_contract;
 #[path = "unmarked_3d_stereo.rs"]

@@ -620,6 +620,14 @@ fn resolve_pair_2d(
     (end1, end2)
 }
 
+/// Below this cosine between the two substituent directions, the 3D geometry
+/// of a double bond says neither cis nor trans.
+const MIN_ALIGNMENT: f64 = 0.25;
+
+fn alignment(a: (f64, f64, f64), b: (f64, f64, f64)) -> f64 {
+    dot3d(a, b) / (dot3d(a, a) * dot3d(b, b)).sqrt()
+}
+
 fn resolve_pair_3d(
     mol: &Molecule,
     coords: &[(f64, f64, f64)],
@@ -642,14 +650,36 @@ fn resolve_pair_3d(
         let failed = EndOutcome::Failed(EzDirectionRejectionReason::DegenerateGeometry);
         return (failed, failed);
     }
-    let end1 = resolve_end_3d(mol, coords, a1, subs_a1, p1, axis, axis_sq);
-    let end2 = resolve_end_3d(mol, coords, a2, subs_a2, p2, axis, axis_sq);
+    let mut end1 = resolve_end_3d(mol, coords, a1, subs_a1, p1, axis, axis_sq);
+    let mut end2 = resolve_end_3d(mol, coords, a2, subs_a2, p2, axis, axis_sq);
+    // In a distorted crystal structure the first substituent of an end can
+    // stick out of the alkene plane while the other one lies in it. Which one
+    // comes first depends on the atom order, so try the other carriers before
+    // giving up on the bond.
+    if let (Ok((_, v1)), Ok((_, v2))) = (&end1, &end2)
+        && alignment(*v1, *v2).abs() < MIN_ALIGNMENT
+    {
+        let mut best = MIN_ALIGNMENT;
+        for &sub1 in subs_a1 {
+            for &sub2 in subs_a2 {
+                let one = resolve_end_3d(mol, coords, a1, &[sub1], p1, axis, axis_sq);
+                let two = resolve_end_3d(mol, coords, a2, &[sub2], p2, axis, axis_sq);
+                if let (Ok((_, v1)), Ok((_, v2))) = (&one, &two) {
+                    let score = alignment(*v1, *v2).abs();
+                    if score >= best {
+                        best = score;
+                        (end1, end2) = (one, two);
+                    }
+                }
+            }
+        }
+    }
     match (end1, end2) {
         (Err(e1), Err(e2)) => (e1, e2),
         (Err(e), Ok(_)) | (Ok(_), Err(e)) => (e, e),
         (Ok((b1, v1)), Ok((b2, v2))) => {
-            let cosine = dot3d(v1, v2) / (dot3d(v1, v1) * dot3d(v2, v2)).sqrt();
-            if cosine.abs() < 0.25 {
+            let cosine = alignment(v1, v2);
+            if cosine.abs() < MIN_ALIGNMENT {
                 let failed = EndOutcome::Failed(EzDirectionRejectionReason::DegenerateGeometry);
                 (failed, failed)
             } else {
