@@ -1,0 +1,58 @@
+id	rdkit	chematic	cdk	openbabel	indigo
+c-4-written	form_1	form_1	form_1	form_1	form_1
+c-h-first	form_1	form_1	form_1	form_1	form_1
+c-h-preceded	form_2	form_2	form_2	form_2	form_2
+c-h-ring-digit	form_1	form_1	form_1	form_1	form_1
+c-h-first-ring-digit	form_2	form_2	form_2	form_2	form_2
+so-explicit-order	form_2	form_2	form_2	form_2	form_2
+so-first	form_2	form_2	form_1	form_1	form_1
+so-charged-first	form_2	form_2	form_1	form_1	form_1
+sulfonium-first	form_2	form_2	form_1	form_1	form_1
+sulfinamide-first	form_1	form_1	form_2	form_2	form_2
+sulfinate-first	form_1	form_1	form_2	form_2	form_2
+sulfilimine-first	form_2	form_2	form_1	form_1	form_1
+selenoxide-first	form_2	form_2	form_1	unspecified	error
+phosphine-first	form_2	form_2	form_1	unspecified	form_1
+arsine-first	form_2	form_2	unspecified	unspecified	error
+so-first-reordered	form_1	form_1	form_2	form_2	form_2
+so-first-after-dot	form_2	form_2	form_1	form_1	form_1
+so-dot-in-front-preceded	form_2	form_2	form_2	form_2	form_2
+so-ring-digit	form_1	form_1	form_1	form_1	form_1
+so-ring-open	form_2	form_2	form_2	form_2	form_2
+so-first-ring-digit	form_1	form_1	form_2	form_2	form_2
+so-ring-two-digits	form_2	form_2	form_2	form_2	form_2
+so-charged-ring-digit	form_2	form_2	form_1	form_1	form_1
+so-charged-ring-open	form_1	form_1	form_2	form_2	form_2
+so-charged-first-ring-digit	form_2	form_2	form_2	form_2	form_2
+so-charged-ring-two-digits	form_2	form_2	form_2	form_2	form_2
+phosphine-ring-digit	form_2	form_2	form_1	unspecified	form_1
+phosphine-ring-open	form_1	form_1	form_2	unspecified	form_2
+phosphine-first-ring-digit	form_2	form_2	form_2	unspecified	form_2
+phosphine-ring-two-digits	form_2	form_2	form_2	unspecified	form_2
+three-ligand-c-first	unspecified	form_2	unspecified	unspecified	form_1
+q-4-written	form_1	form_1	form_1	form_1	both
+q-first-target-h	form_2	form_1	form_1	both	both
+q-preceded-target-h	form_2	form_2	form_2	both	both
+q-first-target-f	form_2	form_1	form_1	both	both
+q-preceded-target-f	form_2	form_2	form_2	both	both
+q-h-first	form_1	form_1	form_1	form_1	both
+q-h-term-first	form_1	form_1	form_1	both	both
+q-h-preceded	form_2	form_2	form_2	form_2	both
+q-lp-first	form_2	form_2	form_1	both	both
+q-lp-preceded	form_2	form_2	form_2	both	both
+q-list-first-target-c	form_1	form_2	form_2	both	both
+q-list-preceded-target-c	form_1	form_1	form_1	both	both
+q-list-first-target-s	form_1	form_1	form_2	both	both
+q-list-preceded-target-s	form_1	form_1	form_1	both	both
+q-ring-digit-target-h	form_2	form_1	form_1	both	both
+q-ring-digit-target-lp	form_2	form_1	form_1	both	both
+q-first-ring-digit-target-h	form_2	form_2	form_2	both	both
+q-first-ring-digit-target-lp	form_2	form_2	form_2	both	both
+p-first-c	no match	match	match	match	match
+p-first-s	match	match	match	match	match
+p-first-c-mirror	match	no match	no match	match	match
+p-first-s-mirror	no match	no match	no match	match	match
+p-preceded-c	no match	no match	no match	match	match
+p-preceded-s	match	match	no match	match	match
+p-preceded-c-mirror	match	match	match	match	match
+p-preceded-s-mirror	no match	no match	match	match	match

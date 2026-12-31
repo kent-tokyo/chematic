@@ -1,0 +1,9 @@
+id	smarts	smiles
+p-first-c	[C,S;@](~O)(CC)C	[C@H](O)(CC)C
+p-first-s	[C,S;@](~O)(CC)C	[S@](=O)(CC)C
+p-first-c-mirror	[C,S;@](~O)(CC)C	[C@@H](O)(CC)C
+p-first-s-mirror	[C,S;@](~O)(CC)C	[S@@](=O)(CC)C
+p-preceded-c	C[C,S;@](~O)CC	[C@H](O)(CC)C
+p-preceded-s	C[C,S;@](~O)CC	[S@](=O)(CC)C
+p-preceded-c-mirror	C[C,S;@](~O)CC	[C@@H](O)(CC)C
+p-preceded-s-mirror	C[C,S;@](~O)CC	[S@@](=O)(CC)C
