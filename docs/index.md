@@ -56,7 +56,7 @@ as `Mol.ecfp4()`; `Mol.rdkit_ecfp4()` returns RDKit's bits.
 chematic is not a drop-in replacement: the `rdkit_compat` Python module covers
 a documented subset and refuses the rest with an error.
 
-[Measured agreement](reference/rdkit-comparison.md) · [Migrate from RDKit](reference/rdkit-migration.md)
+[chematic vs RDKit](reference/rdkit-comparison.md) · [日本語](reference/rdkit-comparison-ja.md) · [Migrate from RDKit](reference/rdkit-migration.md)
 
 ## One million molecules with chematic 1.3.14
 
