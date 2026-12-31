@@ -3,6 +3,11 @@
 
 use chematic_core::{Coords3D, Molecule, Point3};
 
+use crate::rdkit_embed::{
+    RdkitEmbedError, RdkitEmbedExtraOptions, RdkitEmbedOptions, rdkit_embed_molecule,
+    rdkit_embed_molecule_ext,
+};
+
 /// Coordinates in `mol`'s atom order and how they were obtained.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
@@ -17,7 +22,7 @@ pub struct EmbeddedCoords {
 /// falling back to DREIDING minimization when embedding fails.
 pub fn embed_or_dreiding(mol: &Molecule) -> EmbeddedCoords {
     let explicit = chematic_chem::add_hydrogens(mol);
-    match crate::rdkit_embed::rdkit_embed_molecule(&explicit, &Default::default()) {
+    match embed_etkdg(&explicit) {
         // `add_hydrogens` appends the new hydrogens after `mol`'s atoms.
         Ok(points) => {
             let mut coords = Coords3D::new_zeroed(mol.atom_count());
@@ -33,6 +38,28 @@ pub fn embed_or_dreiding(mol: &Molecule) -> EmbeddedCoords {
             coords: crate::generate_and_minimize_dreiding(mol),
             etkdg_error: Some(error.to_string()),
         },
+    }
+}
+
+/// ETKDG, then once more from random coordinates (RDKit's `useRandomCoords`,
+/// its advice for large or constrained molecules) if no conformer came out.
+/// The DREIDING fallback after these does not keep stereochemistry.
+fn embed_etkdg(explicit: &Molecule) -> Result<Vec<[f64; 3]>, RdkitEmbedError> {
+    let options = RdkitEmbedOptions::default();
+    match rdkit_embed_molecule(explicit, &options) {
+        Err(RdkitEmbedError::Failed) => rdkit_embed_molecule_ext(
+            explicit,
+            &RdkitEmbedOptions {
+                // Bounds the time spent on molecules that cannot be embedded.
+                max_iterations: 3,
+                ..options
+            },
+            &RdkitEmbedExtraOptions {
+                use_random_coords: true,
+                ..Default::default()
+            },
+        ),
+        result => result,
     }
 }
 

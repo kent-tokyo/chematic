@@ -2772,6 +2772,15 @@ class Mol:
         """RDKit-compatible ``rdMolStandardize.SuperParent(mol)``."""
         ...
 
+    def canonical_tautomer_checked(self) -> Mol:
+        """:meth:`canonical_tautomer` without its fallback: raises ``ValueError``
+        where RDKit's algorithm cannot handle the molecule."""
+    def canonical_tautomer_with_report(self) -> tuple[Mol, dict[str, str | None]]:
+        """:meth:`canonical_tautomer` with ``{"method": "rdkit" or "native", "reason": ...}``."""
+    def fragment_parent_with_report(self) -> tuple[Mol, dict[str, str | None]]:
+        """:meth:`fragment_parent` with ``{"method": "rdkit" or "native", "reason": ...}``."""
+    def charge_parent_with_report(self) -> tuple[Mol, dict[str, str | None]]:
+        """:meth:`charge_parent` with ``{"method": "rdkit" or "native", "reason": ...}``."""
     def canonical_tautomer(self) -> Mol:
         """RDKit's canonical tautomer as a new Mol with the same atom order.
 

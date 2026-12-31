@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Check the structure of ``Mol.generate_3d`` coordinates on 1,250 molecules.
+"""Check the structure of ``Mol.generate_3d`` coordinates against RDKit.
 
-The molecules are every eighth row of the rdkit-js browser corpus, fixed before
-any result was looked at. For each, RDKit reads stereochemistry back from the
+The molecules are the rows of the rdkit-js browser corpus, fixed before any
+result was looked at: every eighth row by default (1,250), all of them with
+``--step 1``. For each, RDKit reads stereochemistry back from the
 coordinates, and the heavy-atom geometry is bounded. RDKit's own ETKDG
 coordinates of the same molecules get the same check as the reference.
 
-    python scripts/validation/check_3d_structure.py [--json report.json]
+    python scripts/validation/check_3d_structure.py [--step N] [--json report.json]
 
 Fails when chematic has more failing molecules than RDKit plus 0.5% of the set.
 """
@@ -92,9 +93,10 @@ def rdkit_xyz(mol):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--json", type=Path)
+    parser.add_argument("--step", type=int, default=STEP, help="take every Nth row")
     args = parser.parse_args()
     RDLogger.DisableLog("rdApp.*")
-    rows = [line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()][::STEP]
+    rows = [line.split()[0] for line in CORPUS.read_text().splitlines() if line.strip()][::args.step]
     totals = {"chematic": collections.Counter(), "rdkit": collections.Counter()}
     failing = {"chematic": [], "rdkit": []}
     checked = 0

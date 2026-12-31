@@ -1,4 +1,4 @@
-name: 3D structure check (1,250 molecules)
+name: 3D structure check (10,000 molecules)
 
 # Stereochemistry and geometry of generate_3d, checked with RDKit. Too slow to
 # be worth running on every pull request: weekly, on demand, and on changes to
@@ -32,7 +32,7 @@ jobs:
           .venv/bin/pip install --quiet --require-hashes -r .github/requirements/maturin-rdkit-2026.9.3.txt
           VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --release -m crates/chematic-py/Cargo.toml
       - name: Check 3D structures
-        run: .venv/bin/python scripts/validation/check_3d_structure.py --json structure-3d.json
+        run: .venv/bin/python scripts/validation/check_3d_structure.py --step 1 --json structure-3d.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

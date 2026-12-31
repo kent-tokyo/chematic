@@ -8,13 +8,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Changed
+### Added
 
-- `fragment_single_bonds_checked` (and `replace_core_checked`, which calls it)
-  finds ring bonds in one pass when there are more than 8 cuts, instead of one
-  search per cut. Results and error messages are unchanged.
-- `ecfp4`, `ecfp6`, their chiral and bit-info forms and `morgan_fp_counts` are
-  faster on a molecule whose rings are not computed yet. Results are unchanged.
+- `rdkit_compat`: conformers, `EmbedMolecule`, `EmbedMultipleConfs`, `ETKDGv3`,
+  MMFF optimization, `Compute2DCoords`, `ComputeGasteigerCharges`, Butina
+  clustering and `Point3D`, with the same results as RDKit 2026.9.3 in the
+  compared programs. Embedding needs explicit hydrogens.
+- `rdkit_compat`: `GetMolFrags`, `GetPeriodicTable`, `GetSymmSSSR`,
+  `CanonicalRankAtoms`, `FindMolChiralCenters`, `RemoveStereochemistry`,
+  `MolFragmentToSmiles`, `GetFormalCharge`, PDB and MOL2 reading, PDB writing,
+  `SaltRemover`, `EnumerateStereoisomers`, and the `rdchem`, `rdmolops` and
+  `rdmolfiles` import paths.
+- `python -m chematic.upgrade`: compare stored values with the installed
+  version, and rebuild a fingerprint index. `upgrade.profile("1.4.0")` gives the
+  calls for the old defaults.
+- `Mol.canonical_tautomer_with_report()`, `fragment_parent_with_report()`,
+  `charge_parent_with_report()` say whether RDKit's algorithm or the fallback
+  ran; `canonical_tautomer_checked()` (Rust: `canonical_tautomer_checked`)
+  raises instead of falling back.
+- A policy that patch releases do not change default results, checked in CI on a
+  fixed set of molecules.
 
 ### Fixed
 
@@ -29,6 +42,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A double bond in a badly distorted 3D structure is now left without E/Z when
   its substituent pairs state opposite geometries. Before, the atom order
   decided between E and Z.
+- `generate_3d`: when ETKDG produces no conformer, it now retries from random
+  coordinates (RDKit's `useRandomCoords`) before the DREIDING fallback, which
+  does not keep stereochemistry. Large peptides no longer come out with
+  inverted stereocentres. Molecules that embedded before are unchanged.
+
+### Changed
+
+- `fragment_single_bonds_checked` (and `replace_core_checked`, which calls it)
+  finds ring bonds in one pass when there are more than 8 cuts, instead of one
+  search per cut. Results and error messages are unchanged.
+- `ecfp4`, `ecfp6`, their chiral and bit-info forms and `morgan_fp_counts` are
+  faster on a molecule whose rings are not computed yet. Results are unchanged.
+- `butina_cluster` and `maxmin_picks` parse and fingerprint in parallel, and
+  Butina skips pairs whose bit counts rule them out. Results are unchanged.
 
 ## [1.4.1] - 2026-12-31
 

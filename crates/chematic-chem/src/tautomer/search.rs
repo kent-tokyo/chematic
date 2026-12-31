@@ -240,6 +240,18 @@ pub fn canonical_tautomer(mol: &Molecule) -> Molecule {
         .unwrap_or_else(|_| native_canonical_tautomer(mol))
 }
 
+/// [`canonical_tautomer`] without its fallback: an error where RDKit's
+/// algorithm cannot handle `mol`, instead of the result of
+/// [`native_canonical_tautomer`].
+pub fn canonical_tautomer_checked(
+    mol: &Molecule,
+) -> Result<Molecule, chematic_smiles::RdkitSmilesError> {
+    if mol.atom_count() == 0 {
+        return Ok(mol.clone());
+    }
+    chematic_smiles::rdkit_canonical_tautomer_molecule(mol)
+}
+
 /// Like [`native_canonical_tautomer`] but with explicit configuration.
 ///
 /// Every internal candidate/ring tie is broken via [`atom_rank`] (see the

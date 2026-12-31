@@ -244,4 +244,56 @@ WORKFLOWS: dict[str, str] = {
     'silence the log': _HEAD + "from rdkit import RDLogger\nRDLogger.DisableLog('rdApp.*')\nresult = Chem.MolFromSmiles('C1CC') is None",
     'AllChem has the Chem functions': 'from rdkit.Chem import AllChem\nm = AllChem.MolFromSmiles("CCO")\nresult = (AllChem.AddHs(m).GetNumAtoms(), AllChem.MolToInchiKey(m))',
     'standardize: SMILES to SMILES': _HEAD + 'from rdkit.Chem.MolStandardize import rdMolStandardize\nresult = [rdMolStandardize.StandardizeSmiles(s) for s in MOLS]',
+    # fragments, salts, rings, ranks, stereo and element data
+    "fragment atom indices": _HEAD + "result = [Chem.GetMolFrags(Chem.MolFromSmiles(s)) for s in MOLS]",
+    "fragment molecules": _HEAD + "m = Chem.MolFromSmiles('C[C@H](N)O.[Na+].CC(=O)[O-]')\n"
+    "result = [Chem.MolToSmiles(f) for f in Chem.GetMolFrags(m, asMols=True)]",
+    "strip salts": "from rdkit import Chem\nfrom rdkit.Chem.SaltRemover import SaltRemover\n"
+    "remover = SaltRemover()\nresult = [Chem.MolToSmiles(remover.StripMol(Chem.MolFromSmiles(s + '.Cl'))) for s in MOLS]",
+    "ring sets": _M + "result = [sorted(sorted(r) for r in Chem.GetSymmSSSR(m)) for m in mols]",
+    "canonical ranks": _M + "result = [list(Chem.CanonicalRankAtoms(m)) for m in mols]",
+    "symmetry classes": _M + "result = [list(Chem.CanonicalRankAtoms(m, breakTies=False)) for m in mols]",
+    "chiral centres": _M + "result = [Chem.FindMolChiralCenters(m, includeUnassigned=True) for m in mols]",
+    "remove stereochemistry": _M + "for m in mols:\n    Chem.RemoveStereochemistry(m)\n"
+    "result = [Chem.MolToSmiles(m) for m in mols]",
+    "fragment smiles": _M + "result = [Chem.MolFragmentToSmiles(m, [0, 1, 2]) for m in mols if m.GetNumAtoms() > 2]",
+    "formal charge": _M + "result = [Chem.GetFormalCharge(m) for m in mols]",
+    "pdb block": _M + "result = [Chem.MolToPDBBlock(m) for m in mols]",
+    "element data": _HEAD + "t = Chem.GetPeriodicTable()\n"
+    "result = [(t.GetAtomicNumber(s), t.GetAtomicWeight(s), t.GetNOuterElecs(s), t.GetRcovalent(s))\n"
+    "          for s in ('C', 'N', 'O', 'S', 'Cl', 'Br')]",
+    "rdchem import path": "from rdkit import Chem\nfrom rdkit.Chem import rdchem, rdmolops, rdmolfiles\n"
+    "result = [rdmolfiles.MolToSmiles(rdmolfiles.MolFromSmiles(s)) for s in MOLS]\n"
+    "result += [rdchem.GetPeriodicTable().GetElementSymbol(8), rdmolops.GetFormalCharge(Chem.MolFromSmiles('[NH4+]'))]",
+    "enumerate stereoisomers": "from rdkit import Chem\n"
+    "from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers, StereoEnumerationOptions\n"
+    "opts = StereoEnumerationOptions(maxIsomers=16)\n"
+    "result = sorted(Chem.MolToSmiles(i) for i in EnumerateStereoisomers(Chem.MolFromSmiles('CC(O)C(N)C=CC'), options=opts))",
+    "embed and optimise": _HEAD + "from rdkit.Chem import AllChem\n"
+    "out = []\nfor s in MOLS[:8]:\n    m = Chem.AddHs(Chem.MolFromSmiles(s))\n"
+    "    cid = AllChem.EmbedMolecule(m, randomSeed=42)\n"
+    "    st = AllChem.MMFFOptimizeMolecule(m)\n"
+    "    out.append((cid, st, [round(float(v), 2) for v in m.GetConformer().GetPositions().ravel()]))\nresult = out",
+    "multiple conformers": _HEAD + "from rdkit.Chem import AllChem\n"
+    "m = Chem.AddHs(Chem.MolFromSmiles('CCCCCCO'))\np = AllChem.ETKDGv3()\np.randomSeed = 5\n"
+    "ids = AllChem.EmbedMultipleConfs(m, 3, p)\n"
+    "res = AllChem.MMFFOptimizeMoleculeConfs(m)\n"
+    "result = [list(ids), [(s, round(e, 3)) for s, e in res]]",
+    "2d coordinates": _HEAD + "from rdkit.Chem import rdDepictor\n"
+    "out = []\nfor s in MOLS:\n    m = Chem.MolFromSmiles(s)\n    rdDepictor.Compute2DCoords(m)\n"
+    "    out.append([round(float(v), 3) for v in m.GetConformer().GetPositions().ravel()])\nresult = out",
+    "gasteiger charges": _HEAD + "from rdkit.Chem import AllChem\n"
+    "out = []\nfor s in MOLS:\n    for m in (Chem.MolFromSmiles(s), Chem.AddHs(Chem.MolFromSmiles(s))):\n"
+    "        AllChem.ComputeGasteigerCharges(m)\n"
+    "        out.append([round(a.GetDoubleProp('_GasteigerCharge'), 6) for a in m.GetAtoms()])\nresult = out",
+    "butina": _FP + "from rdkit.ML.Cluster import Butina\n"
+    "d = []\nfor i in range(1, len(fps)):\n"
+    "    d += [1 - x for x in DataStructs.BulkTanimotoSimilarity(fps[i], fps[:i])]\n"
+    "result = [list(c) for c in Butina.ClusterData(d, len(fps), 0.6, isDistData=True)]",
+    "conformer editing": "from rdkit import Chem\nfrom rdkit.Geometry import Point3D\n"
+    "m = Chem.MolFromSmiles('CCO')\nc = Chem.Conformer(3)\n"
+    "for i in range(3):\n    c.SetAtomPosition(i, Point3D(i, 0.5 * i, 0))\n"
+    "m.AddConformer(c, assignId=True)\n"
+    "p = m.GetConformer().GetAtomPosition(2)\n"
+    "result = [m.GetNumConformers(), p.x, p.y, p.z]",
 }
