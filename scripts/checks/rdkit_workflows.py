@@ -269,4 +269,31 @@ WORKFLOWS: dict[str, str] = {
     "from rdkit.Chem.EnumerateStereoisomers import EnumerateStereoisomers, StereoEnumerationOptions\n"
     "opts = StereoEnumerationOptions(maxIsomers=16)\n"
     "result = sorted(Chem.MolToSmiles(i) for i in EnumerateStereoisomers(Chem.MolFromSmiles('CC(O)C(N)C=CC'), options=opts))",
+    "embed and optimise": _HEAD + "from rdkit.Chem import AllChem\n"
+    "out = []\nfor s in MOLS[:8]:\n    m = Chem.AddHs(Chem.MolFromSmiles(s))\n"
+    "    cid = AllChem.EmbedMolecule(m, randomSeed=42)\n"
+    "    st = AllChem.MMFFOptimizeMolecule(m)\n"
+    "    out.append((cid, st, [round(float(v), 2) for v in m.GetConformer().GetPositions().ravel()]))\nresult = out",
+    "multiple conformers": _HEAD + "from rdkit.Chem import AllChem\n"
+    "m = Chem.AddHs(Chem.MolFromSmiles('CCCCCCO'))\np = AllChem.ETKDGv3()\np.randomSeed = 5\n"
+    "ids = AllChem.EmbedMultipleConfs(m, 3, p)\n"
+    "res = AllChem.MMFFOptimizeMoleculeConfs(m)\n"
+    "result = [list(ids), [(s, round(e, 3)) for s, e in res]]",
+    "2d coordinates": _HEAD + "from rdkit.Chem import rdDepictor\n"
+    "out = []\nfor s in MOLS:\n    m = Chem.MolFromSmiles(s)\n    rdDepictor.Compute2DCoords(m)\n"
+    "    out.append([round(float(v), 3) for v in m.GetConformer().GetPositions().ravel()])\nresult = out",
+    "gasteiger charges": _HEAD + "from rdkit.Chem import AllChem\n"
+    "out = []\nfor s in MOLS:\n    for m in (Chem.MolFromSmiles(s), Chem.AddHs(Chem.MolFromSmiles(s))):\n"
+    "        AllChem.ComputeGasteigerCharges(m)\n"
+    "        out.append([round(a.GetDoubleProp('_GasteigerCharge'), 6) for a in m.GetAtoms()])\nresult = out",
+    "butina": _FP + "from rdkit.ML.Cluster import Butina\n"
+    "d = []\nfor i in range(1, len(fps)):\n"
+    "    d += [1 - x for x in DataStructs.BulkTanimotoSimilarity(fps[i], fps[:i])]\n"
+    "result = [list(c) for c in Butina.ClusterData(d, len(fps), 0.6, isDistData=True)]",
+    "conformer editing": "from rdkit import Chem\nfrom rdkit.Geometry import Point3D\n"
+    "m = Chem.MolFromSmiles('CCO')\nc = Chem.Conformer(3)\n"
+    "for i in range(3):\n    c.SetAtomPosition(i, Point3D(i, 0.5 * i, 0))\n"
+    "m.AddConformer(c, assignId=True)\n"
+    "p = m.GetConformer().GetAtomPosition(2)\n"
+    "result = [m.GetNumConformers(), p.x, p.y, p.z]",
 }

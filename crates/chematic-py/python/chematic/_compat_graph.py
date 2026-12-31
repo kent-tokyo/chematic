@@ -182,8 +182,10 @@ def _with_coords(found) -> "Mol | None":
     if found is None:
         return None
     native, coords = found
+    from ._compat_3d import Conformer
+
     mol = _from_rdkit_order(native)
-    mol._coords = coords
+    mol.AddConformer(Conformer._from(coords), assignId=True)
     return mol
 
 
@@ -202,7 +204,8 @@ def MolFromPDBFile(molFileName: str, sanitize: bool = True, removeHs: bool = Tru
 def MolToPDBBlock(mol: Mol, confId: int = -1, flavor: int = 0) -> str:
     if confId != -1 or flavor != 0:
         raise NotImplementedError("only confId=-1 and flavor=0 are supported")
-    return mol._mol.rdkit_pdb_block(mol._coords)
+    coords = mol.GetConformer()._xyz if mol._conformers else None
+    return mol._mol.rdkit_pdb_block(coords)
 
 
 def MolToPDBFile(mol: Mol, filename: str, confId: int = -1, flavor: int = 0) -> None:

@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `rdkit_compat`: conformers, `EmbedMolecule`, `EmbedMultipleConfs`, `ETKDGv3`,
+  MMFF optimization, `Compute2DCoords`, `ComputeGasteigerCharges`, Butina
+  clustering and `Point3D`, with the same results as RDKit 2026.9.3 in the
+  compared programs. Embedding needs explicit hydrogens.
 - `rdkit_compat`: `GetMolFrags`, `GetPeriodicTable`, `GetSymmSSSR`,
   `CanonicalRankAtoms`, `FindMolChiralCenters`, `RemoveStereochemistry`,
   `MolFragmentToSmiles`, `GetFormalCharge`, PDB and MOL2 reading, PDB writing,
