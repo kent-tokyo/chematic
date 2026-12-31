@@ -138,6 +138,34 @@ pub struct PySmilesWriter {
     writer: Option<chematic_mol::SmilesRecordWriter<std::io::BufWriter<std::fs::File>>>,
 }
 
+impl PySmilesWriter {
+    fn write_record(&mut self, mol: &Mol, smiles: Option<&str>) -> PyResult<()> {
+        let writer = self.writer.as_mut().ok_or_else(|| {
+            pyo3::exceptions::PyValueError::new_err("SmilesWriter is already closed")
+        })?;
+        let name = mol.props.get("_Name").cloned().unwrap_or_default();
+        let mut properties: Vec<(String, String)> = mol
+            .props
+            .iter()
+            .filter(|(k, _)| k.as_str() != "_Name")
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        properties.sort_unstable();
+        let record = chematic_mol::MoleculeRecord {
+            mol: (*mol.inner).clone(),
+            name,
+            properties,
+            coordinates_2d: None,
+            coordinates_3d: None,
+        };
+        match smiles {
+            Some(smiles) => writer.write_record_with_smiles(&record, smiles),
+            None => writer.write_record(&record),
+        }
+        .map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))
+    }
+}
+
 #[pymethods]
 impl PySmilesWriter {
     #[new]
@@ -180,27 +208,12 @@ impl PySmilesWriter {
     }
 
     fn write(&mut self, mol: &Mol) -> PyResult<()> {
-        let writer = self.writer.as_mut().ok_or_else(|| {
-            pyo3::exceptions::PyValueError::new_err("SmilesWriter is already closed")
-        })?;
-        let name = mol.props.get("_Name").cloned().unwrap_or_default();
-        let mut properties: Vec<(String, String)> = mol
-            .props
-            .iter()
-            .filter(|(k, _)| k.as_str() != "_Name")
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
-        properties.sort_unstable();
-        let record = chematic_mol::MoleculeRecord {
-            mol: (*mol.inner).clone(),
-            name,
-            properties,
-            coordinates_2d: None,
-            coordinates_3d: None,
-        };
-        writer
-            .write_record(&record)
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))
+        self.write_record(mol, None)
+    }
+
+    /// ``rdkit_compat``'s writer passes the SMILES spelling RDKit writes.
+    fn _write_with_smiles(&mut self, mol: &Mol, smiles: &str) -> PyResult<()> {
+        self.write_record(mol, Some(smiles))
     }
 
     /// Restrict (and order) which properties are written, mirroring RDKit's

@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **`rdkit_compat` writes SMILES as RDKit does.** `MolToSmiles` with default
+  options, `CanonSmiles`, `Mol.GetSmiles`, `SmilesWriter` and `TDTWriter` give
+  RDKit's string instead of chematic's own spelling, and raise `ValueError` for
+  a molecule RDKit's sanitization rejects. Stored strings from earlier versions
+  differ; `mol._mol.smiles` is the old spelling.
+
 ### Added
 
 - `chematic.rdkit_compat` takes more of RDKit's arguments: `RDKFingerprint`

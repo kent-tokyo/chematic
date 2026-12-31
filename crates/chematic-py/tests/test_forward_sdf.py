@@ -220,7 +220,7 @@ def test_v3000_matches_native_path_reader(api, tmp_path):
     assert len(actual) == len(expected) == 1
     assert actual[0].GetProp("_Name") == expected[0].GetProp("_Name")
     if api is Chem:
-        assert Chem.MolToSmiles(actual[0]) == expected[0].smiles
+        assert Chem.MolToSmiles(actual[0]) == expected[0].rdkit_smiles
     else:
         assert actual[0].smiles == expected[0].smiles
 
@@ -243,7 +243,7 @@ M  END
     expected = chematic.from_mol_block(block).smiles
     assert "@" in expected
     mol = next(api.ForwardSDMolSupplier(io.BytesIO((block + "$$$$\n").encode())))
-    assert (mol.smiles if api is chematic else api.MolToSmiles(mol)) == expected
+    assert (mol.smiles if api is chematic else mol._mol.smiles) == expected
 
 
 def test_empty_and_blank_stream(api):

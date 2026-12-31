@@ -80,6 +80,34 @@ pub(super) struct PyTdtWriter {
     num_mols: usize,
 }
 
+impl PyTdtWriter {
+    fn write_record(&mut self, mol: &Mol, smiles: Option<&str>) -> PyResult<()> {
+        let writer = self.writer.as_mut().ok_or_else(closed_error)?;
+        let name = mol.props.get("_Name").cloned().unwrap_or_default();
+        let mut properties: Vec<(String, String)> = mol
+            .props
+            .iter()
+            .filter(|(key, _)| key.as_str() != "_Name")
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        properties.sort_unstable();
+        let record = chematic_mol::MoleculeRecord {
+            mol: (*mol.inner).clone(),
+            name,
+            properties,
+            coordinates_2d: None,
+            coordinates_3d: None,
+        };
+        match smiles {
+            Some(smiles) => writer.write_record_with_smiles(&record, smiles),
+            None => writer.write_record(&record),
+        }
+        .map_err(io_error)?;
+        self.num_mols += 1;
+        Ok(())
+    }
+}
+
 #[pymethods]
 impl PyTdtWriter {
     #[new]
@@ -103,26 +131,12 @@ impl PyTdtWriter {
     }
 
     fn write(&mut self, mol: &Mol) -> PyResult<()> {
-        let writer = self.writer.as_mut().ok_or_else(closed_error)?;
-        let name = mol.props.get("_Name").cloned().unwrap_or_default();
-        let mut properties: Vec<(String, String)> = mol
-            .props
-            .iter()
-            .filter(|(key, _)| key.as_str() != "_Name")
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect();
-        properties.sort_unstable();
-        writer
-            .write_record(&chematic_mol::MoleculeRecord {
-                mol: (*mol.inner).clone(),
-                name,
-                properties,
-                coordinates_2d: None,
-                coordinates_3d: None,
-            })
-            .map_err(io_error)?;
-        self.num_mols += 1;
-        Ok(())
+        self.write_record(mol, None)
+    }
+
+    /// ``rdkit_compat``'s writer passes the SMILES spelling RDKit writes.
+    fn _write_with_smiles(&mut self, mol: &Mol, smiles: &str) -> PyResult<()> {
+        self.write_record(mol, Some(smiles))
     }
 
     #[pyo3(name = "SetProps")]
