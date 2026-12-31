@@ -12,3 +12,10 @@ assigned to atoms by the fit, and only the fitted coefficients and error widths
 are kept.
 
 Measured errors: `validation/results/nmr_shift_model-nmrexp-4.json`.
+
+A fixed set of molecules with scaffolds that the fit has not seen is in
+`validation/nmr_frozen_eval_v1.json`, and the training script leaves those
+scaffolds out. Errors of this model on it:
+`validation/results/nmr_frozen_eval-v1.json` (13C 3.22 ppm, 1H 0.32 ppm mean
+absolute error; higher than on the general set, 2.75 and 0.26). Measure with
+`scripts/validation/nmr_frozen_eval.py measure`.

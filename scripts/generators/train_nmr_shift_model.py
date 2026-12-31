@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit the additive 1H / 13C shift model of `chematic_chem::nmr_predict`.
 
-Needs numpy, scipy and pyarrow, and two downloads that are not committed:
+Needs numpy, scipy, pyarrow and chematic, and two downloads that are not committed:
 
 * NMRexp_10to24_1_1004.parquet (CC BY 4.0, https://zenodo.org/records/17296666)
   -- the only data the coefficients are fitted to.
@@ -38,6 +38,7 @@ import json
 import random
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -47,6 +48,10 @@ import scipy.sparse as sparse
 from scipy.sparse import linalg
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/validation"))
+from nmr_frozen_eval import digest, frozen_scaffolds, scaffold  # noqa: E402
+
+FROZEN_SCAFFOLDS = frozen_scaffolds()
 DUMPER = ROOT / "target/release/examples/nmr_features"
 DATA = ROOT / "crates/chematic-chem/src/nmr_data"
 RECORD = ROOT / "validation/results/nmr_shift_model-nmrexp-4.json"
@@ -71,6 +76,12 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def frozen(smiles: str) -> bool:
+    """Whether the molecule has a scaffold of the fixed evaluation set."""
+    found = scaffold(smiles)
+    return found is not None and digest(found) in FROZEN_SCAFFOLDS
 
 
 def held_out(smiles: str) -> bool:
@@ -159,7 +170,7 @@ def load_nmrexp(
     source.write_text("".join(f"{s.split()[0]}\n" for s, _ in rows))
     molecules = []
     for record, smiles, carbons in dump("smiles", source, work / "rows.tsv"):
-        if smiles in exclude:
+        if smiles in exclude or frozen(smiles):
             continue
         peaks = nmrexp_peaks(nucleus, rows[record][1])
         if peaks is None:
