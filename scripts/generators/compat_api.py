@@ -61,7 +61,20 @@ def public(owner) -> set[str]:
 def rdkit_arguments(function, name: str) -> list[str] | None:
     """Argument names from RDKit's docstring or Python signature, without the first."""
     if inspect.isfunction(function):
-        return list(inspect.signature(function).parameters)[1:]
+        parameters = list(inspect.signature(function).parameters.values())
+        forwarding = {inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD}
+        if parameters and all(p.kind in forwarding for p in parameters):
+            # ``lambda *x, **y: rdMolDescriptors.CalcX(*x, **y)``: CalcX's arguments.
+            for target in (f"_Calc{name}", f"Calc{name}"):
+                inner = getattr(rdMolDescriptors, target, None)
+                if inner is not None:
+                    return rdkit_arguments(inner, target)
+            return None
+        names = [p.name for p in parameters if p.kind not in forwarding][1:]
+        if function.__name__ == "<lambda>":
+            # ``lambda x, y=value:`` binds a loop variable; it is not an argument.
+            names = [n for n in names if n != "y"]
+        return names
     found: list[str] = []
     seen = False
     for line in (function.__doc__ or "").splitlines():

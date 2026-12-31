@@ -37,7 +37,7 @@ def test_canon_smiles_convenience_wrapper():
 
 def test_morgan_generator_rejects_unimplemented_modes():
     with pytest.raises(NotImplementedError):
-        rdFingerprintGenerator.GetMorganGenerator(countSimulation=True)
+        rdFingerprintGenerator.GetMorganGenerator(useBondTypes=False)
 
 
 def test_calc_num_hba_uses_rdkit_compatibility_profile():

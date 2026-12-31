@@ -332,10 +332,16 @@ fn smarts_match(smarts: &str, mol: &Mol, use_chirality: bool) -> PyResult<bool> 
 ///     # → [[3], [7], ...]   (one list per match; each element is a mol atom index)
 ///
 /// ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's
-/// default.
+/// default. ``uniquify=False`` keeps matches that cover the same atoms in a
+/// different order.
 #[pyfunction]
-#[pyo3(signature = (smarts, mol, use_chirality=true))]
-fn smarts_find(smarts: &str, mol: &Mol, use_chirality: bool) -> PyResult<Vec<Vec<usize>>> {
+#[pyo3(signature = (smarts, mol, use_chirality=true, uniquify=true))]
+fn smarts_find(
+    smarts: &str,
+    mol: &Mol,
+    use_chirality: bool,
+    uniquify: bool,
+) -> PyResult<Vec<Vec<usize>>> {
     let query =
         cached_smarts(smarts).map_err(|e| crate::errors::malformed("smarts", e.to_string()))?;
     let n = query.atom_count();
@@ -344,6 +350,7 @@ fn smarts_find(smarts: &str, mol: &Mol, use_chirality: bool) -> PyResult<Vec<Vec
         &mol.inner,
         &chematic_smarts::MatchConfig {
             use_chirality,
+            uniquify,
             ..Default::default()
         },
     )

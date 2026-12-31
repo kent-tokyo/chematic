@@ -5307,10 +5307,13 @@ def smarts_match(smarts: str, mol: Mol, use_chirality: bool = True) -> bool:
     """
     ...
 
-def smarts_find(smarts: str, mol: Mol, use_chirality: bool = True) -> list[list[int]]:
+def smarts_find(
+    smarts: str, mol: Mol, use_chirality: bool = True, uniquify: bool = True
+) -> list[list[int]]:
     """Return all substructure matches of a SMARTS pattern in a molecule.
 
     ``use_chirality=False`` ignores ``@`` and ``/`` in the pattern, like RDKit's default.
+    ``uniquify=False`` keeps matches that cover the same atoms in a different order.
 
     Each inner list contains atom indices (in query-atom order).
     Returns an empty list when there are no matches.
