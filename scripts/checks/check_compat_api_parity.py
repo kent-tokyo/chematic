@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import importlib
 import math
 import sys
 from pathlib import Path
@@ -76,7 +77,61 @@ def generator(name, method="GetFingerprint", **options):
     return call
 
 
+def module(side, name):
+    return importlib.import_module(f"{side.Chem.__name__}.{name}")
+
+
+def written(side, mol):
+    return side.Chem.MolToSmiles(mol, kekuleSmiles=True)
+
+
+def standardized(cls, method):
+    def call(side, m, _):
+        std = module(side, "MolStandardize.rdMolStandardize")
+        owner = getattr(std, cls)() if cls else std
+        return written(side, getattr(owner, method)(m))
+    return call
+
+
+def reaction(smarts):
+    def call(side, m, _):
+        sets = module(side, "AllChem").ReactionFromSmarts(smarts).RunReactants((m,))
+        out = set()
+        for products in sets:
+            for p in products:
+                side.Chem.SanitizeMol(p)
+            out.add(tuple(written(side, p) for p in products))
+        return sorted(out)
+    return call
+
+
+def murcko(side, m, _):
+    scaffold = module(side, "Scaffolds.MurckoScaffold")
+    return (scaffold.MurckoScaffoldSmiles(mol=m), scaffold.MurckoScaffoldSmiles(mol=m, includeChirality=True))
+
+
 CALLS = {
+    "MolToInchi": lambda s, m, _: s.Chem.MolToInchi(m),
+    "MolToInchiKey": lambda s, m, _: s.Chem.MolToInchiKey(m),
+    "MolFromInchi": lambda s, m, _: written(s, s.Chem.MolFromInchi(s.Chem.MolToInchi(m))),
+    "MurckoScaffoldSmiles": murcko,
+    "Cleanup": standardized(None, "Cleanup"),
+    "FragmentParent": standardized(None, "FragmentParent"),
+    "ChargeParent": standardized(None, "ChargeParent"),
+    "LargestFragmentChooser": standardized("LargestFragmentChooser", "choose"),
+    "Uncharger": standardized("Uncharger", "uncharge"),
+    "Normalizer": standardized("Normalizer", "normalize"),
+    "Reionizer": standardized("Reionizer", "reionize"),
+    "TautomerEnumerator.Canonicalize": standardized("TautomerEnumerator", "Canonicalize"),
+    "BRICSDecompose": lambda s, m, _: sorted(module(s, "BRICS").BRICSDecompose(m)),
+    "FindBRICSBonds": lambda s, m, _: list(module(s, "BRICS").FindBRICSBonds(m)),
+    "BreakBRICSBonds": lambda s, m, _: written(s, module(s, "BRICS").BreakBRICSBonds(m)),
+    # RDKit's RECAP takes minutes on large peptides.
+    "RecapDecompose": lambda s, m, _: m.GetNumAtoms() <= 35
+    and sorted(module(s, "Recap").RecapDecompose(m).GetLeaves()),
+    "RunReactants(amide)": reaction("[C:1](=[O:2])[OH]>>[C:1](=[O:2])NC"),
+    "RunReactants(hydrolysis)": reaction("[C:1](=[O:2])O[C:3]>>[C:1](=[O:2])O.[C:3]O"),
+    "RunReactants(alkene)": reaction("[C:1]=[C:2]>>[C:1](O)[C:2](O)"),
     "GetNumAtoms(onlyExplicit=False)": lambda s, m, _: m.GetNumAtoms(onlyExplicit=False),
     "GetNumBonds(onlyHeavy=False)": lambda s, m, _: m.GetNumBonds(onlyHeavy=False),
     "GetAromaticAtoms": lambda s, m, _: [a.GetIdx() for a in m.GetAromaticAtoms()],
@@ -148,6 +203,14 @@ def pair_calls(side, previous, current):
     out["count Tanimoto"] = side.S.TanimotoSimilarity(ca, cb, returnDistance=True)
     out["count Dice"] = side.S.DiceSimilarity(ca, cb)
     out["count Tversky"] = side.S.TverskySimilarity(ca, cb, 0.3, 0.7)
+    for name, options in (("FindMCS", {}), ("FindMCS(completeRingsOnly)", {"completeRingsOnly": True}),
+                          ("FindMCS(ringMatchesRingOnly)", {"ringMatchesRingOnly": True})):
+        try:
+            found = module(side, "rdFMCS").FindMCS([previous, current], timeout=5, **options)
+        except NotImplementedError:
+            continue
+        if not found.canceled:
+            out[name] = (found.numAtoms, found.numBonds)
     out["bit operators"] = (bits(a & b), bits(a | b), bits(a ^ b), bits(~a)[:20])
     return out
 
@@ -189,7 +252,7 @@ def main() -> int:
         if previous:
             a, b = run(pair_calls, RD, previous[0], theirs), run(pair_calls, OURS, previous[1], ours)
             if isinstance(a, dict) and isinstance(b, dict):
-                results += [(name, a[name], b[name]) for name in a]
+                results += [(name, a[name], b[name]) for name in a if name in b]
             else:
                 results.append(("similarities", a, b))
         for name, a, b in results:

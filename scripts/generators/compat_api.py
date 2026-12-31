@@ -17,7 +17,10 @@ from pathlib import Path
 
 from chematic import rdkit_compat as compat
 from rdkit import Chem, DataStructs
+from rdkit.Chem.MolStandardize import rdMolStandardize
+from rdkit.Chem.Scaffolds import MurckoScaffold
 from rdkit.Chem import (
+    BRICS, Recap, inchi, rdFMCS,
     AllChem, Crippen, Descriptors, Fragments, GraphDescriptors, Lipinski, MolSurf,
     MACCSkeys, QED, rdFingerprintGenerator, rdMolDescriptors,
 )
@@ -40,6 +43,12 @@ NAMESPACES = [
     ("Chem.Fragments", Fragments, compat.Fragments),
     ("Chem.QED", QED, compat.QED),
     ("Chem.MACCSkeys", MACCSkeys, compat.MACCSkeys),
+    ("Chem.inchi", inchi, compat.inchi),
+    ("Chem.Scaffolds.MurckoScaffold", MurckoScaffold, compat.MurckoScaffold),
+    ("Chem.MolStandardize.rdMolStandardize", rdMolStandardize, compat.rdMolStandardize),
+    ("Chem.BRICS", BRICS, compat.BRICS),
+    ("Chem.Recap", Recap, compat.Recap),
+    ("Chem.rdFMCS", rdFMCS, compat.rdFMCS),
     ("Chem.AllChem", AllChem, compat.AllChem),
     ("Chem.rdFingerprintGenerator", rdFingerprintGenerator, compat.rdFingerprintGenerator),
     ("DataStructs", DataStructs, compat.DataStructs),
