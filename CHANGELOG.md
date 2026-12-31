@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- `ecfp4`, `ecfp6`, their chiral and bit-info forms and `morgan_fp_counts` are
+  faster on a molecule whose rings are not computed yet. Results are unchanged.
+
 ### Fixed
 
 - A double bond in a distorted 3D structure no longer loses E/Z when the first

@@ -124,16 +124,16 @@ fn ecfp_environments_emitted(
     }
 
     let radius = config.radius.min(MAX_ECFP_RADIUS);
-    let ring_set = chematic_perception::find_sssr(mol);
+    let ring_atoms = chematic_perception::ring_atom_flags(mol);
     let chirality = config
         .use_chirality
-        .then(|| chirality_bytes(mol, &ring_set));
+        .then(|| chirality_bytes(mol, &ring_atoms));
     let bond_count = mol.bond_count();
 
     let mut current_invariants: Vec<u64> = Vec::with_capacity(n);
     for i in 0..n {
         let idx = AtomIdx(i as u32);
-        let id = initial_atom_id(mol, idx, &ring_set, chirality.as_deref(), invariant_mode);
+        let id = initial_atom_id(mol, idx, &ring_atoms, chirality.as_deref(), invariant_mode);
         emitted.push((i as u32, 0, id));
         current_invariants.push(id);
     }

@@ -9,8 +9,8 @@
 //! cross-library bit parity.
 
 use chematic_core::Molecule;
-use chematic_perception::find_sssr;
 use chematic_perception::with_perceived_aromaticity;
+use chematic_perception::{find_sssr, ring_atom_flags};
 
 use crate::bitvec::BitVec2048;
 use crate::ecfp::{EcfpInvariantMode, bond_type_int, fnv1a, initial_atom_id};
@@ -61,11 +61,12 @@ pub fn avalon_fp_with_config(mol: &Molecule, config: &AvalonConfig) -> BitVec204
         return fp;
     }
     let ring_set = find_sssr(mol);
+    let ring_atoms = ring_atom_flags(mol);
     let nbits = config.nbits;
 
     // 1. Atom features.
     for (idx, _) in mol.atoms() {
-        let id = initial_atom_id(mol, idx, &ring_set, None, EcfpInvariantMode::Chematic);
+        let id = initial_atom_id(mol, idx, &ring_atoms, None, EcfpInvariantMode::Chematic);
         set_feature_bytes(TAG_ATOM, &id.to_le_bytes(), &mut fp, nbits);
     }
 
