@@ -47,7 +47,7 @@ chematic 将依据分为三个层级，并为每项结论标明层级。
 | SDF 记录 | 拆分不会丢失任何行，恢复运行恰好得到剩余的记录。 | 15 万个随机输入 |
 | 3D 几何（精确有理数） | 最优 RMSD 与输入姿态无关。距离上下界平滑不会排除有效的几何构型。MMFF94 的 `dE/dr`、`dE/dθ` 和扭转项是能量的导数。旋转保持 R/S，镜像使其反转。 | 131 万个 MMFF94 原子对项；R/S 和 E/Z 为 1,378 个分子 |
 
-证明源码：[kekule](formal/kekule/README.md)、[graph](formal/graph/README.md)、[fp](formal/fp/README.md)、[sdf](formal/sdf/README.md)、[geom](formal/geom/README.md)。指纹位向量、SMILES 环编号和图的构建另有使用其他证明检查器的实验性证明（[rattle](formal/rattle/README.md)）。
+证明源码：[kekule](formal/kekule/README.md)、[graph](formal/graph/README.md)、[fp](formal/fp/README.md)、[sdf](formal/sdf/README.md)、[geom](formal/geom/README.md)。指纹位向量、SMILES 环编号和图的构建另有使用其他证明检查器的实验性证明（[rattle](formal/rattle/README.md)）。指纹位向量还有一项试验，在限定范围内直接验证 Rust 代码，不包括相似度计算（[kani](formal/kani/README.md)）。
 
 这项工作发现了真实的缺陷。MCS 穷举搜索曾可能返回偏小且依赖输入顺序的结果；Lean 检查器发现了该问题，在 1,778 个 ChEMBL 对中也有 4 个受影响，已在 v1.2.9 中修复。Kekulé 检查还发现 SMILES 解析器会接受与自身成键的原子（`C11`），同样已修复。每个项目还会在 Rust 代码中故意植入错误，并要求检查器将其发现。
 

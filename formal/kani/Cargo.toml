@@ -1,0 +1,12 @@
+# Standalone on purpose: not a member of the chematic workspace, so it never
+# affects workspace builds, tests, coverage, the MSRV or the release. See README.md.
+[workspace]
+
+[package]
+name = "chematic-kani"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }

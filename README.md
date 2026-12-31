@@ -45,7 +45,7 @@ chematic uses three levels of evidence and says which one a claim rests on.
 | SDF records | Splitting loses no line, and a resumed run gets exactly the remaining records. | 150,000 random inputs |
 | 3D geometry (exact rationals) | The best RMSD does not depend on the input poses. Bound smoothing never excludes a valid geometry. MMFF94 `dE/dr`, `dE/dθ` and torsion terms are derivatives of the energy. Rotations keep R/S and mirror images swap it. | 1.31 million MMFF94 pair terms, 1,378 molecules for R/S and E/Z |
 
-Sources: [kekule](formal/kekule/README.md), [graph](formal/graph/README.md), [fp](formal/fp/README.md), [sdf](formal/sdf/README.md), [geom](formal/geom/README.md). Experimental proofs of fingerprint bit vectors, SMILES ring labels and graph building use another proof checker ([rattle](formal/rattle/README.md)).
+Sources: [kekule](formal/kekule/README.md), [graph](formal/graph/README.md), [fp](formal/fp/README.md), [sdf](formal/sdf/README.md), [geom](formal/geom/README.md). Experimental proofs of fingerprint bit vectors, SMILES ring labels and graph building use another proof checker ([rattle](formal/rattle/README.md)). A trial checks the Rust code of the fingerprint bit vectors directly, within stated bounds and without the similarity scores ([kani](formal/kani/README.md)).
 
 This work has found real bugs. An exhaustive MCS search could return a result that was too small and depended on input order; the Lean checker found it, also on 4 of 1,778 ChEMBL pairs, and it was fixed in v1.2.9. The Kekulé check exposed a SMILES parser that accepted an atom bonded to itself (`C11`), also fixed. Each project also plants deliberate bugs in the Rust code and requires the checker to catch them.
 
