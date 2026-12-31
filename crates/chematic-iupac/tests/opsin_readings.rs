@@ -40,3 +40,28 @@ fn names_over_the_length_limit_are_refused() {
     assert!(opsin::read(&name).is_err());
     assert!(opsin::read_lenient(&name).is_err());
 }
+
+#[test]
+fn nitrido_replacement_preserves_the_remaining_attachment_sites() {
+    for (name, smiles) in [
+        // IUPAC Blue Book P-68.3.2.3.2.2: the methoxy and aryl groups both attach to P.
+        (
+            "4-(methoxyphosphoronitridoyl)benzene-1-sulfonic acid",
+            "COP(#N)C1=CC=C(C=C1)S(=O)(=O)O",
+        ),
+        ("phenylphosphononitridic acid", "N#P(O)C1=CC=CC=C1"),
+        ("nitridophosphoric acid", "N#P(O)O"),
+        // Generated probes for charge conversion and a non-phosphorus center.
+        ("phenylphosphononitridoylium", "N#[P+]C1=CC=CC=C1"),
+        ("arsoronitridoyl dichloride", "N#[As](Cl)Cl"),
+    ] {
+        let expected = canonical_smiles(&chematic_smiles::parse(smiles).unwrap());
+        for read in [opsin::read, opsin::read_lenient] {
+            let result = read(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(canonical_smiles(&result.molecule), expected, "{name}");
+        }
+    }
+    for read in [opsin::read, opsin::read_lenient] {
+        assert!(read("phenylphosphononitridoyl dichloride").is_err());
+    }
+}
