@@ -20,6 +20,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A policy that patch releases do not change default results, checked in CI on a
   fixed set of molecules.
 
+### Fixed
+
+- A double bond in a distorted 3D structure no longer loses E/Z when the first
+  substituent sticks out of the alkene plane, so the result does not depend on
+  the atom order.
+
 ## [1.4.1] - 2026-12-31
 
 **This release changes some results for the same input.** The API is compatible
