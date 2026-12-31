@@ -434,7 +434,7 @@ def test_tpsa_excludes_s_and_p_unless_asked():
 def test_mol_to_smiles_honours_its_options():
     # Expected strings are RDKit 2026.09.3's.
     mol = Chem.MolFromSmiles("C[C@H](F)c1cc[13cH]cc1")
-    assert Chem.MolToSmiles(mol) == mol._mol.smiles
+    assert Chem.MolToSmiles(mol) == "C[C@H](F)c1cc[13cH]cc1"
     assert Chem.MolToSmiles(mol, isomericSmiles=False) == "CC(F)c1ccccc1"
     assert Chem.MolToSmiles(mol, kekuleSmiles=True) == "C[C@H](F)C1=CC=[13CH]C=C1"
     assert Chem.MolToSmiles(mol, canonical=False) == "C[C@H](F)c1cc[13cH]cc1"
@@ -1418,3 +1418,18 @@ def test_from_mrv_block_with_coords_roundtrip():
     new_block = mol.to_mrv_block_with_coords(coords_2d, coords_3d)
     mol2, coords_2d_2, _ = chematic.from_mrv_block_with_coords(new_block)
     assert coords_2d_2 == coords_2d
+
+
+def test_default_smiles_is_rdkits_spelling(tmp_path):
+    mol = Chem.MolFromSmiles("OC(=O)c1ccccc1OC(C)=O")
+    expected = "CC(=O)Oc1ccccc1C(=O)O"
+    assert Chem.MolToSmiles(mol) == mol.GetSmiles() == expected
+    assert Chem.CanonSmiles("OC(=O)c1ccccc1OC(C)=O") == expected
+    out = tmp_path / "x.smi"
+    with Chem.SmilesWriter(str(out), includeHeader=False, nameHeader="") as writer:
+        writer.write(mol)
+    assert out.read_text(encoding="utf-8").strip() == expected
+    tdt = tmp_path / "x.tdt"
+    with Chem.TDTWriter(str(tdt)) as writer:
+        writer.write(mol)
+    assert f"$SMI<{expected}>" in tdt.read_text(encoding="utf-8")

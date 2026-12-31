@@ -22,6 +22,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 import chematic
@@ -125,37 +126,73 @@ def select(parquet: Path, sd: Path) -> None:
     }, separators=(",", ":")) + "\n")
 
 
+def match(mol, nucleus: str, measured: dict) -> "tuple[list, Counter]":
+    """The absolute errors of the measured shifts that have a prediction, and
+    the reasons why the others have none.
+
+    Predicted 1H shifts are listed under the carbon that carries the hydrogens,
+    but a record that draws its hydrogens gives the shift to the hydrogen atom.
+    """
+    report = chematic.predict_nmr_shifts(mol, nucleus)
+    predicted = {atom: p["shift"] for p in report["predictions"] for atom in p["atoms"]}
+    refused = {u["atom"]: u["reason"] for u in report["unsupported"]}
+    carrier = {}
+    if nucleus == "1H":
+        hydrogen = [row[1] == 1 for row in mol.atom_table]
+        for first, second, *_ in mol.bond_table:
+            for atom, other in ((first, second), (second, first)):
+                if hydrogen[atom] and not hydrogen[other]:
+                    carrier[atom] = other
+    errors, missing = [], Counter()
+    for atom, shift in measured.items():
+        atom = carrier.get(atom, atom)
+        if atom in predicted:
+            errors.append(abs(predicted[atom] - shift))
+        else:
+            missing[refused.get(atom, "atom_not_reported")] += 1
+    return errors, missing
+
+
+def summary(errors: list, missing: Counter) -> dict:
+    """Coverage and the error of the matched shifts, which says nothing about the
+    others: read the two together. The errors are ``None`` without a match."""
+    values = sorted(errors)
+    shifts = len(values) + sum(missing.values())
+
+    def at(fraction: float) -> "float | None":
+        return round(values[int(len(values) * fraction)], 3) if values else None
+
+    return {
+        "shifts": shifts,
+        "matched": len(values),
+        "coverage": round(len(values) / shifts, 4) if shifts else None,
+        "unmatched_by_reason": dict(sorted(missing.items())),
+        "matched_mae_ppm": round(sum(values) / len(values), 3) if values else None,
+        "matched_median_ppm": at(0.5),
+        "matched_p90_ppm": at(0.9),
+    }
+
+
 def measure(sd: Path) -> None:
     frozen = json.loads(FROZEN.read_text())
     if hashlib.sha256(sd.read_bytes()).hexdigest() != frozen["source_sha256"]:
         sys.exit("not the nmrshiftdb2 file the set was chosen from")
     wanted = set(frozen["records"])
     errors = {nucleus: [] for nucleus in NUCLEI}
-    shifts = dict.fromkeys(NUCLEI, 0)
+    missing = {nucleus: Counter() for nucleus in NUCLEI}
     molecules = dict.fromkeys(NUCLEI, 0)
     for record, _, block, spectra in measured_molecules(sd):
         if record not in wanted:
             continue
         mol = chematic.from_mol_block(block)
         for nucleus, measured in spectra.items():
-            predicted = {atom: p["shift"] for p in
-                         chematic.predict_nmr_shifts(mol, nucleus)["predictions"]
-                         for atom in p["atoms"]}
+            found, without = match(mol, nucleus, measured)
             molecules[nucleus] += bool(measured)
-            shifts[nucleus] += len(measured)
-            errors[nucleus] += [abs(predicted[a] - v) for a, v in measured.items() if a in predicted]
-    results = {}
-    for nucleus, values in errors.items():
-        values.sort()
-        results[nucleus] = {
-            "molecules": molecules[nucleus],
-            "shifts": shifts[nucleus],
-            "estimated": len(values),
-            "mae_ppm": round(sum(values) / len(values), 3),
-            "median_ppm": round(values[len(values) // 2], 3),
-            "p90_ppm": round(values[int(len(values) * 0.9)], 3),
-        }
-    record = {"schema_version": 1, "set": FROZEN.name,
+            errors[nucleus] += found
+            missing[nucleus] += without
+    results = {nucleus: {"molecules": molecules[nucleus],
+                         **summary(errors[nucleus], missing[nucleus])} for nucleus in NUCLEI}
+    record = {"schema_version": 2, "set": FROZEN.name,
               "method": chematic.predict_nmr_shifts(chematic.from_smiles("CC"), "13C")["method"],
               "results": results}
     RESULT.write_text(json.dumps(record, indent=2) + "\n")

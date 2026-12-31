@@ -767,12 +767,21 @@ impl<W: Write> TdtRecordWriter<W> {
     /// Write one record. The molecule's SMILES is serialized via
     /// [`chematic_smiles::write`].
     pub fn write_record(&mut self, record: &MoleculeRecord) -> std::io::Result<()> {
+        self.write_record_with_smiles(record, &chematic_smiles::write(&record.mol))
+    }
+
+    /// [`Self::write_record`] with the SMILES spelling chosen by the caller;
+    /// `smi` must describe `record.mol`.
+    pub fn write_record_with_smiles(
+        &mut self,
+        record: &MoleculeRecord,
+        smi: &str,
+    ) -> std::io::Result<()> {
         if self.wrote_any {
             writeln!(self.writer, "|")?;
         }
         self.wrote_any = true;
 
-        let smi = chematic_smiles::write(&record.mol);
         writeln!(self.writer, "$SMI<{smi}>")?;
 
         if let Some(tag) = &self.options.name_tag

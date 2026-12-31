@@ -15,7 +15,9 @@ import argparse
 import collections
 import importlib
 import math
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 from chematic import rdkit_compat as compat
@@ -110,7 +112,24 @@ def murcko(side, m, _):
     return (scaffold.MurckoScaffoldSmiles(mol=m), scaffold.MurckoScaffoldSmiles(mol=m, includeChirality=True))
 
 
+def written_files(side, m, _):
+    out = []
+    with tempfile.TemporaryDirectory() as directory:
+        for name, writer in (("x.smi", side.Chem.SmilesWriter), ("x.tdt", side.Chem.TDTWriter)):
+            path = f"{directory}/{name}"
+            handle = writer(path)
+            handle.write(m)
+            handle.close()
+            text = Path(path).read_text()
+            out.append(re.search(r"\$SMI<([^>]*)>", text).group(1) if "$SMI" in text
+                       else text.splitlines()[1].split()[0])
+    return out
+
+
 CALLS = {
+    "MolToSmiles": lambda s, m, _: s.Chem.MolToSmiles(m),
+    "CanonSmiles": lambda s, m, smi: s.Chem.CanonSmiles(smi),
+    "SmilesWriter, TDTWriter": written_files,
     "MolToInchi": lambda s, m, _: s.Chem.MolToInchi(m),
     "MolToInchiKey": lambda s, m, _: s.Chem.MolToInchiKey(m),
     "MolFromInchi": lambda s, m, _: written(s, s.Chem.MolFromInchi(s.Chem.MolToInchi(m))),

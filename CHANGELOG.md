@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [1.4.1] - 2027-01-01
+## [1.4.1] - 2026-12-31
 
 **This release changes some results for the same input.** The API is compatible
 with 1.4.0, so `pip install -U` and `cargo update` pick it up; compare or
@@ -19,7 +19,8 @@ has the full table with the call that keeps each old result.
   drug-like molecules get another value, and so do the rules that use it. The
   previous value is `tpsa_including_s_and_p`.
 - **Canonical tautomers and parents** (`canonical_tautomer`, `fragment_parent`,
-  `charge_parent`) are RDKit's. The previous ones are
+  `charge_parent`) are RDKit's. `canonical_tautomer` is also about 20 times
+  slower (0.6 ms per molecule). The previous ones are
   `native_canonical_tautomer`, `native_fragment_parent` and
   `native_charge_parent`.
 - **SMARTS stereo marks** (`@`, `/`) must agree with the molecule, so a query
@@ -28,6 +29,9 @@ has the full table with the call that keeps each old result.
   `topo_path` are refused: rebuild them from the structures. Fingerprints made
   from SDF, Mol blocks or Kekulé SMILES change; those made from aromatic SMILES
   do not.
+- **`rdkit_compat.MolToSmiles`** and the other `rdkit_compat` SMILES writers give
+  RDKit's string, so strings stored from earlier versions differ. The previous
+  spelling is `mol._mol.smiles`. The native API keeps its own spelling.
 - **Python `Mol.generate_3d()`** returns ETKDG coordinates, with the stereo of
   the molecule, in about 15 ms instead of 1.4 ms. The previous method is
   `generate_3d_dreiding()`.
@@ -37,6 +41,12 @@ has the full table with the call that keeps each old result.
   defaults.
 
 ### Changed
+
+- **`rdkit_compat` writes SMILES as RDKit does.** `MolToSmiles` with default
+  options, `CanonSmiles`, `Mol.GetSmiles`, `SmilesWriter` and `TDTWriter` give
+  RDKit's string instead of chematic's own spelling, and raise `ValueError` for
+  a molecule RDKit's sanitization rejects. Stored strings from earlier versions
+  differ; `mol._mol.smiles` is the old spelling.
 
 - **Canonical SMILES no longer adds E/Z to an unspecified double bond.**
   `F/C=C/C=CC(/Cl)=C/Br` (middle double bond unspecified) was written as
@@ -92,7 +102,9 @@ has the full table with the call that keeps each old result.
   and merges explicit hydrogen atoms. The CLI
   columns `parent_smiles` and `tautomer_smiles` follow. As in RDKit, a
   stereocentre through which a proton can move loses its configuration in the
-  canonical tautomer. The previous results are `native_canonical_tautomer`,
+  canonical tautomer. `canonical_tautomer` is slower than before: about 0.6 ms
+  instead of 0.03 ms per molecule on 120 molecules (Linux x86-64). The
+  previous results are `native_canonical_tautomer`,
   `native_fragment_parent` and `native_charge_parent` (WASM:
   `native_fragment_parent_json`, `native_charge_parent_json`). `standardize`,
   `super_parent`, `tautomer_parent` and the tautomer modes of canonical SMILES
@@ -208,10 +220,9 @@ has the full table with the call that keeps each old result.
 
 Results are unchanged.
 
-- RDKit's canonical tautomer (`canonical_tautomer`, `rdkit_canonical_tautomer`,
-  tautomer enumeration) is about 1.2 times as fast: products that differ only
-  in how their hydrogens are stored are written to SMILES once.
-- `fragment_parent` and `charge_parent` are about twice as fast.
+- `rdkit_canonical_tautomer` and tautomer enumeration are about 1.2 times as
+  fast: products that differ only in how their hydrogens are stored are written
+  to SMILES once.
 - Fingerprints and MCS on Kekulé or Mol block input perceive aromaticity once
   per molecule; later calls on the same molecule reuse it.
   `with_perceived_aromaticity` therefore returns `Cow::Borrowed` also when it
