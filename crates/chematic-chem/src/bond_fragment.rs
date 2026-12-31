@@ -55,6 +55,60 @@ fn is_ring_bond(mol: &Molecule, cut: BondIdx) -> bool {
     false
 }
 
+/// Above this many cuts, one low-link pass over the whole graph is cheaper than
+/// one BFS per cut.
+const LOW_LINK_MIN_CUTS: usize = 9;
+
+/// Per bond, whether it lies in a ring (is not a bridge), by one iterative
+/// Tarjan low-link pass. O(atoms + bonds).
+fn ring_bond_flags(mol: &Molecule) -> Vec<bool> {
+    const UNSEEN: usize = usize::MAX;
+    let mut disc = vec![UNSEEN; mol.atom_count()];
+    let mut low = vec![0; mol.atom_count()];
+    let mut ring = vec![true; mol.bond_count()];
+    let mut time = 0;
+    // (atom, bond used to enter it, next neighbour position)
+    let mut stack: Vec<(AtomIdx, Option<BondIdx>, usize)> = Vec::new();
+    for root in 0..mol.atom_count() {
+        if disc[root] != UNSEEN {
+            continue;
+        }
+        disc[root] = time;
+        low[root] = time;
+        time += 1;
+        stack.push((AtomIdx(root as u32), None, 0));
+        while let Some(top) = stack.last_mut() {
+            let (atom, via, next) = *top;
+            let a = atom.0 as usize;
+            if let Some(&(neighbor, edge)) = mol.neighbor_slice(atom).get(next) {
+                top.2 += 1;
+                if Some(edge) == via {
+                    continue;
+                }
+                let n = neighbor.0 as usize;
+                if disc[n] == UNSEEN {
+                    disc[n] = time;
+                    low[n] = time;
+                    time += 1;
+                    stack.push((neighbor, Some(edge), 0));
+                } else {
+                    low[a] = low[a].min(disc[n]);
+                }
+                continue;
+            }
+            stack.pop();
+            if let (Some(&(parent, _, _)), Some(edge)) = (stack.last(), via) {
+                let p = parent.0 as usize;
+                low[p] = low[p].min(low[a]);
+                if low[a] > disc[p] {
+                    ring[edge.0 as usize] = false;
+                }
+            }
+        }
+    }
+    ring
+}
+
 pub(crate) fn validate_graph(mol: &Molecule) -> Result<(), BondFragmentError> {
     if mol
         .atoms()
@@ -92,6 +146,7 @@ fn validate_cuts(
         return refuse("dummy labels must have one pair per cut");
     }
     let mut seen = HashSet::new();
+    let mut ring_flags = None;
     for &cut in cuts {
         if cut.0 as usize >= mol.bond_count() {
             return refuse(format!("bond index {} is out of range", cut.0));
@@ -102,7 +157,12 @@ fn validate_cuts(
         if mol.bond(cut).order != BondOrder::Single {
             return refuse(format!("bond {} is not a plain single bond", cut.0));
         }
-        if is_ring_bond(mol, cut) {
+        let in_ring = if cuts.len() < LOW_LINK_MIN_CUTS {
+            is_ring_bond(mol, cut)
+        } else {
+            ring_flags.get_or_insert_with(|| ring_bond_flags(mol))[cut.0 as usize]
+        };
+        if in_ring {
             return refuse(format!("bond {} is in a ring", cut.0));
         }
     }
