@@ -5,22 +5,22 @@ same. Ask the installed release for it and store it next to the bits:
 
 ```python
 import chematic
-chematic.fingerprint_version("ecfp4_chiral")   # 66816 (0x00010500)
+chematic.fingerprint_version("ecfp4_chiral")   # 66561 (0x00010401)
 ```
 
 ```rust
-assert_eq!(chematic_fp::fingerprint_version("mhfp"), Some(0x0001_0500));
+assert_eq!(chematic_fp::fingerprint_version("mhfp"), Some(0x0001_0401));
 ```
 
 ## What changed
 
-| Fingerprint (`Mol` method) | Up to 1.3.15 | 1.3.16 to 1.4.x | From 1.5.0 |
+| Fingerprint (`Mol` method) | Up to 1.3.15 | 1.3.16 to 1.4.0 | From 1.4.1 |
 |---|---|---|---|
-| `ecfp4_chiral`, `mhfp`, `layered_fp`, `erg` | `0x00010309` | `0x00010310` | `0x00010500` |
-| `ecfp4`, `ecfp6`, `fcfp4`, `topo_path` | `0x00010309` | `0x00010309` | `0x00010500` |
+| `ecfp4_chiral`, `mhfp`, `layered_fp`, `erg` | `0x00010309` | `0x00010310` | `0x00010401` |
+| `ecfp4`, `ecfp6`, `fcfp4`, `topo_path` | `0x00010309` | `0x00010309` | `0x00010401` |
 | `maccs`, `rdkit_ecfp4` | `0x00010309` | `0x00010309` | `0x00010309` |
 
-**1.5.0** perceives aromatic rings before computing the bits. Values made from
+**1.4.1** perceives aromatic rings before computing the bits. Values made from
 SMILES whose aromatic rings are all written as aromatic (`Oc1ccccc1`) stay the
 same: 0 of 20,000 canonical RDKit SMILES changed. Values made from Mol blocks,
 SDF files or Kekulé SMILES change; rebuild those. If you do not know how the
@@ -47,7 +47,7 @@ release, use the release number that wrote them and the table above.
 ## Saved search indexes
 
 An index snapshot records the fingerprint version of its profile. A snapshot of
-`ecfp4`, `ecfp6`, `ecfp4_chiral`, `fcfp4` or `topo_path` written before 1.5.0 is
+`ecfp4`, `ecfp6`, `ecfp4_chiral`, `fcfp4` or `topo_path` written before 1.4.1 is
 refused when loaded; rebuild it from the structures. Snapshots of `maccs` and
 `rdkit_ecfp4` load as before.
 `PreparedFingerprintIndex.inspect_snapshot(path)` shows the recorded version as
@@ -55,10 +55,10 @@ refused when loaded; rebuild it from the structures. Snapshots of `maccs` and
 
 ## Spelling of the input
 
-From 1.5.0, `C1=CC=C(C=C1)O`, `Oc1ccccc1` and a Mol block of phenol give the
+From 1.4.1, `C1=CC=C(C=C1)O`, `Oc1ccccc1` and a Mol block of phenol give the
 same bits: rings that RDKit's model calls aromatic are treated as aromatic
 however they were written. A ring written as aromatic stays aromatic even if
-RDKit's model disagrees. Before 1.5.0 the native fingerprints read the bonds as
+RDKit's model disagrees. Before 1.4.1 the native fingerprints read the bonds as
 written, so write all structures one way when you use an older release.
 
 ## Checks

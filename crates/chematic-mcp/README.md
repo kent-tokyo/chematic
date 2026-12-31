@@ -16,7 +16,7 @@ property ranges; see the [element search reference](../../docs/reference/element
 
 ### Without Rust: MCP Bundle
 
-Releases after 1.4.0 include `chematic-mcp-X.Y.Z.mcpb` on the
+Releases from 1.4.1 include `chematic-mcp-X.Y.Z.mcpb` on the
 [GitHub Releases page](https://github.com/kent-tokyo/chematic/releases/latest).
 Download it and open it with Claude Desktop (double-click it, or use Settings >
 Extensions > Advanced settings > Install Extension), or with another client that
@@ -37,7 +37,7 @@ To update, install the file of the newer release.
 ### With Cargo
 
 ```bash
-cargo install chematic-mcp --version 1.4.0 --locked
+cargo install chematic-mcp --version 1.4.1 --locked
 ```
 
 Ensure Cargo's binary directory is on `PATH` (`$CARGO_HOME/bin`, normally
@@ -65,7 +65,7 @@ cargo run -p chematic-mcp --release
 
 ```toml
 [dependencies]
-chematic-mcp = { version = "1.4.0", path = "../chematic-mcp" }
+chematic-mcp = { version = "1.4.1", path = "../chematic-mcp" }
 ```
 
 ## Transports and protocol

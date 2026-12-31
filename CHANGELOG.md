@@ -8,6 +8,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-31
+
+**This release changes some results for the same input.** The API is compatible
+with 1.4.0, so `pip install -U` and `cargo update` pick it up; compare or
+recompute stored values before you upgrade. [Upgrading](docs/reference/upgrading.md)
+has the full table with the call that keeps each old result.
+
+- **TPSA** (`tpsa`) leaves out S and P, like RDKit's default. About a quarter of
+  drug-like molecules get another value, and so do the rules that use it. The
+  previous value is `tpsa_including_s_and_p`.
+- **Canonical tautomers and parents** (`canonical_tautomer`, `fragment_parent`,
+  `charge_parent`) are RDKit's. `canonical_tautomer` is also about 20 times
+  slower (0.6 ms per molecule). The previous ones are
+  `native_canonical_tautomer`, `native_fragment_parent` and
+  `native_charge_parent`.
+- **SMARTS stereo marks** (`@`, `/`) must agree with the molecule, so a query
+  that has them can find fewer matches. `use_chirality=False` ignores them again.
+- **Saved fingerprint indexes** of `ecfp4`, `ecfp6`, `ecfp4_chiral`, `fcfp4` and
+  `topo_path` are refused: rebuild them from the structures. Fingerprints made
+  from SDF, Mol blocks or Kekulé SMILES change; those made from aromatic SMILES
+  do not.
+- **`rdkit_compat.MolToSmiles`** and the other `rdkit_compat` SMILES writers give
+  RDKit's string, so strings stored from earlier versions differ. The previous
+  spelling is `mol._mol.smiles`. The native API keeps its own spelling.
+- **Python `Mol.generate_3d()`** returns ETKDG coordinates, with the stereo of
+  the molecule, in about 15 ms instead of 1.4 ms. The previous method is
+  `generate_3d_dreiding()`.
+- **Fewer molecules are affected by** the isotope masses in `mw`, the canonical
+  SMILES of partly specified dienes, and the parse error for contradictory `/`
+  and `\` marks. Rust's `find_mcs*` and WASM's `standardize_smiles` have new
+  defaults.
+
 ### Changed
 
 - **`rdkit_compat` writes SMILES as RDKit does.** `MolToSmiles` with default
@@ -15,47 +47,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   RDKit's string instead of chematic's own spelling, and raise `ValueError` for
   a molecule RDKit's sanitization rejects. Stored strings from earlier versions
   differ; `mol._mol.smiles` is the old spelling.
-
-### Added
-
-- `chematic.rdkit_compat` takes more of RDKit's arguments: `RDKFingerprint`
-  and the atom-pair, torsion and RDKit generators (lengths, chirality, counts,
-  bounds), `MolToSmiles(allBondsExplicit=, allHsExplicit=, rootedAtAtom=)`,
-  `CanonSmiles(useChiral=)`, `MolFromSmiles(replacements=)`, `MolWt` and
-  `ExactMolWt(onlyHeavy=)`, `returnDistance=` on similarities.
-- Count fingerprints (`GetCountFingerprint`, `GetSparseCountFingerprint`), more
-  `DataStructs` similarities and bit-vector operators, atom and bond
-  properties, and more `Atom`, `Bond` and `RingInfo` queries.
-- `chematic.smarts_find(..., uniquify=False)`.
-- `rdkit_compat` has `Chem.inchi` (`MolToInchi`, `MolToInchiKey`,
-  `MolFromInchi`), `MurckoScaffold`, `rdMolStandardize`, `BRICS`, `Recap`,
-  `rdFMCS`, `AllChem.ReactionFromSmarts` and `RDLogger`, and `AllChem` offers
-  the `Chem` functions. Unsupported options raise. Products and standardized
-  molecules can list atoms in another order than RDKit, and FMCS SMARTS is
-  spelled differently.
-
-### Fixed
-
-- `rdkit_compat`'s `GetSubstructMatches(SMARTS, uniquify=False)` returned one
-  match per set of atoms; it now returns every one, like RDKit.
-- The compatibility list counted RDKit's forwarding wrappers (`*x, **y`) as
-  arguments named `y` that were missing. Counted correctly, the previous
-  version took all arguments of 295 names, not 184.
-
-### Performance
-
-Results are unchanged.
-
-- RDKit's canonical tautomer (`canonical_tautomer`, `rdkit_canonical_tautomer`,
-  tautomer enumeration) is about 1.2 times as fast: products that differ only
-  in how their hydrogens are stored are written to SMILES once.
-- `fragment_parent` and `charge_parent` are about twice as fast.
-- Fingerprints and MCS on Kekulé or Mol block input perceive aromaticity once
-  per molecule; later calls on the same molecule reuse it.
-  `with_perceived_aromaticity` therefore returns `Cow::Borrowed` also when it
-  adds flags; compare pointers to tell whether the input was left as it was.
-
-### Changed
 
 - **Canonical SMILES no longer adds E/Z to an unspecified double bond.**
   `F/C=C/C=CC(/Cl)=C/Br` (middle double bond unspecified) was written as
@@ -111,7 +102,9 @@ Results are unchanged.
   and merges explicit hydrogen atoms. The CLI
   columns `parent_smiles` and `tautomer_smiles` follow. As in RDKit, a
   stereocentre through which a proton can move loses its configuration in the
-  canonical tautomer. The previous results are `native_canonical_tautomer`,
+  canonical tautomer. `canonical_tautomer` is slower than before: about 0.6 ms
+  instead of 0.03 ms per molecule on 120 molecules (Linux x86-64). The
+  previous results are `native_canonical_tautomer`,
   `native_fragment_parent` and `native_charge_parent` (WASM:
   `native_fragment_parent_json`, `native_charge_parent_json`). `standardize`,
   `super_parent`, `tautomer_parent` and the tautomer modes of canonical SMILES
@@ -128,13 +121,23 @@ Results are unchanged.
   weights), `CalcNumRings` and `CalcNumAromaticRings`, `GetRingInfo`
   (symmetrized SSSR), and the bond indices of molecules read from SMILES.
 
-### Performance
-
-- The Linux x86-64 and AArch64 wheels are built with profile-guided
-  optimization. In a Linux x86-64 measurement, SMILES, ECFP4, SDF and 3D embedding
-  runs took 7–19% less time.
-
 ### Added
+
+- `chematic.rdkit_compat` takes more of RDKit's arguments: `RDKFingerprint`
+  and the atom-pair, torsion and RDKit generators (lengths, chirality, counts,
+  bounds), `MolToSmiles(allBondsExplicit=, allHsExplicit=, rootedAtAtom=)`,
+  `CanonSmiles(useChiral=)`, `MolFromSmiles(replacements=)`, `MolWt` and
+  `ExactMolWt(onlyHeavy=)`, `returnDistance=` on similarities.
+- Count fingerprints (`GetCountFingerprint`, `GetSparseCountFingerprint`), more
+  `DataStructs` similarities and bit-vector operators, atom and bond
+  properties, and more `Atom`, `Bond` and `RingInfo` queries.
+- `chematic.smarts_find(..., uniquify=False)`.
+- `rdkit_compat` has `Chem.inchi` (`MolToInchi`, `MolToInchiKey`,
+  `MolFromInchi`), `MurckoScaffold`, `rdMolStandardize`, `BRICS`, `Recap`,
+  `rdFMCS`, `AllChem.ReactionFromSmarts` and `RDLogger`, and `AllChem` offers
+  the `Chem` functions. Unsupported options raise. Products and standardized
+  molecules can list atoms in another order than RDKit, and FMCS SMARTS is
+  spelled differently.
 
 - **The MCP server installs without Rust.** Each GitHub Release now has
   `chematic-mcp-X.Y.Z.mcpb`, an MCP Bundle that Claude Desktop and other clients
@@ -184,6 +187,12 @@ Results are unchanged.
 
 ### Fixed
 
+- `rdkit_compat`'s `GetSubstructMatches(SMARTS, uniquify=False)` returned one
+  match per set of atoms; it now returns every one, like RDKit.
+- The compatibility list counted RDKit's forwarding wrappers (`*x, **y`) as
+  arguments named `y` that were missing. Counted correctly, the previous
+  version took all arguments of 295 names, not 184.
+
 - **Forked processes no longer read each other's records.** `SdfDataset`,
   `TrajectoryReader` indexing (`reader[i]`), the SMILES of a loaded fingerprint
   index and the Rust `VerifiedSnapshot` moved the file position and then read.
@@ -206,6 +215,22 @@ Results are unchanged.
 - `rdkit_compat`: `Descriptors.TPSA` and `CalcTPSA` return RDKit's value, which
   leaves out S and P unless `includeSandP=True`. `MolToSmiles` honours
   `isomericSmiles`, `kekuleSmiles` and `canonical`, which it ignored.
+
+### Performance
+
+Results are unchanged.
+
+- `rdkit_canonical_tautomer` and tautomer enumeration are about 1.2 times as
+  fast: products that differ only in how their hydrogens are stored are written
+  to SMILES once.
+- Fingerprints and MCS on Kekulé or Mol block input perceive aromaticity once
+  per molecule; later calls on the same molecule reuse it.
+  `with_perceived_aromaticity` therefore returns `Cow::Borrowed` also when it
+  adds flags; compare pointers to tell whether the input was left as it was.
+
+- The Linux x86-64 and AArch64 wheels are built with profile-guided
+  optimization. In a Linux x86-64 measurement, SMILES, ECFP4, SDF and 3D embedding
+  runs took 7–19% less time.
 
 ## [1.4.0] - 2026-12-30
 

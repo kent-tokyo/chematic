@@ -296,6 +296,16 @@ export class MolHandle {
     free(): void;
     [Symbol.dispose](): void;
     /**
+     * Non-standard InChI-like string (pure-Rust, starts with `InChI=1/`); not
+     * IUPAC standard InChI.
+     */
+    approximate_inchi(): string;
+    /**
+     * Non-standard InChIKey-shaped identifier (second block ends in `NA`); not
+     * a standard IUPAC InChIKey.
+     */
+    approximate_inchikey(): string;
+    /**
      * Number of aromatic rings (all ring atoms aromatic).
      */
     aromatic_ring_count(): number;
@@ -313,7 +323,9 @@ export class MolHandle {
      * Index-aligned pseudoatom labels as stable JSON.
      *
      * Real atoms are `null`; wildcard entries are objects with `kind`,
-     * `label`, and nullable `r_group_number` fields.
+     * `label`, and nullable `r_group_number` fields. A drawn element list has
+     * kind `element_list` and a label such as `[C,N]` or `[!C,N]`; the `G`
+     * label has kind `any_group`.
      */
     atom_pseudo_labels_json(): string;
     /**
@@ -569,12 +581,30 @@ export class MolHandle {
      */
     herg_risk_score(): number;
     /**
-     * Isotope distribution as JSON.
+     * Approximate neutral isotope distribution as JSON. Coordinates are not
+     * involved; `bin_width_da` and the three limits have the same meaning as
+     * the Rust API. Probability accounting is an estimate, not a certified
+     * per-peak bound. Browser work is capped at 10,000 retained peaks,
+     * 100,000 intermediate products and 5,000,000 interactions.
+     */
+    isotope_distribution_approximate_json(bin_width_da: number, max_discarded_probability: number, max_peaks: number, max_intermediate_peaks: number, max_interactions: number): string;
+    /**
+     * Bounded approximate isotope peaks using NUBASE2020 masses.
+     */
+    isotope_distribution_approximate_nubase2020_json(bin_width_da: number, max_discarded_probability: number, max_peaks: number, max_intermediate_peaks: number, max_interactions: number): string;
+    /**
+     * Neutral isotope distribution as JSON without fixed-decimal rounding.
      *
      * Returns `[{"mass":100.0,"abundance":0.9},...]` sorted by mass.
-     * `resolution`: m/z bin width in Da (e.g. `0.1` for nominal, `0.01` for high-res).
+     * `resolution` is the peak-merging threshold in Da. Output exceeding
+     * the WASM byte limit is rejected.
      */
     isotope_distribution_json(resolution: number): string;
+    /**
+     * Neutral isotope peaks using NUBASE2020 masses and RDKit abundances.
+     * Each JSON object has `mass` (u) and normalized `abundance` fields.
+     */
+    isotope_distribution_nubase2020_json(resolution: number): string;
     /**
      * Generate IUPAC systematic name for the molecule.
      *
@@ -583,6 +613,14 @@ export class MolHandle {
      * multi-functional groups, etc.).
      */
     iupac_name(): string;
+    /**
+     * IUPAC name with CIP stereo descriptors: `(R)-butan-2-ol`,
+     * `(E)-but-2-ene`, `(2R,3S)-3-methylpentan-2-ol`.
+     *
+     * Returns an empty string when the structure is outside the naming
+     * scope or a stereo descriptor cannot be given a locant.
+     */
+    iupac_name_stereo(): string;
     /**
      * Hall–Kier κ1 shape index.
      */
@@ -716,6 +754,13 @@ export class MolHandle {
      */
     pka_base_value(): number;
     /**
+     * Preset for poses close to crystal structures: 50 ETKDGv3 candidates,
+     * MMFF94 with a distance-dependent dielectric (ε = 4), at most 10
+     * conformers 1 Å apart. Same JSON as `compact_conformer_ensemble_json`.
+     * Opt-in; the other functions keep RDKit-compatible defaults.
+     */
+    pose_accuracy_conformers_json(random_seed: number): string;
+    /**
      * Atom indices of potential tetrahedral stereocenters.
      */
     potential_stereocenter_indices(): Uint32Array;
@@ -778,6 +823,13 @@ export class MolHandle {
      */
     rdkit_chiral_centers_json(include_unassigned: boolean): string;
     /**
+     * `AllChem.ConstrainedEmbed(mh, core, useTethers, randomseed=…)` with
+     * the core given as `coord_map_json` (`[[atom, [x, y, z]], ...]`).
+     * Returns `{"coordinates": [...], "rms": EmbedRMS}`. Refuses molecules
+     * with atoms that lack UFF parameters.
+     */
+    rdkit_constrained_embed_json(coord_map_json: string, random_seed: number, use_tethers: boolean): string;
+    /**
      * RDKit-compatible CXSMARTS.
      */
     rdkit_cx_smarts(): string;
@@ -792,6 +844,16 @@ export class MolHandle {
      */
     rdkit_embed_json(random_seed: number, max_iterations: number): string;
     /**
+     * `AllChem.EmbedMultipleConfs(mh, numConfs, randomSeed=…,
+     * pruneRmsThresh=…, coordMap=…)`: seeded ETKDGv3 conformers as JSON
+     * (failed attempts omitted). `prune_rms_thresh <= 0` keeps all;
+     * otherwise conformers within that heavy-atom RMSD of an earlier kept
+     * one are dropped, with symmetry-aware matching when `use_symmetry`.
+     * `coord_map_json` (`[[atom, [x, y, z]], ...]`) is optional. At most 256
+     * conformers.
+     */
+    rdkit_embed_multiple_confs_json(num_confs: number, random_seed: number, prune_rms_thresh: number, use_symmetry: boolean, coord_map_json?: string | null): string;
+    /**
      * Like `rdkit_embed_with_constraints_json`, selecting ETversion 1, 2,
      * or sequential Gaussian version 4. The constraints are soft bounds,
      * not guaranteed final distances.
@@ -803,11 +865,52 @@ export class MolHandle {
      */
     rdkit_embed_with_constraints_json(constraints_json: string, random_seed: number, max_iterations: number): string;
     /**
+     * `AllChem.EmbedMolecule(mh, coordMap=…, randomSeed=…)`: seeded ETKDGv3
+     * coordinates in which the mapped atoms keep their pairwise distances.
+     * `coord_map_json` is `[[atom, [x, y, z]], ...]`. The result is not
+     * superimposed on the map (see `rdkit_constrained_embed_json`). Call on
+     * an explicit-hydrogen, single-fragment molecule (at most 512 atoms).
+     */
+    rdkit_embed_with_coord_map_json(coord_map_json: string, random_seed: number, max_iterations: number): string;
+    /**
      * Seeded coordinates with independent experimental-torsion and basic
      * knowledge switches. Set (true, false) for plain ETDG. Call on an
      * explicit-hydrogen molecule. At most 512 atoms are accepted.
      */
     rdkit_embed_with_torsion_options_json(random_seed: number, max_iterations: number, use_exp_torsion_angle_prefs: boolean, use_basic_knowledge: boolean): string;
+    /**
+     * RDKit-compatible MMFF94/MMFF94s/UFF energy and minimization with
+     * restraints (`MMFFAddDistanceConstraint`, `…AngleConstraint`,
+     * `…TorsionConstraint`, `…PositionConstraint`, fixed points), the WASM
+     * form of Python's `MolecularForceField`.
+     *
+     * `spec_json` is `{"force_field": "MMFF94"|"MMFF94s"|"UFF",
+     * "max_iters": 200, "non_bonded_thresh": 100, "vdw_thresh": 10,
+     * "ignore_interfrag_interactions": true, "restraints": [...]}` (all
+     * optional). Restraints, in RDKit's argument order and units (Å,
+     * degrees, kcal/mol):
+     * `{"kind": "fixed", "atom": i}`,
+     * `{"kind": "distance", "atoms": [i, j], "relative": false, "min", "max", "force_constant"}`,
+     * `{"kind": "angle", "atoms": [i, j, k], …}`,
+     * `{"kind": "torsion", "atoms": [i, j, k, l], …}`,
+     * `{"kind": "position", "atom": i, "max_displacement", "force_constant"}`.
+     * Relative bounds and position restraints use the input coordinates.
+     * Returns `{"status", "energy", "coordinates"}`; `max_iters` 0 only
+     * evaluates the energy. UFF refuses atoms without parameters.
+     */
+    rdkit_force_field_optimize_json(coords_json: string, spec_json: string): string;
+    /**
+     * RDKit-compatible MMFF94 energy (`nonBondedThresh = 100`,
+     * `ignoreInterfragInteractions = true`) at `coords_json`, a JSON array of
+     * `[x, y, z]` in atom order. `variant` is `"MMFF94"` or `"MMFF94s"`.
+     */
+    rdkit_mmff_energy(coords_json: string, variant: string): number;
+    /**
+     * RDKit-compatible `MMFFOptimizeMolecule(maxIters = max_iters)` from
+     * `coords_json`; returns JSON `{status, energy, coordinates}` with
+     * RDKit's status (0 converged, 1 more iterations needed).
+     */
+    rdkit_mmff_optimize_json(coords_json: string, max_iters: number, variant: string): string;
     /**
      * RDKit MolHash by case-insensitive function name.
      */
@@ -831,6 +934,12 @@ export class MolHandle {
      * zero-based molecule atom order; omit them to write zero coordinates.
      */
     rdkit_pdb_block(coords_json?: string | null): string;
+    /**
+     * Indices of the conformers RDKit keeps for `pruneRmsThresh =
+     * threshold` (heavy-atom RMSD, in input order), as JSON. Each
+     * conformer has one `[x, y, z]` row per atom. At most 256 conformers.
+     */
+    rdkit_prune_conformers_by_rms_json(conformers_json: string, threshold: number, use_symmetry: boolean): string;
     /**
      * RDKit-compatible SMARTS in input atom order.
      */
@@ -887,17 +996,37 @@ export class MolHandle {
      */
     sum_estate(): number;
     /**
-     * InChI string representation of the molecule.
+     * @deprecated Not standard InChI. Use `to_standard_inchi`, or
+     * `approximate_inchi` for the same value under its new name.
      */
     to_inchi(): string;
     /**
-     * InChIKey (27-character identifier) for the molecule.
+     * @deprecated Not a standard InChIKey. Use `to_standard_inchikey`, or
+     * `approximate_inchikey` for the same value under its new name.
      */
     to_inchikey(): string;
     /**
-     * Topological polar surface area (Å²).
+     * Standard IUPAC InChI (`InChI=1S/...`) from the bundled IUPAC InChI
+     * library 1.07.5, the same output as the native builds. Throws when the
+     * library refuses the molecule. Needs the `standard-inchi` feature (on in
+     * the published npm package).
+     */
+    to_standard_inchi(): string;
+    /**
+     * Standard IUPAC InChIKey (`XXXXXXXXXXXXXX-XXXXXXXXSA-N`) of
+     * [`Self::to_standard_inchi`]. Throws when the library refuses the molecule.
+     */
+    to_standard_inchikey(): string;
+    /**
+     * Topological polar surface area (Å²): the N and O contributions, like
+     * RDKit's default.
      */
     tpsa(): number;
+    /**
+     * TPSA (Å²) with the S and P contributions as well (RDKit's
+     * `includeSandP=True`). Up to 1.4 this was `tpsa`.
+     */
+    tpsa_including_s_and_p(): number;
     /**
      * Experimentally retry short-angle UFF stalls using terminal heavy-atom moves.
      * Screened declared stereo and geometry are bounded diagnostics; unspecified
@@ -1089,6 +1218,57 @@ export class TetrahedralCleanupResult {
 }
 
 /**
+ * Ordered zero-based indices for extracting atoms from streamed frames.
+ * The caller must verify atom correspondence and unwrap periodic motion if
+ * needed. Input frames must all have `atom_count` atoms in the same order.
+ */
+export class TrajectoryAtomSelection {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(atom_count: number, indices: Uint32Array | number[]);
+    /**
+     * Project coordinates, velocities and forces in the requested order.
+     * Cell, time and step are retained. The returned offset and byte length
+     * still refer to the original, unprojected frame in the source file.
+     */
+    project(source: TrajectoryStreamFrame): TrajectoryStreamFrame;
+}
+
+/**
+ * Decode XTC, TRR or DCD frames from chunks pushed in file order. Call
+ * `push` per chunk, take frames with `next_frame` until it returns
+ * `undefined`, and call `finish` after the last chunk (it refuses a file
+ * that ends inside a frame). The file size is not limited.
+ * `dcd_cell_angles`: `"cosines"`, `"degrees"`, `"charmm-matrix"`, `"auto"`,
+ * or `"unambiguous"` to reject conflicting valid interpretations.
+ */
+export class TrajectoryChunkReader {
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * DCD header bytes once read (pass to [`read_trajectory_frame`]).
+     */
+    dcd_header(): Uint8Array | undefined;
+    /**
+     * End of input; returns the number of frames waiting.
+     */
+    finish(): number;
+    constructor(format: string, dcd_cell_angles: string);
+    /**
+     * The oldest waiting frame, or `undefined`.
+     */
+    next_frame(): TrajectoryStreamFrame | undefined;
+    /**
+     * Add the next chunk; returns the number of frames waiting.
+     */
+    push(chunk: Uint8Array | number[]): number;
+    /**
+     * Frames decoded so far (including those still waiting).
+     */
+    readonly frames_read: number;
+}
+
+/**
  * Online population RMSF. Align and unwrap frames before pushing.
  */
 export class TrajectoryRmsf {
@@ -1113,6 +1293,43 @@ export class TrajectoryRmsf {
 }
 
 /**
+ * One decoded frame and its byte span in the source.
+ */
+export class TrajectoryStreamFrame {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Cell vectors a, b, c as 9 numbers (Å), or `undefined`.
+     */
+    cell(): Float64Array | undefined;
+    /**
+     * Forces (kJ/(mol Å)), or `undefined`.
+     */
+    forces(): Float64Array | undefined;
+    /**
+     * Positions as `[x0, y0, z0, x1, ...]` (Å).
+     */
+    positions(): Float64Array;
+    /**
+     * Velocities (Å/ps), or `undefined` when the format has none.
+     */
+    velocities(): Float64Array | undefined;
+    readonly atom_count: number;
+    /**
+     * Bytes the frame occupies; `offset` and `byte_length` locate it for
+     * [`read_trajectory_frame`].
+     */
+    readonly byte_length: number;
+    /**
+     * Byte offset of the frame in the source.
+     */
+    readonly offset: number;
+    readonly step: number | undefined;
+    readonly time_ps: number | undefined;
+}
+
+/**
  * Return a copy of the molecule with all implicit hydrogens converted to explicit H atoms.
  */
 export function add_hydrogens(mol: MolHandle): MolHandle;
@@ -1128,6 +1345,33 @@ export function add_hydrogens(mol: MolHandle): MolHandle;
  * Returns `{"error":"..."}` on parse failure.
  */
 export function admet_profile_json(smiles: string): string;
+
+/**
+ * Non-standard InChI-like string from SMILES (pure-Rust, starts with
+ * `InChI=1/`). It is not IUPAC standard InChI and does not match standard
+ * InChI strings or keys. Use `standard_inchi_from_smiles` from a build with
+ * the `standard-inchi` feature for standard InChI.
+ *
+ * Returns `"error:<msg>"` on parse failure.
+ */
+export function approximate_inchi_from_smiles(smiles: string): string;
+
+/**
+ * Non-standard InChIKey-shaped identifier from SMILES (27 characters, second
+ * block ends in `NA`). It is not a standard IUPAC InChIKey and must not be
+ * compared with one. Use `standard_inchikey_from_smiles` from a build with
+ * the `standard-inchi` feature for database lookup.
+ *
+ * Returns `"error:<msg>"` on parse failure.
+ */
+export function approximate_inchikey_from_smiles(smiles: string): string;
+
+/**
+ * chematic's approximate Synthetic Accessibility Score (1 = easy, 10 = hard).
+ * It is not RDKit's SA score and the values are not comparable. `sa_score`
+ * was removed in 1.4.0: the 2.9 MB table behind RDKit's value is not in WASM.
+ */
+export function approximate_sa_score(mol: MolHandle): number;
 
 /**
  * AtomPair fingerprint as a bit-packed byte vector (256 bytes = 2048 bits).
@@ -1191,6 +1435,11 @@ export function bgf_record_json(text: string): string;
 export function boiled_egg_json(smiles: string): string;
 
 /**
+ * `BRICS.BreakBRICSBonds(mol)`: every BRICS bond cut and capped with `[n*]`.
+ */
+export function break_brics_bonds(mol: MolHandle): MolHandle;
+
+/**
  * Brenk structural-alert identifiers matched by `mol` as a JSON array.
  *
  * Returns `[]` when no alerts fire. Identifiers and ordering are identical to
@@ -1207,6 +1456,11 @@ export function brenk_matches_json(mol: MolHandle): string;
  * report.
  */
 export function brenk_report_json(smiles: string): string;
+
+/**
+ * `BRICS.BRICSDecompose`: sorted fragment SMILES as a JSON array.
+ */
+export function brics_decompose_json(mol: MolHandle, min_fragment_size: number, keep_non_leaf_nodes: boolean, single_pass: boolean): string;
 
 /**
  * Number of BRICS fragments produced by fragmenting the molecule.
@@ -1238,10 +1492,8 @@ export function brics_fragments_json(mol: MolHandle): string;
 export function butina_cluster_ecfp4_json(smiles_json: string, cutoff: number): string;
 
 /**
- * Canonical tautomer of `mol`.
- *
- * Applies a rule-based tautomer normalisation and returns the canonical form
- * as a new `MolHandle`.
+ * RDKit's canonical tautomer of `mol` (`TautomerEnumerator.Canonicalize`) as
+ * a new `MolHandle` with the same atom order.
  */
 export function canonical_tautomer(mol: MolHandle): MolHandle;
 
@@ -1312,13 +1564,13 @@ export function cdxml_document_projection_json_v1(cdxml: string): string;
 export function cdxml_to_smiles_json(cdxml: string): string;
 
 /**
- * Read all CDXML fragments with optional Bold/Hash/Dash stereo inference.
+ * Read all CDXML fragments with optional Bold/Hash stereo inference.
  * Retains the existing input/atom/fragment limits and JSON result shape.
  */
 export function cdxml_to_smiles_json_with_options(cdxml: string, infer_nondirectional_stereo: boolean): string;
 
 /**
- * Compute the charge Parent and return a status-shaped JSON result.
+ * Compute RDKit's charge Parent and return a status-shaped JSON result.
  */
 export function charge_parent_json(mol: MolHandle): string;
 
@@ -1356,11 +1608,21 @@ export function cip_assignments_accurate_json(mol: MolHandle): string;
 
 /**
  * CIP stereo assignments as a JSON array of `{atomIdx, cipCode}` objects.
+ * From 1.4.0 this is the accurate engine's output, equal to
+ * [`cip_assignments_accurate_json`] (before, the old fast labels, now
+ * [`cip_assignments_legacy_json`]).
  *
  * `cipCode` is one of `"R"`, `"S"`, `"E"`, or `"Z"`.
  * Returns `[]` for molecules with no specified stereocenters.
  */
 export function cip_assignments_json(mol: MolHandle): string;
+
+/**
+ * The old fast CIP labels, as a JSON array of `{atomIdx, cipCode}` objects.
+ * They disagree with RDKit's `rdCIPLabeler` on ring centres; for reproducing
+ * pre-1.4.0 output only.
+ */
+export function cip_assignments_legacy_json(mol: MolHandle): string;
 
 /**
  * Atoms the accurate CIP engine could not resolve a tetrahedral R/S for, as a JSON
@@ -1405,6 +1667,18 @@ export function compare_molecules_batch_json(smiles_batch: string, delimiter: st
 export function compare_molecules_json(smiles1: string, smiles2: string): string;
 
 /**
+ * Which molecules a SMARTS rewrite gains and loses, as JSON (the document
+ * of Python `compare_smarts_rewrite(...).to_json()` plus `unreadable`, the
+ * line numbers of SMILES that did not parse).
+ *
+ * `smiles` holds one molecule per line (a title may follow the SMILES;
+ * blank lines and `#` comments are skipped). `config_json` takes the
+ * options of [`explain_substructure_json`] and `examples` (explained
+ * molecules per direction, default 1, at most 16).
+ */
+export function compare_smarts_rewrite_json(old_smarts: string, new_smarts: string, smiles: string, config_json: string): string;
+
+/**
  * Compute an RDKit-style principal-axis transform from caller coordinates.
  *
  * Returns a row-major 4x4 JSON matrix. `center_json`, when supplied, must be
@@ -1422,6 +1696,17 @@ export function conformer_ensemble_json(mol: MolHandle, n: number, rmsd_threshol
  * Registered conversion formats as JSON: [{id, aliases, description, read, write}].
  */
 export function conversion_formats_json(): string;
+
+/**
+ * Convert and check every record (write alone, read back, compare). JSON
+ * with `accepted`, `rejected`, `output` (accepted records concatenated)
+ * and `records` (`index`, `title`, `accepted`, `output`, `diff`, `fields`,
+ * `error`). `policy`: `strict`, `allow_loss` or `report_only`, with optional
+ * `+title`, `+properties`, `+coordinates`, `+cell`, `+formal_charges`,
+ * `+partial_charges`, `+charge`, `+multiplicity`, `+energy`, `+residues`
+ * and/or `+dimensionality` requirements. CDX output is unavailable (binary).
+ */
+export function convert_checked_json(text: string, input_format: string, output_format: string, policy: string, file_name: string | null | undefined, all_frames: boolean, perceive_bonds: boolean): string;
 
 /**
  * Convert between common topology-bearing molecular formats.
@@ -1591,6 +1876,19 @@ export function depict_data_with_coords_json(mol: MolHandle, coords_json: string
 export function depict_reaction_svg(rxn_smiles: string): string;
 
 /**
+ * Reaction SVG with the shared reaction renderer (the one Python's
+ * `reaction_svg` uses): agents above the arrow, products drawn in their
+ * mapped reactant's orientation, and optional atom-map labels,
+ * per-reactant colors and reaction-centre highlight.
+ *
+ * `options_json` is a JSON object (or empty) with any of `showAgents`,
+ * `showAtomMaps`, `highlightByReactant`, `reactantColors` (array of CSS
+ * colors), `highlightReactionCenter`, `reactionCenterColor`,
+ * `alignProducts`, `dark`, `kekulize`, `background`.
+ */
+export function depict_reaction_svg_with_options(rxn_smiles: string, options_json: string): string;
+
+/**
  * Render a grid SVG from newline-separated SMILES (one per line).
  *
  * Lines that fail to parse are silently skipped.
@@ -1646,6 +1944,13 @@ export function dice_ecfp6(a: MolHandle, b: MolHandle): number;
  * Dice similarity between `a` and `b` using MACCS 166-bit fingerprints.
  */
 export function dice_maccs(a: MolHandle, b: MolHandle): number;
+
+/**
+ * Compare two molecules aspect by aspect: JSON with `same`, `worst`,
+ * `source_smiles`, `target_smiles` and `aspects` (`aspect`, `status`,
+ * `detail`, `source_atoms`), as Python `diff_molecules`.
+ */
+export function diff_molecules_json(source: MolHandle, target: MolHandle): string;
 
 export function dlpoly_config_from_record_json(json: string): string;
 
@@ -1728,6 +2033,16 @@ export function edit_reaction_document_json_v1(document_json: string, edit_json:
 export function eem_charges_json(mol: MolHandle, coords_json: string): string;
 
 /**
+ * Look up an element by English name or symbol, ignoring ASCII case.
+ * Returns a JSON object or `null` when the name is unknown. Numeric fields
+ * are `null` when unavailable. Atomic radii are van der Waals radii in pm;
+ * density is in g/cm³ at 0 °C and 1 atm. Group-style valence and
+ * outer-shell electron counts use different conventions; the former is
+ * not a prediction of the electrons in a particular chemical bond.
+ */
+export function element_info_json(query: string): string;
+
+/**
  * Run `embed_ensemble_v2` on `mol`'s own atom order (never canonicalizes/
  * reparses, same convention as `embed_pipeline_v2_json`). See the module doc
  * for the config JSON shape and the success/failure envelope shape.
@@ -1735,8 +2050,7 @@ export function eem_charges_json(mol: MolHandle, coords_json: string): string;
  * Never throws. Always returns a JSON string tagged `schemaVersion: 1` and
  * `ok: true`/`false`. `ok: false` covers both a WASM-level rejection
  * (oversized input, too many atoms, malformed/incomplete config JSON) and a
- * config `embed_ensemble_v2` itself rejects (currently only an invalid
- * `rmsdThreshold`) -- distinguished by `error.stage` /
+ * config or symmetry search `embed_ensemble_v2` rejects -- distinguished by `error.stage` /
  * `error.cause.kind`, same as `embed_pipeline_v2_json`.
  */
 export function embed_ensemble_v2_json(mol: MolHandle, config_json: string): string;
@@ -1766,6 +2080,25 @@ export function embed_ensemble_v2_json(mol: MolHandle, config_json: string): str
 export function embed_pipeline_v2_json(mol: MolHandle, config_json: string): string;
 
 /**
+ * Generate ensembles from a JSON array of SMILES using one WASM worker.
+ * Uses the same explicit configuration and per-attempt result format as
+ * `embed_ensemble_v2_json`. Every input has an independent result or error;
+ * coordinates and atom symbols share the output molecule's atom order.
+ */
+export function embed_smiles_batch_v2_json(smiles_json: string, config_json: string, add_hydrogens: boolean): string;
+
+/**
+ * Checked 3D coordinates from SMILES: hydrogens added, ETKDG, MMFF94, then
+ * bond-length, overlap and stereo checks.
+ *
+ * Returns JSON. `{"ok":true,"elements":[...],"coords":[[x,y,z],...],
+ * "parsed_atom_count":N,"mmff_energy":E}` (all hydrogens explicit), or
+ * `{"ok":false,"reason":"...","message":"..."}` with the reasons of the
+ * Python `embed_smiles_checked` plus `"too_large"`.
+ */
+export function embed_smiles_checked_json(smiles: string, num_confs: number, max_iterations: number, random_seed: number): string;
+
+/**
  * Enumerate a combinatorial library from a SMIRKS template and two fragment sets.
  *
  * Generates all products by combining every scaffold with every building block.
@@ -1778,14 +2111,16 @@ export function embed_pipeline_v2_json(mol: MolHandle, config_json: string): str
 export function enumerate_library_2way(template: string, scaffolds_smiles: string, building_blocks_smiles: string): string;
 
 /**
- * Enumerate all stereoisomers arising from unspecified tetrahedral stereocenters.
+ * Enumerate all stereoisomers arising from unspecified stereocenters and
+ * double bonds, like Python's `Mol.enumerate_stereoisomers`.
  *
- * Only considers carbon stereocenters without explicit `@`/`@@` annotation.
- * Already-specified centers and E/Z double-bond geometry are unchanged.
- * Returns a JSON array of canonical SMILES strings.
+ * Considers carbon, nitrogen, phosphorus and sulfur centers without `@`/`@@`
+ * and double bonds without E/Z. CH2 and carbons with identical terminal
+ * substituents are not centers. What is already specified stays unchanged.
+ * Returns a JSON array of objects with the canonical SMILES and identifiers.
  *
  * At most 2^6 = 64 combinations are enumerated; if more than 6 unspecified
- * centers are present this function returns a JS error to avoid combinatorial
+ * centers and double bonds are present this function returns a JS error to avoid combinatorial
  * explosion.
  */
 export function enumerate_stereo_isomers_json(mol: MolHandle): string;
@@ -1813,6 +2148,11 @@ export function erg_vec_json(mol: MolHandle): string;
 export function estate_indices_json(mol: MolHandle): string;
 
 /**
+ * Return a NUBASE2020 ground-state mass as JSON, or JSON null when absent.
+ */
+export function evaluated_nuclide_mass_json(atomic_number: number, mass_number: number): string;
+
+/**
  * Decode an RDKit atom code as stable JSON.
  *
  * Returns `{"symbol":"C","branchCount":3,"piElectronCount":1}`.
@@ -1823,6 +2163,24 @@ export function explain_rdkit_atom_code_json(code: number): string;
  * Decode a decimal legacy RDKit torsion code as stable JSON.
  */
 export function explain_rdkit_topological_torsion_code_json(code_decimal: string, size: number): string;
+
+/**
+ * Explain why `smarts` does or does not match `mol`, as JSON (the same
+ * document as Python `Mol.explain_substructure(...).to_json()` and the CLI
+ * `substructure --explain` `explanation` object).
+ *
+ * `config_json` takes `useChirality`, `useIsotopes`,
+ * `maxRelaxedConditions` (1-3), `maxAttempts` (at most 4096) and
+ * `visitBudget` (at most 1,000,000 per search); pass `"{}"` for defaults.
+ */
+export function explain_substructure_json(smarts: string, mol: MolHandle, config_json: string): string;
+
+/**
+ * SVG of `mol` for [`explain_substructure_json`]: atoms and bonds where a
+ * dropped condition failed are red, the rest of the embedding green, with
+ * atom indices shown.
+ */
+export function explain_substructure_svg(smarts: string, mol: MolHandle, config_json: string): string;
 
 /**
  * Extract an extxyz frame's coordinates, cell, per-atom properties and
@@ -1865,6 +2223,11 @@ export function fcfp6_bitvec(mol: MolHandle): Uint8Array;
 export function fchk_geometry_json(text: string): string;
 
 /**
+ * `BRICS.FindBRICSBonds`: JSON `[[a, b, "label_a", "label_b"], ...]` in RDKit's order.
+ */
+export function find_brics_bonds_json(mol: MolHandle): string;
+
+/**
  * Analyze a reaction SMILES and return the reaction center as JSON.
  *
  * JSON schema: `{ broken: [[a1,a2],...], formed: [[a1,a2],...], changed: [a,...] }`
@@ -1874,9 +2237,15 @@ export function fchk_geometry_json(text: string): string;
 export function find_reaction_center_json(reaction_smiles: string): string;
 
 /**
- * Compute the fragment Parent and return a status-shaped JSON result.
+ * Compute RDKit's fragment Parent and return a status-shaped JSON result.
  */
 export function fragment_parent_json(mol: MolHandle): string;
+
+/**
+ * Strict Gasteiger charges in atom order, refusing missing parameters or
+ * non-finite values instead of using the permissive zero-parameter fallback.
+ */
+export function gasteiger_charges_checked_json(mol: MolHandle): string;
 
 /**
  * Gasteiger-Marsili PEOE partial charges as a JSON array of f64.
@@ -1886,10 +2255,20 @@ export function gasteiger_charges_json(mol: MolHandle): string;
 /**
  * Generate 3D coordinates as raw JSON array [[x,y,z], ...].
  *
+ * RDKit-compatible ETKDG (seed 42), the same as `generate_3d_etkdg_coords_json`:
+ * the coordinates have the stereo of the molecule. DREIDING-minimised
+ * coordinates are returned when embedding fails.
+ *
  * Unlike `generate_3d_pdb`, this returns coordinates that can be passed
  * to descriptor functions like `whim_descriptors_json` or `shape_descriptors_json`.
  */
 export function generate_3d_coords_json(mol: MolHandle): string;
+
+/**
+ * Rough 3D coordinates from rule-based placement and DREIDING minimization
+ * (`generate_3d_coords_json` up to 1.4). Faster, but the stereo may be wrong.
+ */
+export function generate_3d_dreiding_coords_json(mol: MolHandle): string;
 
 /**
  * Generate 3D coordinates using ETKDG as raw JSON array [[x,y,z], ...].
@@ -1902,11 +2281,16 @@ export function generate_3d_etkdg_coords_json(mol: MolHandle): string;
 export function generate_3d_etkdg_minimized_pdb(mol: MolHandle): string;
 
 /**
- * Generate 3D coordinates using ETKDG (torsion angle preferences) and return PDB block.
- * ETKDG produces higher-quality conformations than rule-based DG by applying
- * experimental torsion angle preferences to common structural patterns.
+ * Generate 3D coordinates with RDKit-compatible ETKDG (seed 42) and return a PDB block.
+ * Falls back to DREIDING-minimised coordinates when embedding fails.
  */
 export function generate_3d_etkdg_pdb(mol: MolHandle): string;
+
+/**
+ * `generate_3d_etkdg_coords_json` with the method used:
+ * `{"coords":[...],"method":"etkdg"|"dreiding","etkdg_error":...}`.
+ */
+export function generate_3d_etkdg_report_json(mol: MolHandle): string;
 
 /**
  * Generate 3D coordinates from SMILES (raw distance geometry, no minimization).
@@ -1924,8 +2308,8 @@ export function generate_3d_from_smiles(smiles: string): string;
  * Generate energy-minimized 3D coordinates and return a PDB string.
  *
  * Runs distance-geometry placement followed by gradient-descent force-field
- * minimization.  Geometry quality is better than `generate_3d_pdb` for
- * flexible molecules; the force field is approximate (not MMFF94/UFF).
+ * minimization. Faster than `generate_3d_pdb`, but the stereo may be wrong;
+ * the force field is approximate (not MMFF94/UFF).
  */
 export function generate_3d_minimized_pdb(mol: MolHandle): string;
 
@@ -1945,7 +2329,9 @@ export function generate_3d_optimized_pdb(smiles: string): string;
 /**
  * Generate 3D coordinates for the molecule and return a PDB string.
  *
- * Coordinates are generated using distance-geometry placement with ring templates.
+ * RDKit-compatible ETKDG (seed 42), the same as `generate_3d_etkdg_pdb`: the
+ * coordinates have the stereo of the molecule. DREIDING-minimised coordinates
+ * are returned when embedding fails.
  * Returns heavy-atom PDB (HETATM records, no explicit H).
  */
 export function generate_3d_pdb(mol: MolHandle): string;
@@ -2103,16 +2489,14 @@ export function hdf_json(mol: MolHandle, dim: number, radius: number, seed: bigi
 export function identify_functional_groups(mol: MolHandle): string;
 
 /**
- * Generate InChI string from SMILES.
- *
- * Returns `"error:<msg>"` on parse failure.
+ * @deprecated Not standard InChI. Use `standard_inchi_from_smiles` for database
+ * lookup, or `approximate_inchi_from_smiles` for the same value under its new name.
  */
 export function inchi_from_smiles(smiles: string): string;
 
 /**
- * Generate InChIKey from SMILES (27-character identifier).
- *
- * Returns `"error:<msg>"` on parse failure.
+ * @deprecated Not standard InChI. Use `standard_inchikey_from_smiles` for database
+ * lookup, or `approximate_inchikey_from_smiles` for the same value under its new name.
  */
 export function inchikey_from_smiles(smiles: string): string;
 
@@ -2129,6 +2513,13 @@ export function invert_stereocenter_at(mol: MolHandle, atom_idx: number): MolHan
  * Returns `true` if the SMILES string can be parsed without error.
  */
 export function is_valid_smiles(s: string): boolean;
+
+/**
+ * Return a JSON array of `[mass_number, mass_da, natural_abundance]` tuples.
+ * Abundance is a fraction or null if no positive value is reported. Null does
+ * not imply instability. Half-lives and stability are not included.
+ */
+export function isotope_catalog_json(atomic_number: number): string;
 
 /**
  * Compute the isotope Parent and return a status-shaped JSON result.
@@ -2304,7 +2695,7 @@ export function maxmin_picks_ecfp4_json(smiles_json: string, n: number): string;
  * MCS SMARTS with status, preserving atom and bond query alternatives.
  *
  * Uses the same JSON input and configuration as `mcs_smiles_json_with_config`.
- * Set `bondCountFirst` to maximize bonds first, then atoms. Set `rdkitView`
+ * `bondCountFirst` (default `true`) maximizes bonds first, then atoms. Set `rdkitView`
  * to search RDKit-parity aromatic and cleanup views, with fallible preparation
  * outside the search timeout; the query describes the prepared graphs.
  * Charge and isotope predicates are preserved. `matchChiralTag` retains
@@ -2315,6 +2706,7 @@ export function mcs_smarts_json_with_config(smiles_json: string, config_json: st
 
 /**
  * Maximum Common Substructure of a set of molecules, returned as a canonical SMILES string.
+ * Uses RDKit `FindMCS` defaults (`CompareOrder` bonds, bond-first).
  *
  * `smiles_json` — a JSON array of at least 2 SMILES strings.
  * Returns the MCS SMILES, or `"null"` when no common substructure was found.
@@ -2327,15 +2719,20 @@ export function mcs_smiles_json(smiles_json: string): string;
  *
  * `smiles_json` — JSON array of at least 2 SMILES strings.
  * `config_json` — a JSON object with any subset of `McsConfig`'s fields
- * (camelCase keys, all optional, defaulting to `McsConfig::default()`):
+ * (camelCase keys, all optional; `bondCompare` defaults to `"order"` and
+ * `bondCountFirst` to `true`, RDKit `FindMCS` defaults, the rest to
+ * `McsConfig::default()`):
  * `matchBonds`, `minAtoms`, `timeoutMs`, `ringMatchesRingOnly`,
  * `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
  * `"rdkit_any_heavy_atom"` |
- * `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
+ * `"any"` | `"isotopes"`), `bondCompare` (`"order"` | `"order_or_aromatic"` | `"any"`),
+ * `bondCountFirst`,
  * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`,
  * `maxSearchNodes`, and the RDKit FMCS options `threshold` (fraction of
  * inputs that must contain the MCS), `matchValences`, `ringCompare`
- * (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`.
+ * (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`. With
+ * `timeoutMs` and no `maxSearchNodes`, the timeout alone bounds the search
+ * (as in RDKit `FindMCS`); otherwise the default node limit applies.
  *
  * Returns a JSON object with `smiles`, `wasTimedOut`, and
  * `wasResourceLimited`. `smiles` is `null` when there is no common
@@ -2389,6 +2786,15 @@ export function minimize_mmff94_json(mol: MolHandle, max_iter: number): string;
  * Returns JSON: {"energy":E,"rmsd":R,"converged":true,"iterations":N} or {"error":"..."}.
  */
 export function minimize_mmff94_lbfgs_json(mol: MolHandle, max_iter: number): string;
+
+/**
+ * MMFF94 optimization that says whether it worked.
+ *
+ * Returns `{"status":"...","coords":[...],"energy":E|null,"detail":...,
+ * "implicit_hydrogens":bool}` with the statuses of the Python
+ * `Mol.minimize_mmff94_report`, or `{"ok":false,...}` for unreadable input.
+ */
+export function minimize_mmff94_report_json(mol: MolHandle, coords_json: string, max_iterations: number): string;
 
 /**
  * Minimise a molecule's geometry using the Universal Force Field (UFF).
@@ -2573,7 +2979,7 @@ export function mol_from_ccd(text: string, allow_stereo_loss: boolean): MolHandl
 export function mol_from_cdxml(cdxml: string): MolHandle;
 
 /**
- * Read the first CDXML fragment, optionally inferring Bold/Hash/Dash stereo.
+ * Read the first CDXML fragment, optionally inferring Bold/Hash stereo.
  * Non-directional displays are heuristic: ambiguous or degenerate drawings
  * remain unassigned. `false` has the same behavior as `mol_from_cdxml`.
  */
@@ -2843,6 +3249,31 @@ export function mrc_grid_json(bytes: Uint8Array | number[], origin_policy: strin
 export function murcko_scaffold(mol: MolHandle): MolHandle;
 
 /**
+ * Read an English chemical name (`(2R)-butan-2-ol`, `ethyl
+ * 4-aminobenzoate`) into a `MolHandle`, offline.
+ *
+ * Returns a JS error that says what could not be read and where; an
+ * unsupported or ambiguous name is never guessed.
+ */
+export function name_to_mol(name: string): MolHandle;
+
+/**
+ * Canonical tautomer of `mol` by chematic's own rules (`canonical_tautomer`
+ * up to 1.4). It keeps stereocenters.
+ */
+export function native_canonical_tautomer(mol: MolHandle): MolHandle;
+
+/**
+ * Charge Parent by chematic's own rules (`charge_parent_json` up to 1.4).
+ */
+export function native_charge_parent_json(mol: MolHandle): string;
+
+/**
+ * Fragment Parent by chematic's own rules (`fragment_parent_json` up to 1.4).
+ */
+export function native_fragment_parent_json(mol: MolHandle): string;
+
+/**
  * Find the k nearest neighbours of a query SMILES in a list of db SMILES.
  *
  * `db_smiles_json`: JSON array of SMILES strings, e.g. `["CC","c1ccccc1"]`.
@@ -2898,6 +3329,12 @@ export function nucleic_acid_apply_json_command(document_json: string, command_j
  * document or `ok: false` and a typed error category.
  */
 export function nucleic_acid_validate_json(document_json: string): string;
+
+/**
+ * JSON union of RDKit isotope masses and NUBASE2020 ground-state lifetimes.
+ * Missing fields are null. Lifetime values preserve source qualifiers and units.
+ */
+export function nuclide_info_json(atomic_number: number): string;
 
 /**
  * Total hydrogen nuclei: explicit nodes plus attached bracket/inferred H.
@@ -2974,6 +3411,13 @@ export function orca_input_to_json(text: string): string;
  * document this crate constructs.
  */
 export function orca_output_to_json(text: string): string;
+
+/**
+ * PAINS alerts restricted to RDKit FilterCatalog families: `families` is a
+ * string of `A`, `B` and/or `C` (e.g. `"AB"`). Returns JSON
+ * `[[name, [atom, ...]], ...]`.
+ */
+export function pains_matches_in_families_json(mol: MolHandle, families: string): string;
 
 /**
  * PAINS structural alert names matched by `mol` as a JSON array.
@@ -3241,6 +3685,35 @@ export function parse_shelx_json(text: string): string;
 export function parse_smiles(s: string): MolHandle;
 
 /**
+ * Parse a SMILES string, reading `@` and `@@` at a centre with a lone pair as
+ * if the lone pair were a hydrogen written in the bracket, like Open Babel,
+ * Indigo and CDK.
+ *
+ * Two kinds of centre come out as the mirror image of `parse_smiles`: one
+ * written first (`[S@](=O)(C)CC`), and one with single bonds only and exactly
+ * one ring-closure digit (`CC1CC[S@+]1[O-]`).
+ */
+export function parse_smiles_lone_pair_as_hydrogen(s: string): MolHandle;
+
+/**
+ * Parse a SMILES string, reading `@` and `@@` at a centre with a lone pair
+ * (three ligands, no hydrogen: S, P, Se, As, N) like RDKit.
+ *
+ * Same as `parse_smiles`; the name states the choice.
+ */
+export function parse_smiles_lone_pair_rdkit(s: string): MolHandle;
+
+/**
+ * Parse a SMILES string the way RDKit's `Chem.MolFromSmiles` reads it into a
+ * `MolHandle`.
+ *
+ * `parse_smiles` keeps the molecule as written; this removes hydrogens
+ * written as atoms, perceives aromaticity and drops stereo marks that encode
+ * nothing, so SMARTS matches and canonical SMILES compare with RDKit's.
+ */
+export function parse_smiles_rdkit(s: string): MolHandle;
+
+/**
  * Read a bounded UniChem XYZ record as editable JSON. Coordinate fields are decimal strings
  * retaining precision and signed zero in Angstrom.
  */
@@ -3346,6 +3819,16 @@ export function pharmacophore_record_tanimoto_json(left: string, right: string):
 export function pipeline_v2_stereo_safe_config_json(force_field: string, ring_torsion_policy: string): string;
 
 /**
+ * Evaluate a caller-supplied classical point-charge potential grid.
+ *
+ * `request_json` contains `sites` (`position` in Å and `charge_e` in
+ * elementary charges), `origin`, `axes` (three step vectors in Å), `shape`
+ * and `epsilon_r`. Values are volts, with the third index varying fastest.
+ * This is not a quantum electron-density potential. Requires `surface`.
+ */
+export function point_charge_potential_grid_json(request_json: string): string;
+
+/**
  * Cartesian coordinates from a PQR file, in the SAME atom order
  * [`mol_from_pqr`] returns topology for. Returns JSON `[[x,y,z],...]` (Å).
  */
@@ -3364,6 +3847,25 @@ export function pqr_infer_element(group_pdb: string, res_name: string, atom_name
  * [`chematic_mol::PqrAtomRecord`]'s doc comment for each field's meaning.
  */
 export function pqr_to_json(text: string): string;
+
+/**
+ * First-order 1H splitting for each signal of the 1H shift prediction (JSON).
+ *
+ * `signals` holds `atoms`, `hydrogens`, `shift`, `multiplicity`,
+ * `diastereotopic`, `exchangeable_neighbor` and `couplings` (`atoms`,
+ * `hydrogens`, `kind`, `j_min`, `j_max` in Hz); `unsupported` lists atoms
+ * without a shift. J ranges are typical rule-based values, not fitted ones.
+ */
+export function predict_h1_splitting(mol: MolHandle): string;
+
+/**
+ * Estimate the `"13C"` or `"1H"` NMR shifts of a molecule (JSON).
+ *
+ * `predictions` holds one entry per set of equivalent atoms with `atoms`,
+ * `nuclei`, `shift` and `uncertainty` in ppm; `unsupported` lists atoms left
+ * without a value and why. Model terms were fitted to NMRexp (CC BY 4.0).
+ */
+export function predict_nmr_shifts(mol: MolHandle, nucleus: string): string;
 
 /**
  * Predict pKa for all ionizable sites in a molecule.
@@ -3449,6 +3951,21 @@ export function qcschema_validate_atomic_input(json: string): string;
 export function qcschema_validate_atomic_result(json: string): string;
 
 /**
+ * The eight QED desirabilities (`QED.ads`) of `properties`.
+ */
+export function qed_desirabilities(properties: Float64Array | number[]): Float64Array;
+
+/**
+ * `QED.properties`: `[MW, ALOGP, HBA, HBD, PSA, ROTB, AROM, ALERTS]`.
+ */
+export function qed_properties(mol: MolHandle): Float64Array;
+
+/**
+ * `QED.qed(mol, w=weights)`; `weights` has 8 entries in property order.
+ */
+export function qed_weighted(mol: MolHandle, weights: Float64Array | number[]): number;
+
+/**
  * Generate `count` random SMILES from a SMILES string using the given seed.
  * Atoms are permuted based on xorshift64 RNG. Each variant should parse back
  * to the same molecule. Returns a JSON array of SMILES strings.
@@ -3480,6 +3997,11 @@ export function rdkit_atom_code(mol: MolHandle, atom_index: number, branch_subtr
  * simulation. Counts are returned as sorted [identifier, count] arrays.
  */
 export function rdkit_atom_pair_config_detail_json(mol: MolHandle, options_json: string): string;
+
+/**
+ * RDKit `CanonicalRankAtoms(mol, breakTies, includeChirality, includeIsotopes)`.
+ */
+export function rdkit_canonical_rank_atoms(mol: MolHandle, break_ties: boolean, include_chirality: boolean, include_isotopes: boolean): Uint32Array;
 
 /**
  * RDKit's full 2D descriptor list (`Descriptors.CalcMolDescriptors`,
@@ -3610,6 +4132,12 @@ export function rdkit_rdk_bitvec_ignoring_atoms(mol: MolHandle, ignored_atoms: U
 export function rdkit_rdk_config_detail_json(mol: MolHandle, options_json: string): string;
 
 /**
+ * RDKit `FindAllSubgraphsOfLengthN` (or `FindUniqueSubgraphsOfLengthN` when
+ * `unique`): bond-index lists of the sanitized RDKit model as JSON.
+ */
+export function rdkit_subgraphs_of_length_json(mol: MolHandle, length: number, use_hs: boolean, unique: boolean, use_bo: boolean): string;
+
+/**
  * Pack a JSON array of atom indices into RDKit's legacy torsion code.
  *
  * The decimal string return type avoids losing precision in JavaScript's
@@ -3657,6 +4185,27 @@ export function reaction_document_to_rxn_v1(document_json: string): string;
 export function reaction_smarts_match(smarts: string, reaction_smiles: string): boolean;
 
 /**
+ * Read a four-dimensional DCD without dropping its fourth component. The
+ * returned JSON frames contain `positions`, `cell` and `fourth`. The source
+ * program defines the meaning and units of the fourth component. Files with
+ * both fixed atoms and fourth coordinates are not supported.
+ */
+export function read_dcd_four_dimensional_json(data: Uint8Array | number[], dcd_cell_angles: string): string;
+
+/**
+ * Decode a later frame from a fixed-atom DCD trajectory using positions from
+ * its first frame. `reference_positions` is a flat Float64Array in Å, from
+ * the same unchanged trajectory. The caller is responsible for matching it
+ * to the source; incorrect reference coordinates cannot be detected here.
+ */
+export function read_fixed_dcd_frame(bytes: Uint8Array | number[], dcd_header: Uint8Array | number[], reference_positions: Float64Array | number[], dcd_cell_angles: string): TrajectoryStreamFrame;
+
+/**
+ * Read concatenated GRO text as JSON records with common frames and source text.
+ */
+export function read_gro_trajectory_json(text: string): string;
+
+/**
  * Every structure of a file as JSON (title, atomic_numbers, positions,
  * cell, charges, energy, properties, residues, and `smiles` of the graph,
  * with bonds perceived for coordinate-only formats).
@@ -3669,11 +4218,40 @@ export function read_structures_json(text: string, input_format: string, file_na
 export function read_structures_json_with_tolerance(text: string, input_format: string, file_name: string | null | undefined, all_frames: boolean, bond_tolerance: number): string;
 
 /**
+ * Decode exactly one frame from its bytes (for random access: record
+ * `offset` / `byte_length` while streaming once, then read
+ * `blob.slice(offset, offset + byte_length)`). DCD needs the file's header
+ * bytes from `TrajectoryChunkReader.dcd_header()`.
+ */
+export function read_trajectory_frame(bytes: Uint8Array | number[], format: string, dcd_header: Uint8Array | number[] | null | undefined, dcd_cell_angles: string): TrajectoryStreamFrame;
+
+/**
  * Read every frame of an XTC, TRR or DCD file; returns a JSON array of
  * frames. `dcd_cell_angles`: `"cosines"` (CHARMM/NAMD, chematic) or
- * `"degrees"`.
+ * `"degrees"`, `"charmm-matrix"`, or heuristic `"auto"`. The heuristic can
+ * misclassify an ambiguous positive shape matrix. `"unambiguous"` rejects
+ * conflicting numerically valid interpretations. Pass `"auto"` as the
+ * format to detect XTC, TRR or DCD from the header.
  */
 export function read_trajectory_json(data: Uint8Array | number[], format: string, dcd_cell_angles: string): string;
+
+/**
+ * Read frames and report TRR fields omitted by the common representation.
+ * The report does not audit XTC/DCD headers or numeric precision.
+ */
+export function read_trajectory_with_source_losses_json(data: Uint8Array | number[], format: string, dcd_cell_angles: string): string;
+
+/**
+ * Read TRR frames as JSON, retaining lambda, virial, pressure and precision.
+ * Positions/cell are in Å, velocities in Å/ps and forces in kJ/(mol nm).
+ */
+export function read_trr_native_json(data: Uint8Array | number[]): string;
+
+/**
+ * `Recap.RecapDecompose`: JSON `{nodes:[{smiles,children,parents}], leaves, all_children}`;
+ * node 0 is the input, `leaves` is the standard RECAP fragment set.
+ */
+export function recap_decompose_json(mol: MolHandle, min_fragment_size: number): string;
 
 /**
  * Return a copy of the molecule with all explicit hydrogen atoms removed.
@@ -3851,11 +4429,6 @@ export function rxn_document_from_rxn(text: string): string;
 export function rxn_document_to_rxn(document_json: string): string;
 
 /**
- * Synthetic Accessibility Score (1 = easy, 10 = hard).
- */
-export function sa_score(mol: MolHandle): number;
-
-/**
  * Screen a batch of SMILES strings (JSON string output).
  * Returns per-record results including pass/fail with error details.
  * Includes MaxMin diversity picking and Butina clustering by default.
@@ -3897,7 +4470,7 @@ export function sdf_from_records_json(smiles_json: string, names_json: string, p
  *
  * `offset` is the zero-based input record to start at and `batch_size` is
  * bounded by [`crate::WASM_MAX_BATCH_ITEMS`]. Invalid records stay inline as
- * `status: "rejected"`; callers can stop requesting later batches to cancel
+ * `status: "rejected"` and a parser `error` string; callers can stop requesting later batches to cancel
  * work without a background queue or hidden buffering.
  */
 export function sdf_records_batch_json(sdf: string, offset: number, batch_size: number): string;
@@ -3925,6 +4498,14 @@ export function sdf_to_records_json(sdf: string): string;
  * Invalid records are represented as `null` in the array.
  */
 export function sdf_to_smiles_json(sdf: string): string;
+
+/**
+ * Search by a JSON object containing optional `period`, `group`, `block`,
+ * `category` and `min_electronegativity`. Returns an array of atomic numbers
+ * and symbols in atomic-number order. Missing electronegativity does not
+ * match a minimum. Unknown fields and invalid block names are rejected.
+ */
+export function search_elements_json(query: string): string;
 
 /**
  * Apply an explicit Markush selection command to a semantic model JSON.
@@ -4013,6 +4594,9 @@ export function slogp_vsa_json(mol: MolHandle): string;
  * Returns JSON array of arrays of atom indices (sorted, 0-based).
  * Example: `[[0,1,2],[3,4,5]]` — two matches.
  * Returns `"[]"` if no match. Returns a JS error on invalid SMARTS.
+ * Isotopes in the query are checked, as in RDKit (`[13C]` does not match an
+ * unlabelled carbon); use `smarts_match_atoms_with_config` with
+ * `{"useIsotopes": false}` to ignore them.
  */
 export function smarts_match_atoms(smarts: string, mol: MolHandle): string;
 
@@ -4020,13 +4604,14 @@ export function smarts_match_atoms(smarts: string, mol: MolHandle): string;
  * Like `smarts_match_atoms` but with explicit chirality matching control.
  *
  * When `use_chirality=true`, SMARTS chirality primitives `[@]` and `[@@]` are
- * matched against the target molecule's stereochemistry. When `false`, chirality
- * is ignored (RDKit default).
+ * matched against the target molecule's stereochemistry, as in `smarts_match_atoms`.
+ * When `false`, chirality is ignored (RDKit default).
  */
 export function smarts_match_atoms_with_chirality(smarts: string, mol: MolHandle, use_chirality: boolean): string;
 
 /**
- * Match SMARTS with optional `useChirality` and `useIsotopes` JSON flags.
+ * Match SMARTS with optional `useChirality` (default `true`) and
+ * `useIsotopes` (default `true`, as in RDKit) JSON flags.
  * Returns sorted atom indices for each hit. The existing WASM match and visit
  * limits apply. Pass `{}` to use the default settings.
  */
@@ -4118,9 +4703,28 @@ export function smr_vsa_json(mol: MolHandle): string;
 export function sssr_rings_json(mol: MolHandle): string;
 
 /**
+ * Standard IUPAC InChI (`InChI=1S/...`) from SMILES, computed by the bundled
+ * IUPAC InChI library 1.07.5 (the same output as the native builds, unlike
+ * the non-standard [`inchi_from_smiles`]). Throws on a parse error or when
+ * the library refuses the molecule. Needs the `standard-inchi` feature (on
+ * in the published npm package).
+ */
+export function standard_inchi_from_smiles(smiles: string): string;
+
+/**
+ * Standard IUPAC InChIKey (`XXXXXXXXXXXXXX-XXXXXXXXSA-N`) from SMILES; see
+ * [`standard_inchi_from_smiles`].
+ */
+export function standard_inchikey_from_smiles(smiles: string): string;
+
+/**
  * Standardize a SMILES string and return the canonical SMILES of the result.
  *
- * Applies: largest fragment extraction → charge neutralization.
+ * Same as Python `Mol.standardize()` and Rust `standardize` with the default
+ * options: keeps every fragment, neutralizes charges, removes explicit
+ * hydrogens and picks the canonical tautomer. For other choices use
+ * `standardize_smiles_report_json`; up to 1.4 this function kept the largest
+ * fragment and neutralized it, which are its first two flags.
  * Returns `"error:<msg>"` on parse failure.
  */
 export function standardize_smiles(smiles: string): string;
@@ -4353,6 +4957,13 @@ export function torsion_scan_json(mol: MolHandle, atom_i: number, atom_j: number
  */
 export function trajectory_aligned_rmsd(reference_json: string, mobile_json: string, selection_json: string): number;
 
+/**
+ * Map PDB ATOM/HETATM source rows to explicit trajectory indices.
+ * Both row arguments are JSON arrays of zero-based indices. The caller must
+ * verify that the supplied row mapping matches the trajectory atom order.
+ */
+export function trajectory_pdb_selection_json(pdb: string, selected_rows_json: string, frame_to_row_json: string, allow_metadata_loss: boolean): string;
+
 export function v3000_sgroups_json(block: string): string;
 
 /**
@@ -4497,6 +5108,11 @@ export function write_fract_from_json(json: string): string;
  * Write current fields. Duplicate/unknown keys and unsupported semantics refuse.
  */
 export function write_gpr_from_json(json: string): string;
+
+/**
+ * Write JSON GRO records, preserving source labels and titles.
+ */
+export function write_gro_trajectory(records_json: string, precision: number): string;
 
 /**
  * Write current fields without rescaling; unknown or duplicate keys refuse.
@@ -4652,6 +5268,11 @@ export function write_smiles(mol: MolHandle): string;
 export function write_trajectory(frames_json: string, format: string): Uint8Array;
 
 /**
+ * Write native TRR frames from JSON, using each frame's precision.
+ */
+export function write_trr_native(frames_json: string): Uint8Array;
+
+/**
  * Serialize validated edited fields; duplicate/unknown JSON keys refuse.
  */
 export function write_unixyz_from_json(json: string): string;
@@ -4711,7 +5332,10 @@ export interface InitOutput {
     readonly __wbg_rdkitsearchindex_free: (a: number, b: number) => void;
     readonly __wbg_smilesbatchstreamhandle_free: (a: number, b: number) => void;
     readonly __wbg_tetrahedralcleanupresult_free: (a: number, b: number) => void;
+    readonly __wbg_trajectoryatomselection_free: (a: number, b: number) => void;
+    readonly __wbg_trajectorychunkreader_free: (a: number, b: number) => void;
     readonly __wbg_trajectoryrmsf_free: (a: number, b: number) => void;
+    readonly __wbg_trajectorystreamframe_free: (a: number, b: number) => void;
     readonly add_hydrogens: (a: number) => number;
     readonly admet_profile_json: (a: number, b: number) => [number, number];
     readonly annotatedmolhandle_add_conformer: (a: number, b: number, c: number, d: number) => [number, number, number];
@@ -4747,6 +5371,9 @@ export interface InitOutput {
     readonly annotatedmolhandle_to_fasta_json: (a: number) => [number, number, number, number];
     readonly annotatedmolhandle_to_molblock_json: (a: number, b: number) => [number, number, number, number];
     readonly annotatedmolhandle_to_sequence: (a: number) => [number, number];
+    readonly approximate_inchi_from_smiles: (a: number, b: number) => [number, number];
+    readonly approximate_inchikey_from_smiles: (a: number, b: number) => [number, number];
+    readonly approximate_sa_score: (a: number) => number;
     readonly atom_pair_bitvec: (a: number) => [number, number];
     readonly autocorr_2d_json: (a: number) => [number, number];
     readonly autocorr_3d_json: (a: number) => [number, number];
@@ -4755,8 +5382,10 @@ export interface InitOutput {
     readonly bgf_from_record_json: (a: number, b: number) => [number, number, number, number];
     readonly bgf_record_json: (a: number, b: number) => [number, number, number, number];
     readonly boiled_egg_json: (a: number, b: number) => [number, number];
+    readonly break_brics_bonds: (a: number) => [number, number, number];
     readonly brenk_matches_json: (a: number) => [number, number];
     readonly brenk_report_json: (a: number, b: number) => [number, number, number, number];
+    readonly brics_decompose_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly brics_fragment_count: (a: number) => number;
     readonly brics_fragments_json: (a: number) => [number, number];
     readonly butina_cluster_ecfp4_json: (a: number, b: number, c: number) => [number, number, number, number];
@@ -4775,10 +5404,12 @@ export interface InitOutput {
     readonly chemdraw_block_report_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly cip_assignments_accurate_json: (a: number) => [number, number];
     readonly cip_assignments_json: (a: number) => [number, number];
+    readonly cip_assignments_legacy_json: (a: number) => [number, number];
     readonly cip_unresolved_json: (a: number) => [number, number];
     readonly cleanup_mol: (a: number) => [number, number, number];
     readonly compare_molecules_batch_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly compare_molecules_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly compare_smarts_rewrite_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
     readonly compute_canonical_transform_from_coords_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly conformer_ensemble_json: (a: number, b: number, c: number) => [number, number];
     readonly conformerhandle_add_generated_conformer: (a: number) => number;
@@ -4792,6 +5423,7 @@ export interface InitOutput {
     readonly conformerhandle_new: (a: number, b: number) => [number, number, number];
     readonly conformerhandle_remove_conformer: (a: number, b: number) => number;
     readonly conversion_formats_json: () => [number, number];
+    readonly convert_checked_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number, number];
     readonly convert_common_format: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly convert_formats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number, number];
     readonly convert_formats_with_tolerance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number, number];
@@ -4810,6 +5442,7 @@ export interface InitOutput {
     readonly depict_data_json: (a: number) => [number, number];
     readonly depict_data_with_coords_json: (a: number, b: number, c: number) => [number, number];
     readonly depict_reaction_svg: (a: number, b: number) => [number, number, number, number];
+    readonly depict_reaction_svg_with_options: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly depict_svg_grid: (a: number, b: number, c: number) => [number, number];
     readonly depict_svg_grid_highlighted: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly depictoptions_clear_label_colors: (a: number) => void;
@@ -4834,6 +5467,7 @@ export interface InitOutput {
     readonly dice_ecfp4: (a: number, b: number) => number;
     readonly dice_ecfp6: (a: number, b: number) => number;
     readonly dice_maccs: (a: number, b: number) => number;
+    readonly diff_molecules_json: (a: number, b: number) => [number, number];
     readonly dlpoly_config_from_record_json: (a: number, b: number) => [number, number, number, number];
     readonly dlpoly_config_record_json: (a: number, b: number) => [number, number, number, number];
     readonly dlpoly_history_from_json: (a: number, b: number) => [number, number, number, number];
@@ -4847,27 +5481,37 @@ export interface InitOutput {
     readonly edit_cdxml_document_json_v1: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly edit_reaction_document_json_v1: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly eem_charges_json: (a: number, b: number, c: number) => [number, number];
+    readonly element_info_json: (a: number, b: number) => [number, number];
     readonly embed_ensemble_v2_json: (a: number, b: number, c: number) => [number, number];
     readonly embed_pipeline_v2_json: (a: number, b: number, c: number) => [number, number];
+    readonly embed_smiles_batch_v2_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+    readonly embed_smiles_checked_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly enumerate_library_2way: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly enumerate_stereo_isomers_json: (a: number) => [number, number, number, number];
     readonly enumerate_tautomers_json: (a: number) => [number, number];
     readonly erg_vec_json: (a: number) => [number, number];
     readonly estate_indices_json: (a: number) => [number, number];
+    readonly evaluated_nuclide_mass_json: (a: number, b: number) => [number, number, number, number];
     readonly explain_rdkit_atom_code_json: (a: number) => [number, number];
     readonly explain_rdkit_topological_torsion_code_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly explain_substructure_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly explain_substructure_svg: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly extxyz_frame_json: (a: number, b: number) => [number, number, number, number];
     readonly extxyz_frames_batch_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly fcfp4_bitvec: (a: number) => [number, number];
     readonly fcfp6_bitvec: (a: number) => [number, number];
     readonly fchk_geometry_json: (a: number, b: number) => [number, number, number, number];
+    readonly find_brics_bonds_json: (a: number) => [number, number];
     readonly find_reaction_center_json: (a: number, b: number) => [number, number];
     readonly fragment_parent_json: (a: number) => [number, number];
+    readonly gasteiger_charges_checked_json: (a: number) => [number, number];
     readonly gasteiger_charges_json: (a: number) => [number, number];
     readonly generate_3d_coords_json: (a: number) => [number, number];
+    readonly generate_3d_dreiding_coords_json: (a: number) => [number, number];
     readonly generate_3d_etkdg_coords_json: (a: number) => [number, number];
     readonly generate_3d_etkdg_minimized_pdb: (a: number) => [number, number];
     readonly generate_3d_etkdg_pdb: (a: number) => [number, number];
+    readonly generate_3d_etkdg_report_json: (a: number) => [number, number];
     readonly generate_3d_from_smiles: (a: number, b: number) => [number, number, number, number];
     readonly generate_3d_minimized_pdb: (a: number) => [number, number];
     readonly generate_3d_optimized_pdb: (a: number, b: number) => [number, number, number, number];
@@ -4891,6 +5535,7 @@ export interface InitOutput {
     readonly inchikey_from_smiles: (a: number, b: number) => [number, number];
     readonly invert_stereocenter_at: (a: number, b: number) => [number, number, number];
     readonly is_valid_smiles: (a: number, b: number) => number;
+    readonly isotope_catalog_json: (a: number) => [number, number, number, number];
     readonly isotope_parent_json: (a: number) => [number, number];
     readonly kekulize_mol2_record: (a: number, b: number) => [number, number, number, number];
     readonly labute_asa_per_atom_json: (a: number) => [number, number];
@@ -4919,6 +5564,7 @@ export interface InitOutput {
     readonly minimize_dreiding_json: (a: number) => [number, number];
     readonly minimize_mmff94_json: (a: number, b: number) => [number, number];
     readonly minimize_mmff94_lbfgs_json: (a: number, b: number) => [number, number];
+    readonly minimize_mmff94_report_json: (a: number, b: number, c: number, d: number) => [number, number];
     readonly minimize_uff_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly mmcif_coords_json: (a: number, b: number) => [number, number, number, number];
     readonly mmcif_to_json: (a: number, b: number) => [number, number, number, number];
@@ -4967,6 +5613,8 @@ export interface InitOutput {
     readonly molden_from_record_json: (a: number, b: number) => [number, number, number, number];
     readonly molden_record_json: (a: number, b: number) => [number, number, number, number];
     readonly molecule_report_json: (a: number, b: number) => [number, number, number, number];
+    readonly molhandle_approximate_inchi: (a: number) => [number, number];
+    readonly molhandle_approximate_inchikey: (a: number) => [number, number];
     readonly molhandle_aromatic_ring_count: (a: number) => number;
     readonly molhandle_assign_cip_json: (a: number) => [number, number];
     readonly molhandle_atom_count: (a: number) => number;
@@ -5018,8 +5666,12 @@ export interface InitOutput {
     readonly molhandle_hbd_count: (a: number) => number;
     readonly molhandle_heavy_atom_count: (a: number) => number;
     readonly molhandle_herg_risk_score: (a: number) => number;
-    readonly molhandle_isotope_distribution_json: (a: number, b: number) => [number, number];
+    readonly molhandle_isotope_distribution_approximate_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly molhandle_isotope_distribution_approximate_nubase2020_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly molhandle_isotope_distribution_json: (a: number, b: number) => [number, number, number, number];
+    readonly molhandle_isotope_distribution_nubase2020_json: (a: number, b: number) => [number, number, number, number];
     readonly molhandle_iupac_name: (a: number) => [number, number];
+    readonly molhandle_iupac_name_stereo: (a: number) => [number, number];
     readonly molhandle_kappa1: (a: number) => number;
     readonly molhandle_kappa2: (a: number) => number;
     readonly molhandle_kappa3: (a: number) => number;
@@ -5050,6 +5702,7 @@ export interface InitOutput {
     readonly molhandle_pharmacophore_record_3d_json: (a: number, b: number, c: number, d: any) => [number, number, number, number];
     readonly molhandle_pka_acid_value: (a: number) => number;
     readonly molhandle_pka_base_value: (a: number) => number;
+    readonly molhandle_pose_accuracy_conformers_json: (a: number, b: number) => [number, number, number, number];
     readonly molhandle_potential_stereocenter_indices: (a: number) => [number, number];
     readonly molhandle_qed: (a: number) => number;
     readonly molhandle_randic_index: (a: number) => number;
@@ -5062,17 +5715,24 @@ export interface InitOutput {
     readonly molhandle_rdkit_bounds_matrix_with_constraints_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_rdkit_calc_rms: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
     readonly molhandle_rdkit_chiral_centers_json: (a: number, b: number) => [number, number, number, number];
+    readonly molhandle_rdkit_constrained_embed_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly molhandle_rdkit_cx_smarts: (a: number) => [number, number, number, number];
     readonly molhandle_rdkit_distance_matrix_3d_checked_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly molhandle_rdkit_embed_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly molhandle_rdkit_embed_multiple_confs_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly molhandle_rdkit_embed_with_constraints_and_version_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_rdkit_embed_with_constraints_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly molhandle_rdkit_embed_with_coord_map_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly molhandle_rdkit_embed_with_torsion_options_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly molhandle_rdkit_force_field_optimize_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
+    readonly molhandle_rdkit_mmff_energy: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+    readonly molhandle_rdkit_mmff_optimize_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_rdkit_mol_hash: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly molhandle_rdkit_morgan_bit_info_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly molhandle_rdkit_murcko_scaffold: (a: number) => [number, number, number, number];
     readonly molhandle_rdkit_parsed: (a: number) => [number, number, number];
     readonly molhandle_rdkit_pdb_block: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly molhandle_rdkit_prune_conformers_by_rms_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly molhandle_rdkit_smarts: (a: number, b: number, c: number) => [number, number, number, number];
     readonly molhandle_rdkit_smiles: (a: number) => [number, number, number, number];
     readonly molhandle_rdkit_stereoisomer_count: (a: number) => [number, number, number, number];
@@ -5086,7 +5746,10 @@ export interface InitOutput {
     readonly molhandle_sum_estate: (a: number) => number;
     readonly molhandle_to_inchi: (a: number) => [number, number];
     readonly molhandle_to_inchikey: (a: number) => [number, number];
+    readonly molhandle_to_standard_inchi: (a: number) => [number, number, number, number];
+    readonly molhandle_to_standard_inchikey: (a: number) => [number, number, number, number];
     readonly molhandle_tpsa: (a: number) => number;
+    readonly molhandle_tpsa_including_s_and_p: (a: number) => number;
     readonly molhandle_uff_terminal_angle_rescue_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly molhandle_veber_passes: (a: number) => number;
     readonly molhandle_wiener_index: (a: number) => number;
@@ -5097,6 +5760,10 @@ export interface InitOutput {
     readonly mr_per_atom_json: (a: number) => [number, number];
     readonly mrc_grid_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly murcko_scaffold: (a: number) => number;
+    readonly name_to_mol: (a: number, b: number) => [number, number, number];
+    readonly native_canonical_tautomer: (a: number) => number;
+    readonly native_charge_parent_json: (a: number) => [number, number];
+    readonly native_fragment_parent_json: (a: number) => [number, number];
     readonly nearest_neighbors_json: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly neutralize_charges: (a: number) => number;
     readonly normalize_cxsmiles: (a: number, b: number) => [number, number, number, number];
@@ -5105,6 +5772,7 @@ export interface InitOutput {
     readonly normalize_reaction_smiles: (a: number, b: number) => [number, number, number, number];
     readonly nucleic_acid_apply_json_command: (a: number, b: number, c: number, d: number) => [number, number];
     readonly nucleic_acid_validate_json: (a: number, b: number) => [number, number];
+    readonly nuclide_info_json: (a: number) => [number, number, number, number];
     readonly num_hydrogens: (a: number) => number;
     readonly nwchem_geometry_from_json: (a: number, b: number) => [number, number, number, number];
     readonly nwchem_geometry_json: (a: number, b: number) => [number, number, number, number];
@@ -5116,6 +5784,7 @@ export interface InitOutput {
     readonly orca_input_coords_json: (a: number, b: number) => [number, number, number, number];
     readonly orca_input_to_json: (a: number, b: number) => [number, number, number, number];
     readonly orca_output_to_json: (a: number, b: number) => [number, number, number, number];
+    readonly pains_matches_in_families_json: (a: number, b: number, c: number) => [number, number, number, number];
     readonly pains_matches_json: (a: number) => [number, number];
     readonly parse_adf_input_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_adf_output_json: (a: number, b: number) => [number, number, number, number];
@@ -5163,6 +5832,9 @@ export interface InitOutput {
     readonly parse_qchem_output_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_shelx_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_smiles: (a: number, b: number) => [number, number, number];
+    readonly parse_smiles_lone_pair_as_hydrogen: (a: number, b: number) => [number, number, number];
+    readonly parse_smiles_lone_pair_rdkit: (a: number, b: number) => [number, number, number];
+    readonly parse_smiles_rdkit: (a: number, b: number) => [number, number, number];
     readonly parse_unixyz_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_viewmol_json: (a: number, b: number) => [number, number, number, number];
     readonly parse_xsf_json: (a: number, b: number) => [number, number, number, number];
@@ -5182,9 +5854,12 @@ export interface InitOutput {
     readonly pharmacophorefingerprintindex_new: (a: number, b: number, c: any) => [number, number, number];
     readonly pharmacophorefingerprintindex_search_json: (a: number, b: number, c: number, d: any, e: any) => [number, number, number, number];
     readonly pipeline_v2_stereo_safe_config_json: (a: number, b: number, c: number, d: number) => [number, number];
+    readonly point_charge_potential_grid_json: (a: number, b: number) => [number, number, number, number];
     readonly pqr_coords_json: (a: number, b: number) => [number, number, number, number];
     readonly pqr_infer_element: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly pqr_to_json: (a: number, b: number) => [number, number, number, number];
+    readonly predict_h1_splitting: (a: number) => [number, number, number, number];
+    readonly predict_nmr_shifts: (a: number, b: number, c: number) => [number, number, number, number];
     readonly predict_pka_json: (a: number, b: number) => [number, number];
     readonly preflight_smiles_json: (a: number, b: number, c: number, d: number) => [number, number];
     readonly prepare_rdkit_ecfp4: (a: number) => [number, number, number];
@@ -5197,9 +5872,13 @@ export interface InitOutput {
     readonly qcschema_molecule_coords_json: (a: number, b: number) => [number, number, number, number];
     readonly qcschema_validate_atomic_input: (a: number, b: number) => [number, number, number, number];
     readonly qcschema_validate_atomic_result: (a: number, b: number) => [number, number, number, number];
+    readonly qed_desirabilities: (a: number, b: number) => [number, number, number, number];
+    readonly qed_properties: (a: number) => [number, number];
+    readonly qed_weighted: (a: number, b: number, c: number) => [number, number, number];
     readonly random_smiles_json: (a: number, b: number, c: number, d: bigint) => [number, number, number, number];
     readonly rdkit_atom_code: (a: number, b: number, c: number) => [number, number, number];
     readonly rdkit_atom_pair_config_detail_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly rdkit_canonical_rank_atoms: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly rdkit_descriptor_list_json: (a: number) => [number, number];
     readonly rdkit_ecfp4_bitvec: (a: number) => [number, number, number, number];
     readonly rdkit_ecfp4_detail_json: (a: number) => [number, number, number, number];
@@ -5216,6 +5895,7 @@ export interface InitOutput {
     readonly rdkit_rdk_bitvec: (a: number) => [number, number];
     readonly rdkit_rdk_bitvec_ignoring_atoms: (a: number, b: number, c: number) => [number, number, number, number];
     readonly rdkit_rdk_config_detail_json: (a: number, b: number, c: number) => [number, number, number, number];
+    readonly rdkit_subgraphs_of_length_json: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly rdkit_topological_torsion_path_code_decimal: (a: number, b: number, c: number) => [number, number, number, number];
     readonly rdkit_torsion_bitvec: (a: number) => [number, number];
     readonly rdkit_torsion_config_detail_json: (a: number, b: number, c: number) => [number, number, number, number];
@@ -5231,9 +5911,16 @@ export interface InitOutput {
     readonly reaction_document_json_v1: (a: number, b: number) => [number, number, number, number];
     readonly reaction_document_to_rxn_v1: (a: number, b: number) => [number, number, number, number];
     readonly reaction_smarts_match: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly read_dcd_four_dimensional_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly read_fixed_dcd_frame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
+    readonly read_gro_trajectory_json: (a: number, b: number) => [number, number, number, number];
     readonly read_structures_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
     readonly read_structures_json_with_tolerance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+    readonly read_trajectory_frame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
     readonly read_trajectory_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly read_trajectory_with_source_losses_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+    readonly read_trr_native_json: (a: number, b: number) => [number, number, number, number];
+    readonly recap_decompose_json: (a: number, b: number) => [number, number, number, number];
     readonly remove_hydrogens: (a: number) => number;
     readonly remove_redundant_tetrahedral_stereo: (a: number, b: any, c: any) => [number, number, number];
     readonly retro_disconnect_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
@@ -5252,12 +5939,12 @@ export interface InitOutput {
     readonly run_reactants_checked: (a: number, b: number, c: number, d: number, e: number) => [number, number];
     readonly rxn_document_from_rxn: (a: number, b: number) => [number, number, number, number];
     readonly rxn_document_to_rxn: (a: number, b: number) => [number, number, number, number];
-    readonly sa_score: (a: number) => number;
     readonly screen_smiles_json: (a: number, b: number, c: number, d: number) => [number, number];
     readonly sdf_from_records_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly sdf_records_batch_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly sdf_to_records_json: (a: number, b: number) => [number, number];
     readonly sdf_to_smiles_json: (a: number, b: number) => [number, number];
+    readonly search_elements_json: (a: number, b: number) => [number, number, number, number];
     readonly semantic_apply_json_command: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly semantic_expand_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
     readonly semantic_expand_json_with_limits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
@@ -5287,6 +5974,8 @@ export interface InitOutput {
     readonly smilesbatchstreamhandle_stop_json: (a: number, b: number, c: number) => [number, number, number, number];
     readonly smr_vsa_json: (a: number) => [number, number];
     readonly sssr_rings_json: (a: number) => [number, number];
+    readonly standard_inchi_from_smiles: (a: number, b: number) => [number, number, number, number];
+    readonly standard_inchikey_from_smiles: (a: number, b: number) => [number, number, number, number];
     readonly standardize_smiles: (a: number, b: number) => [number, number];
     readonly standardize_smiles_report_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly start: () => void;
@@ -5326,10 +6015,28 @@ export interface InitOutput {
     readonly torsion_bitvec: (a: number) => [number, number];
     readonly torsion_scan_json: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly trajectory_aligned_rmsd: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+    readonly trajectory_pdb_selection_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number, number];
+    readonly trajectoryatomselection_new: (a: number, b: number, c: number) => [number, number, number];
+    readonly trajectoryatomselection_project: (a: number, b: number) => [number, number, number];
+    readonly trajectorychunkreader_dcd_header: (a: number) => [number, number];
+    readonly trajectorychunkreader_finish: (a: number) => [number, number, number];
+    readonly trajectorychunkreader_frames_read: (a: number) => number;
+    readonly trajectorychunkreader_new: (a: number, b: number, c: number, d: number) => [number, number, number];
+    readonly trajectorychunkreader_next_frame: (a: number) => number;
+    readonly trajectorychunkreader_push: (a: number, b: number, c: number) => [number, number, number];
     readonly trajectoryrmsf_frame_count: (a: number) => bigint;
     readonly trajectoryrmsf_new: (a: number) => [number, number, number];
     readonly trajectoryrmsf_push: (a: number, b: number, c: number) => [number, number];
     readonly trajectoryrmsf_rmsf_json: (a: number) => [number, number, number, number];
+    readonly trajectorystreamframe_atom_count: (a: number) => number;
+    readonly trajectorystreamframe_byte_length: (a: number) => number;
+    readonly trajectorystreamframe_cell: (a: number) => [number, number];
+    readonly trajectorystreamframe_forces: (a: number) => [number, number];
+    readonly trajectorystreamframe_offset: (a: number) => number;
+    readonly trajectorystreamframe_positions: (a: number) => [number, number];
+    readonly trajectorystreamframe_step: (a: number) => [number, number];
+    readonly trajectorystreamframe_time_ps: (a: number) => [number, number];
+    readonly trajectorystreamframe_velocities: (a: number) => [number, number];
     readonly v3000_sgroups_json: (a: number, b: number) => [number, number, number, number];
     readonly validate_nmr_spectrum_json: (a: number, b: number) => [number, number];
     readonly viewmol_positions_angstrom_json: (a: number, b: number) => [number, number, number, number];
@@ -5356,6 +6063,7 @@ export interface InitOutput {
     readonly write_fps_document_json: (a: number, b: number) => [number, number, number, number];
     readonly write_fract_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_gpr_from_json: (a: number, b: number) => [number, number, number, number];
+    readonly write_gro_trajectory: (a: number, b: number, c: number) => [number, number, number, number];
     readonly write_gromos96_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_jaguar_input_json: (a: number, b: number) => [number, number, number, number];
     readonly write_lammps_data_json: (a: number, b: number) => [number, number, number, number];
@@ -5379,6 +6087,7 @@ export interface InitOutput {
     readonly write_pubchem_xml_json: (a: number, b: number) => [number, number, number, number];
     readonly write_smiles: (a: number) => [number, number];
     readonly write_trajectory: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly write_trr_native: (a: number, b: number) => [number, number, number, number];
     readonly write_unixyz_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_viewmol_from_json: (a: number, b: number) => [number, number, number, number];
     readonly write_xsf_from_json: (a: number, b: number) => [number, number, number, number];
@@ -5387,6 +6096,31 @@ export interface InitOutput {
     readonly xsf_frame_geometry_json: (a: number, b: number, c: number) => [number, number, number, number];
     readonly xsf_grid_json: (a: number, b: number, c: number) => [number, number, number, number];
     readonly xyz_frames_batch_json: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+    readonly chematic_wasm_acos: (a: number) => number;
+    readonly chematic_wasm_asin: (a: number) => number;
+    readonly chematic_wasm_atan: (a: number) => number;
+    readonly chematic_wasm_atan2: (a: number, b: number) => number;
+    readonly chematic_wasm_calloc: (a: number, b: number) => number;
+    readonly chematic_wasm_ceil: (a: number) => number;
+    readonly chematic_wasm_clock: () => number;
+    readonly chematic_wasm_cos: (a: number) => number;
+    readonly chematic_wasm_exp: (a: number) => number;
+    readonly chematic_wasm_fabs: (a: number) => number;
+    readonly chematic_wasm_floor: (a: number) => number;
+    readonly chematic_wasm_fmod: (a: number, b: number) => number;
+    readonly chematic_wasm_format_double: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
+    readonly chematic_wasm_free: (a: number) => void;
+    readonly chematic_wasm_log: (a: number) => number;
+    readonly chematic_wasm_log10: (a: number) => number;
+    readonly chematic_wasm_malloc: (a: number) => number;
+    readonly chematic_wasm_pow: (a: number, b: number) => number;
+    readonly chematic_wasm_realloc: (a: number, b: number) => number;
+    readonly chematic_wasm_round: (a: number) => number;
+    readonly chematic_wasm_sin: (a: number) => number;
+    readonly chematic_wasm_sqrt: (a: number) => number;
+    readonly chematic_wasm_strtod: (a: number, b: number) => number;
+    readonly chematic_wasm_tan: (a: number) => number;
+    readonly chematic_wasm_trunc: (a: number) => number;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

@@ -102,9 +102,9 @@ Python wheelはC/C++コンパイラを必要とせず、ブラウザではWebAss
 
 SMILES・SMARTS・フィンガープリント・主な記述子・2D SVG だけを使うWebページ向けに、小さな `@kent-tokyo/chematic-lite` パッケージを提供します（1.3.17 の WebAssembly は gzip 後 0.8 MB。通常版は 6.9 MB。結果は通常版と同じ。[README](crates/chematic-wasm-lite/README.md)）。
 
-### v1.4.0 の対応範囲
+### v1.4.1 の対応範囲
 
-現在のリリースは **v1.4.0** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.0)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
+現在のリリースは **v1.4.1** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.1)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
 
 ## 分子の検索と解析
 

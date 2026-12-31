@@ -444,7 +444,7 @@ fn portable_variable_records_match_scan_across_blocks_and_policies() {
     bytes.push(version.len() as u8);
     bytes.extend_from_slice(version);
     bytes.push(0); // Ecfp4
-    bytes.extend_from_slice(&0x0001_0500u32.to_le_bytes());
+    bytes.extend_from_slice(&0x0001_0401u32.to_le_bytes());
     bytes.extend_from_slice(&(fps.len() as u64).to_le_bytes());
     for fp in &fps {
         if fp.popcount() <= 127 {

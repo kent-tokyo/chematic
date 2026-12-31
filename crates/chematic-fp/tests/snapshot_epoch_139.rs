@@ -15,7 +15,7 @@ fn snapshot_epoch_profiles_match_public_139_fingerprint_bits() {
         .map(|smiles| chematic_smiles::parse(smiles).unwrap())
         .collect();
     assert_eq!(molecules.len(), 20);
-    // Epoch 1.5.0: Kekulé rings in the input are perceived as aromatic first.
+    // Epoch 1.4.1: Kekulé rings in the input are perceived as aromatic first.
     // Maccs and RdkitEcfp4 already did that and keep the 1.3.9 epoch.
     let profiles = [
         (
@@ -71,7 +71,7 @@ fn snapshot_epoch_profiles_match_public_139_fingerprint_bits() {
             Some(if matches!(profile, FpType::Maccs | FpType::RdkitEcfp4) {
                 0x0001_0309
             } else {
-                0x0001_0500
+                0x0001_0401
             })
         );
     }

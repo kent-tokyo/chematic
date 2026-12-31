@@ -982,6 +982,40 @@ export class MolHandle {
         wasm.__wbg_molhandle_free(ptr, 0);
     }
     /**
+     * Non-standard InChI-like string (pure-Rust, starts with `InChI=1/`); not
+     * IUPAC standard InChI.
+     * @returns {string}
+     */
+    approximate_inchi() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.molhandle_approximate_inchi(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Non-standard InChIKey-shaped identifier (second block ends in `NA`); not
+     * a standard IUPAC InChIKey.
+     * @returns {string}
+     */
+    approximate_inchikey() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.molhandle_approximate_inchikey(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
      * Number of aromatic rings (all ring atoms aromatic).
      * @returns {number}
      */
@@ -1019,7 +1053,9 @@ export class MolHandle {
      * Index-aligned pseudoatom labels as stable JSON.
      *
      * Real atoms are `null`; wildcard entries are objects with `kind`,
-     * `label`, and nullable `r_group_number` fields.
+     * `label`, and nullable `r_group_number` fields. A drawn element list has
+     * kind `element_list` and a label such as `[C,N]` or `[!C,N]`; the `G`
+     * label has kind `any_group`.
      * @returns {string}
      */
     atom_pseudo_labels_json() {
@@ -1815,23 +1851,112 @@ export class MolHandle {
         return ret;
     }
     /**
-     * Isotope distribution as JSON.
+     * Approximate neutral isotope distribution as JSON. Coordinates are not
+     * involved; `bin_width_da` and the three limits have the same meaning as
+     * the Rust API. Probability accounting is an estimate, not a certified
+     * per-peak bound. Browser work is capped at 10,000 retained peaks,
+     * 100,000 intermediate products and 5,000,000 interactions.
+     * @param {number} bin_width_da
+     * @param {number} max_discarded_probability
+     * @param {number} max_peaks
+     * @param {number} max_intermediate_peaks
+     * @param {number} max_interactions
+     * @returns {string}
+     */
+    isotope_distribution_approximate_json(bin_width_da, max_discarded_probability, max_peaks, max_intermediate_peaks, max_interactions) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_isotope_distribution_approximate_json(this.__wbg_ptr, bin_width_da, max_discarded_probability, max_peaks, max_intermediate_peaks, max_interactions);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Bounded approximate isotope peaks using NUBASE2020 masses.
+     * @param {number} bin_width_da
+     * @param {number} max_discarded_probability
+     * @param {number} max_peaks
+     * @param {number} max_intermediate_peaks
+     * @param {number} max_interactions
+     * @returns {string}
+     */
+    isotope_distribution_approximate_nubase2020_json(bin_width_da, max_discarded_probability, max_peaks, max_intermediate_peaks, max_interactions) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_isotope_distribution_approximate_nubase2020_json(this.__wbg_ptr, bin_width_da, max_discarded_probability, max_peaks, max_intermediate_peaks, max_interactions);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Neutral isotope distribution as JSON without fixed-decimal rounding.
      *
      * Returns `[{"mass":100.0,"abundance":0.9},...]` sorted by mass.
-     * `resolution`: m/z bin width in Da (e.g. `0.1` for nominal, `0.01` for high-res).
+     * `resolution` is the peak-merging threshold in Da. Output exceeding
+     * the WASM byte limit is rejected.
      * @param {number} resolution
      * @returns {string}
      */
     isotope_distribution_json(resolution) {
-        let deferred1_0;
-        let deferred1_1;
+        let deferred2_0;
+        let deferred2_1;
         try {
             const ret = wasm.molhandle_isotope_distribution_json(this.__wbg_ptr, resolution);
-            deferred1_0 = ret[0];
-            deferred1_1 = ret[1];
-            return getStringFromWasm0(ret[0], ret[1]);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
         } finally {
-            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Neutral isotope peaks using NUBASE2020 masses and RDKit abundances.
+     * Each JSON object has `mass` (u) and normalized `abundance` fields.
+     * @param {number} resolution
+     * @returns {string}
+     */
+    isotope_distribution_nubase2020_json(resolution) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_isotope_distribution_nubase2020_json(this.__wbg_ptr, resolution);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
         }
     }
     /**
@@ -1847,6 +1972,26 @@ export class MolHandle {
         let deferred1_1;
         try {
             const ret = wasm.molhandle_iupac_name(this.__wbg_ptr);
+            deferred1_0 = ret[0];
+            deferred1_1 = ret[1];
+            return getStringFromWasm0(ret[0], ret[1]);
+        } finally {
+            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * IUPAC name with CIP stereo descriptors: `(R)-butan-2-ol`,
+     * `(E)-but-2-ene`, `(2R,3S)-3-methylpentan-2-ol`.
+     *
+     * Returns an empty string when the structure is outside the naming
+     * scope or a stereo descriptor cannot be given a locant.
+     * @returns {string}
+     */
+    iupac_name_stereo() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const ret = wasm.molhandle_iupac_name_stereo(this.__wbg_ptr);
             deferred1_0 = ret[0];
             deferred1_1 = ret[1];
             return getStringFromWasm0(ret[0], ret[1]);
@@ -2180,6 +2325,32 @@ export class MolHandle {
     pka_base_value() {
         const ret = wasm.molhandle_pka_base_value(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * Preset for poses close to crystal structures: 50 ETKDGv3 candidates,
+     * MMFF94 with a distance-dependent dielectric (ε = 4), at most 10
+     * conformers 1 Å apart. Same JSON as `compact_conformer_ensemble_json`.
+     * Opt-in; the other functions keep RDKit-compatible defaults.
+     * @param {number} random_seed
+     * @returns {string}
+     */
+    pose_accuracy_conformers_json(random_seed) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_pose_accuracy_conformers_json(this.__wbg_ptr, random_seed);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
     }
     /**
      * Atom indices of potential tetrahedral stereocenters.
@@ -2539,6 +2710,38 @@ export class MolHandle {
         }
     }
     /**
+     * `AllChem.ConstrainedEmbed(mh, core, useTethers, randomseed=…)` with
+     * the core given as `coord_map_json` (`[[atom, [x, y, z]], ...]`).
+     * Returns `{"coordinates": [...], "rms": EmbedRMS}`. Refuses molecules
+     * with atoms that lack UFF parameters.
+     * @param {string} coord_map_json
+     * @param {number} random_seed
+     * @param {boolean} use_tethers
+     * @returns {string}
+     */
+    rdkit_constrained_embed_json(coord_map_json, random_seed, use_tethers) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const val2 = +random_seed;
+            const val3 = +use_tethers;
+            const ptr0 = passStringToWasm0(coord_map_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_rdkit_constrained_embed_json(this.__wbg_ptr, ptr0, len0, val2, val3);
+            var ptr4 = ret[0];
+            var len4 = ret[1];
+            if (ret[3]) {
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+        }
+    }
+    /**
      * RDKit-compatible CXSMARTS.
      * @returns {string}
      */
@@ -2614,6 +2817,45 @@ export class MolHandle {
         }
     }
     /**
+     * `AllChem.EmbedMultipleConfs(mh, numConfs, randomSeed=…,
+     * pruneRmsThresh=…, coordMap=…)`: seeded ETKDGv3 conformers as JSON
+     * (failed attempts omitted). `prune_rms_thresh <= 0` keeps all;
+     * otherwise conformers within that heavy-atom RMSD of an earlier kept
+     * one are dropped, with symmetry-aware matching when `use_symmetry`.
+     * `coord_map_json` (`[[atom, [x, y, z]], ...]`) is optional. At most 256
+     * conformers.
+     * @param {number} num_confs
+     * @param {number} random_seed
+     * @param {number} prune_rms_thresh
+     * @param {boolean} use_symmetry
+     * @param {string | null} [coord_map_json]
+     * @returns {string}
+     */
+    rdkit_embed_multiple_confs_json(num_confs, random_seed, prune_rms_thresh, use_symmetry, coord_map_json) {
+        let deferred7_0;
+        let deferred7_1;
+        try {
+            const val2 = +num_confs;
+            const val3 = +random_seed;
+            const val4 = +prune_rms_thresh;
+            const val5 = +use_symmetry;
+            var ptr0 = isLikeNone(coord_map_json) ? 0 : passStringToWasm0(coord_map_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            var len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_rdkit_embed_multiple_confs_json(this.__wbg_ptr, val2, val3, val4, val5, ptr0, len0);
+            var ptr6 = ret[0];
+            var len6 = ret[1];
+            if (ret[3]) {
+                ptr6 = 0; len6 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred7_0 = ptr6;
+            deferred7_1 = len6;
+            return getStringFromWasm0(ptr6, len6);
+        } finally {
+            wasm.__wbindgen_free(deferred7_0, deferred7_1, 1);
+        }
+    }
+    /**
      * Like `rdkit_embed_with_constraints_json`, selecting ETversion 1, 2,
      * or sequential Gaussian version 4. The constraints are soft bounds,
      * not guaranteed final distances.
@@ -2677,6 +2919,39 @@ export class MolHandle {
         }
     }
     /**
+     * `AllChem.EmbedMolecule(mh, coordMap=…, randomSeed=…)`: seeded ETKDGv3
+     * coordinates in which the mapped atoms keep their pairwise distances.
+     * `coord_map_json` is `[[atom, [x, y, z]], ...]`. The result is not
+     * superimposed on the map (see `rdkit_constrained_embed_json`). Call on
+     * an explicit-hydrogen, single-fragment molecule (at most 512 atoms).
+     * @param {string} coord_map_json
+     * @param {number} random_seed
+     * @param {number} max_iterations
+     * @returns {string}
+     */
+    rdkit_embed_with_coord_map_json(coord_map_json, random_seed, max_iterations) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const val2 = +random_seed;
+            const val3 = +max_iterations;
+            const ptr0 = passStringToWasm0(coord_map_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_rdkit_embed_with_coord_map_json(this.__wbg_ptr, ptr0, len0, val2, val3);
+            var ptr4 = ret[0];
+            var len4 = ret[1];
+            if (ret[3]) {
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+        }
+    }
+    /**
      * Seeded coordinates with independent experimental-torsion and basic
      * knowledge switches. Set (true, false) for plain ETDG. Call on an
      * explicit-hydrogen molecule. At most 512 atoms are accepted.
@@ -2702,6 +2977,123 @@ export class MolHandle {
             return getStringFromWasm0(ptr1, len1);
         } finally {
             wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * RDKit-compatible MMFF94/MMFF94s/UFF energy and minimization with
+     * restraints (`MMFFAddDistanceConstraint`, `…AngleConstraint`,
+     * `…TorsionConstraint`, `…PositionConstraint`, fixed points), the WASM
+     * form of Python's `MolecularForceField`.
+     *
+     * `spec_json` is `{"force_field": "MMFF94"|"MMFF94s"|"UFF",
+     * "max_iters": 200, "non_bonded_thresh": 100, "vdw_thresh": 10,
+     * "ignore_interfrag_interactions": true, "restraints": [...]}` (all
+     * optional). Restraints, in RDKit's argument order and units (Å,
+     * degrees, kcal/mol):
+     * `{"kind": "fixed", "atom": i}`,
+     * `{"kind": "distance", "atoms": [i, j], "relative": false, "min", "max", "force_constant"}`,
+     * `{"kind": "angle", "atoms": [i, j, k], …}`,
+     * `{"kind": "torsion", "atoms": [i, j, k, l], …}`,
+     * `{"kind": "position", "atom": i, "max_displacement", "force_constant"}`.
+     * Relative bounds and position restraints use the input coordinates.
+     * Returns `{"status", "energy", "coordinates"}`; `max_iters` 0 only
+     * evaluates the energy. UFF refuses atoms without parameters.
+     * @param {string} coords_json
+     * @param {string} spec_json
+     * @returns {string}
+     */
+    rdkit_force_field_optimize_json(coords_json, spec_json) {
+        let deferred4_0;
+        let deferred4_1;
+        try {
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(coords_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(spec_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            const ret = wasm.molhandle_rdkit_force_field_optimize_json(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var ptr3 = ret[0];
+            var len3 = ret[1];
+            if (ret[3]) {
+                ptr3 = 0; len3 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred4_0 = ptr3;
+            deferred4_1 = len3;
+            return getStringFromWasm0(ptr3, len3);
+        } finally {
+            wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
+     * RDKit-compatible MMFF94 energy (`nonBondedThresh = 100`,
+     * `ignoreInterfragInteractions = true`) at `coords_json`, a JSON array of
+     * `[x, y, z]` in atom order. `variant` is `"MMFF94"` or `"MMFF94s"`.
+     * @param {string} coords_json
+     * @param {string} variant
+     * @returns {number}
+     */
+    rdkit_mmff_energy(coords_json, variant) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(coords_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(variant, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.molhandle_rdkit_mmff_energy(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0];
+    }
+    /**
+     * RDKit-compatible `MMFFOptimizeMolecule(maxIters = max_iters)` from
+     * `coords_json`; returns JSON `{status, energy, coordinates}` with
+     * RDKit's status (0 converged, 1 more iterations needed).
+     * @param {string} coords_json
+     * @param {number} max_iters
+     * @param {string} variant
+     * @returns {string}
+     */
+    rdkit_mmff_optimize_json(coords_json, max_iters, variant) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const val3 = +max_iters;
+            let ptr0, len0, ptr1, len1;
+            try {
+                ptr0 = passStringToWasm0(coords_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len0 = WASM_VECTOR_LEN;
+                ptr1 = passStringToWasm0(variant, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+                len1 = WASM_VECTOR_LEN;
+            } catch (e) {
+                if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+                if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+                throw e;
+            }
+            const ret = wasm.molhandle_rdkit_mmff_optimize_json(this.__wbg_ptr, ptr0, len0, val3, ptr1, len1);
+            var ptr4 = ret[0];
+            var len4 = ret[1];
+            if (ret[3]) {
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
         }
     }
     /**
@@ -2815,6 +3207,37 @@ export class MolHandle {
             return getStringFromWasm0(ptr2, len2);
         } finally {
             wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
+     * Indices of the conformers RDKit keeps for `pruneRmsThresh =
+     * threshold` (heavy-atom RMSD, in input order), as JSON. Each
+     * conformer has one `[x, y, z]` row per atom. At most 256 conformers.
+     * @param {string} conformers_json
+     * @param {number} threshold
+     * @param {boolean} use_symmetry
+     * @returns {string}
+     */
+    rdkit_prune_conformers_by_rms_json(conformers_json, threshold, use_symmetry) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const val2 = +threshold;
+            const val3 = +use_symmetry;
+            const ptr0 = passStringToWasm0(conformers_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            const len0 = WASM_VECTOR_LEN;
+            const ret = wasm.molhandle_rdkit_prune_conformers_by_rms_json(this.__wbg_ptr, ptr0, len0, val2, val3);
+            var ptr4 = ret[0];
+            var len4 = ret[1];
+            if (ret[3]) {
+                ptr4 = 0; len4 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
         }
     }
     /**
@@ -3047,7 +3470,8 @@ export class MolHandle {
         return ret;
     }
     /**
-     * InChI string representation of the molecule.
+     * @deprecated Not standard InChI. Use `to_standard_inchi`, or
+     * `approximate_inchi` for the same value under its new name.
      * @returns {string}
      */
     to_inchi() {
@@ -3063,7 +3487,8 @@ export class MolHandle {
         }
     }
     /**
-     * InChIKey (27-character identifier) for the molecule.
+     * @deprecated Not a standard InChIKey. Use `to_standard_inchikey`, or
+     * `approximate_inchikey` for the same value under its new name.
      * @returns {string}
      */
     to_inchikey() {
@@ -3079,11 +3504,69 @@ export class MolHandle {
         }
     }
     /**
-     * Topological polar surface area (Å²).
+     * Standard IUPAC InChI (`InChI=1S/...`) from the bundled IUPAC InChI
+     * library 1.07.5, the same output as the native builds. Throws when the
+     * library refuses the molecule. Needs the `standard-inchi` feature (on in
+     * the published npm package).
+     * @returns {string}
+     */
+    to_standard_inchi() {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_to_standard_inchi(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Standard IUPAC InChIKey (`XXXXXXXXXXXXXX-XXXXXXXXSA-N`) of
+     * [`Self::to_standard_inchi`]. Throws when the library refuses the molecule.
+     * @returns {string}
+     */
+    to_standard_inchikey() {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.molhandle_to_standard_inchikey(this.__wbg_ptr);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Topological polar surface area (Å²): the N and O contributions, like
+     * RDKit's default.
      * @returns {number}
      */
     tpsa() {
         const ret = wasm.molhandle_tpsa(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * TPSA (Å²) with the S and P contributions as well (RDKit's
+     * `includeSandP=True`). Up to 1.4 this was `tpsa`.
+     * @returns {number}
+     */
+    tpsa_including_s_and_p() {
+        const ret = wasm.molhandle_tpsa_including_s_and_p(this.__wbg_ptr);
         return ret;
     }
     /**
@@ -3667,6 +4150,156 @@ export class TetrahedralCleanupResult {
 if (Symbol.dispose) TetrahedralCleanupResult.prototype[Symbol.dispose] = TetrahedralCleanupResult.prototype.free;
 
 /**
+ * Ordered zero-based indices for extracting atoms from streamed frames.
+ * The caller must verify atom correspondence and unwrap periodic motion if
+ * needed. Input frames must all have `atom_count` atoms in the same order.
+ */
+export class TrajectoryAtomSelection {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TrajectoryAtomSelectionFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_trajectoryatomselection_free(ptr, 0);
+    }
+    /**
+     * @param {number} atom_count
+     * @param {Uint32Array | number[]} indices
+     */
+    constructor(atom_count, indices) {
+        const val2 = +atom_count;
+        const ptr0 = passArray32ToWasm0(indices, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.trajectoryatomselection_new(val2, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        TrajectoryAtomSelectionFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Project coordinates, velocities and forces in the requested order.
+     * Cell, time and step are retained. The returned offset and byte length
+     * still refer to the original, unprojected frame in the source file.
+     * @param {TrajectoryStreamFrame} source
+     * @returns {TrajectoryStreamFrame}
+     */
+    project(source) {
+        _assertClass(source, TrajectoryStreamFrame);
+        const ret = wasm.trajectoryatomselection_project(this.__wbg_ptr, source.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return TrajectoryStreamFrame.__wrap(ret[0]);
+    }
+}
+if (Symbol.dispose) TrajectoryAtomSelection.prototype[Symbol.dispose] = TrajectoryAtomSelection.prototype.free;
+
+/**
+ * Decode XTC, TRR or DCD frames from chunks pushed in file order. Call
+ * `push` per chunk, take frames with `next_frame` until it returns
+ * `undefined`, and call `finish` after the last chunk (it refuses a file
+ * that ends inside a frame). The file size is not limited.
+ * `dcd_cell_angles`: `"cosines"`, `"degrees"`, `"charmm-matrix"`, `"auto"`,
+ * or `"unambiguous"` to reject conflicting valid interpretations.
+ */
+export class TrajectoryChunkReader {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TrajectoryChunkReaderFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_trajectorychunkreader_free(ptr, 0);
+    }
+    /**
+     * DCD header bytes once read (pass to [`read_trajectory_frame`]).
+     * @returns {Uint8Array | undefined}
+     */
+    dcd_header() {
+        const ret = wasm.trajectorychunkreader_dcd_header(this.__wbg_ptr);
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        }
+        return v1;
+    }
+    /**
+     * End of input; returns the number of frames waiting.
+     * @returns {number}
+     */
+    finish() {
+        const ret = wasm.trajectorychunkreader_finish(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Frames decoded so far (including those still waiting).
+     * @returns {number}
+     */
+    get frames_read() {
+        const ret = wasm.trajectorychunkreader_frames_read(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @param {string} format
+     * @param {string} dcd_cell_angles
+     */
+    constructor(format, dcd_cell_angles) {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(dcd_cell_angles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.trajectorychunkreader_new(ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        TrajectoryChunkReaderFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * The oldest waiting frame, or `undefined`.
+     * @returns {TrajectoryStreamFrame | undefined}
+     */
+    next_frame() {
+        const ret = wasm.trajectorychunkreader_next_frame(this.__wbg_ptr);
+        return ret === 0 ? undefined : TrajectoryStreamFrame.__wrap(ret);
+    }
+    /**
+     * Add the next chunk; returns the number of frames waiting.
+     * @param {Uint8Array | number[]} chunk
+     * @returns {number}
+     */
+    push(chunk) {
+        const ptr0 = passArray8ToWasm0(chunk, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.trajectorychunkreader_push(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+}
+if (Symbol.dispose) TrajectoryChunkReader.prototype[Symbol.dispose] = TrajectoryChunkReader.prototype.free;
+
+/**
  * Online population RMSF. Align and unwrap frames before pushing.
  */
 export class TrajectoryRmsf {
@@ -3739,6 +4372,116 @@ export class TrajectoryRmsf {
 if (Symbol.dispose) TrajectoryRmsf.prototype[Symbol.dispose] = TrajectoryRmsf.prototype.free;
 
 /**
+ * One decoded frame and its byte span in the source.
+ */
+export class TrajectoryStreamFrame {
+    static __wrap(ptr) {
+        const obj = Object.create(TrajectoryStreamFrame.prototype);
+        obj.__wbg_ptr = ptr;
+        TrajectoryStreamFrameFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TrajectoryStreamFrameFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_trajectorystreamframe_free(ptr, 0);
+    }
+    /**
+     * @returns {number}
+     */
+    get atom_count() {
+        const ret = wasm.trajectorystreamframe_atom_count(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Bytes the frame occupies; `offset` and `byte_length` locate it for
+     * [`read_trajectory_frame`].
+     * @returns {number}
+     */
+    get byte_length() {
+        const ret = wasm.trajectorystreamframe_byte_length(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Cell vectors a, b, c as 9 numbers (Å), or `undefined`.
+     * @returns {Float64Array | undefined}
+     */
+    cell() {
+        const ret = wasm.trajectorystreamframe_cell(this.__wbg_ptr);
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        }
+        return v1;
+    }
+    /**
+     * Forces (kJ/(mol Å)), or `undefined`.
+     * @returns {Float64Array | undefined}
+     */
+    forces() {
+        const ret = wasm.trajectorystreamframe_forces(this.__wbg_ptr);
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        }
+        return v1;
+    }
+    /**
+     * Byte offset of the frame in the source.
+     * @returns {number}
+     */
+    get offset() {
+        const ret = wasm.trajectorystreamframe_offset(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Positions as `[x0, y0, z0, x1, ...]` (Å).
+     * @returns {Float64Array}
+     */
+    positions() {
+        const ret = wasm.trajectorystreamframe_positions(this.__wbg_ptr);
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
+     * @returns {number | undefined}
+     */
+    get step() {
+        const ret = wasm.trajectorystreamframe_step(this.__wbg_ptr);
+        return ret[0] === 0 ? undefined : ret[1];
+    }
+    /**
+     * @returns {number | undefined}
+     */
+    get time_ps() {
+        const ret = wasm.trajectorystreamframe_time_ps(this.__wbg_ptr);
+        return ret[0] === 0 ? undefined : ret[1];
+    }
+    /**
+     * Velocities (Å/ps), or `undefined` when the format has none.
+     * @returns {Float64Array | undefined}
+     */
+    velocities() {
+        const ret = wasm.trajectorystreamframe_velocities(this.__wbg_ptr);
+        let v1;
+        if (ret[0] !== 0) {
+            v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+            wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        }
+        return v1;
+    }
+}
+if (Symbol.dispose) TrajectoryStreamFrame.prototype[Symbol.dispose] = TrajectoryStreamFrame.prototype.free;
+
+/**
  * Return a copy of the molecule with all implicit hydrogens converted to explicit H atoms.
  * @param {MolHandle} mol
  * @returns {MolHandle}
@@ -3774,6 +4517,69 @@ export function admet_profile_json(smiles) {
     } finally {
         wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
     }
+}
+
+/**
+ * Non-standard InChI-like string from SMILES (pure-Rust, starts with
+ * `InChI=1/`). It is not IUPAC standard InChI and does not match standard
+ * InChI strings or keys. Use `standard_inchi_from_smiles` from a build with
+ * the `standard-inchi` feature for standard InChI.
+ *
+ * Returns `"error:<msg>"` on parse failure.
+ * @param {string} smiles
+ * @returns {string}
+ */
+export function approximate_inchi_from_smiles(smiles) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.approximate_inchi_from_smiles(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Non-standard InChIKey-shaped identifier from SMILES (27 characters, second
+ * block ends in `NA`). It is not a standard IUPAC InChIKey and must not be
+ * compared with one. Use `standard_inchikey_from_smiles` from a build with
+ * the `standard-inchi` feature for database lookup.
+ *
+ * Returns `"error:<msg>"` on parse failure.
+ * @param {string} smiles
+ * @returns {string}
+ */
+export function approximate_inchikey_from_smiles(smiles) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.approximate_inchikey_from_smiles(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * chematic's approximate Synthetic Accessibility Score (1 = easy, 10 = hard).
+ * It is not RDKit's SA score and the values are not comparable. `sa_score`
+ * was removed in 1.4.0: the 2.9 MB table behind RDKit's value is not in WASM.
+ * @param {MolHandle} mol
+ * @returns {number}
+ */
+export function approximate_sa_score(mol) {
+    _assertClass(mol, MolHandle);
+    const ret = wasm.approximate_sa_score(mol.__wbg_ptr);
+    return ret;
 }
 
 /**
@@ -3965,6 +4771,20 @@ export function boiled_egg_json(smiles) {
 }
 
 /**
+ * `BRICS.BreakBRICSBonds(mol)`: every BRICS bond cut and capped with `[n*]`.
+ * @param {MolHandle} mol
+ * @returns {MolHandle}
+ */
+export function break_brics_bonds(mol) {
+    _assertClass(mol, MolHandle);
+    const ret = wasm.break_brics_bonds(mol.__wbg_ptr);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return MolHandle.__wrap(ret[0]);
+}
+
+/**
  * Brenk structural-alert identifiers matched by `mol` as a JSON array.
  *
  * Returns `[]` when no alerts fire. Identifiers and ordering are identical to
@@ -4014,6 +4834,34 @@ export function brenk_report_json(smiles) {
         return getStringFromWasm0(ptr2, len2);
     } finally {
         wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * `BRICS.BRICSDecompose`: sorted fragment SMILES as a JSON array.
+ * @param {MolHandle} mol
+ * @param {number} min_fragment_size
+ * @param {boolean} keep_non_leaf_nodes
+ * @param {boolean} single_pass
+ * @returns {string}
+ */
+export function brics_decompose_json(mol, min_fragment_size, keep_non_leaf_nodes, single_pass) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.brics_decompose_json(mol.__wbg_ptr, min_fragment_size, keep_non_leaf_nodes, single_pass);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
     }
 }
 
@@ -4090,10 +4938,8 @@ export function butina_cluster_ecfp4_json(smiles_json, cutoff) {
 }
 
 /**
- * Canonical tautomer of `mol`.
- *
- * Applies a rule-based tautomer normalisation and returns the canonical form
- * as a new `MolHandle`.
+ * RDKit's canonical tautomer of `mol` (`TautomerEnumerator.Canonicalize`) as
+ * a new `MolHandle` with the same atom order.
  * @param {MolHandle} mol
  * @returns {MolHandle}
  */
@@ -4360,7 +5206,7 @@ export function cdxml_to_smiles_json(cdxml) {
 }
 
 /**
- * Read all CDXML fragments with optional Bold/Hash/Dash stereo inference.
+ * Read all CDXML fragments with optional Bold/Hash stereo inference.
  * Retains the existing input/atom/fragment limits and JSON result shape.
  * @param {string} cdxml
  * @param {boolean} infer_nondirectional_stereo
@@ -4389,7 +5235,7 @@ export function cdxml_to_smiles_json_with_options(cdxml, infer_nondirectional_st
 }
 
 /**
- * Compute the charge Parent and return a status-shaped JSON result.
+ * Compute RDKit's charge Parent and return a status-shaped JSON result.
  * @param {MolHandle} mol
  * @returns {string}
  */
@@ -4500,6 +5346,9 @@ export function cip_assignments_accurate_json(mol) {
 
 /**
  * CIP stereo assignments as a JSON array of `{atomIdx, cipCode}` objects.
+ * From 1.4.0 this is the accurate engine's output, equal to
+ * [`cip_assignments_accurate_json`] (before, the old fast labels, now
+ * [`cip_assignments_legacy_json`]).
  *
  * `cipCode` is one of `"R"`, `"S"`, `"E"`, or `"Z"`.
  * Returns `[]` for molecules with no specified stereocenters.
@@ -4512,6 +5361,27 @@ export function cip_assignments_json(mol) {
     try {
         _assertClass(mol, MolHandle);
         const ret = wasm.cip_assignments_json(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * The old fast CIP labels, as a JSON array of `{atomIdx, cipCode}` objects.
+ * They disagree with RDKit's `rdCIPLabeler` on ring centres; for reproducing
+ * pre-1.4.0 output only.
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function cip_assignments_legacy_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.cip_assignments_legacy_json(mol.__wbg_ptr);
         deferred1_0 = ret[0];
         deferred1_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
@@ -4648,6 +5518,57 @@ export function compare_molecules_json(smiles1, smiles2) {
 }
 
 /**
+ * Which molecules a SMARTS rewrite gains and loses, as JSON (the document
+ * of Python `compare_smarts_rewrite(...).to_json()` plus `unreadable`, the
+ * line numbers of SMILES that did not parse).
+ *
+ * `smiles` holds one molecule per line (a title may follow the SMILES;
+ * blank lines and `#` comments are skipped). `config_json` takes the
+ * options of [`explain_substructure_json`] and `examples` (explained
+ * molecules per direction, default 1, at most 16).
+ * @param {string} old_smarts
+ * @param {string} new_smarts
+ * @param {string} smiles
+ * @param {string} config_json
+ * @returns {string}
+ */
+export function compare_smarts_rewrite_json(old_smarts, new_smarts, smiles, config_json) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passStringToWasm0(old_smarts, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(new_smarts, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passStringToWasm0(config_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.compare_smarts_rewrite_json(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
+        if (ret[3]) {
+            ptr5 = 0; len5 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
  * Compute an RDKit-style principal-axis transform from caller coordinates.
  *
  * Returns a row-major 4x4 JSON matrix. `center_json`, when supplied, must be
@@ -4728,6 +5649,64 @@ export function conversion_formats_json() {
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * Convert and check every record (write alone, read back, compare). JSON
+ * with `accepted`, `rejected`, `output` (accepted records concatenated)
+ * and `records` (`index`, `title`, `accepted`, `output`, `diff`, `fields`,
+ * `error`). `policy`: `strict`, `allow_loss` or `report_only`, with optional
+ * `+title`, `+properties`, `+coordinates`, `+cell`, `+formal_charges`,
+ * `+partial_charges`, `+charge`, `+multiplicity`, `+energy`, `+residues`
+ * and/or `+dimensionality` requirements. CDX output is unavailable (binary).
+ * @param {string} text
+ * @param {string} input_format
+ * @param {string} output_format
+ * @param {string} policy
+ * @param {string | null | undefined} file_name
+ * @param {boolean} all_frames
+ * @param {boolean} perceive_bonds
+ * @returns {string}
+ */
+export function convert_checked_json(text, input_format, output_format, policy, file_name, all_frames, perceive_bonds) {
+    let deferred9_0;
+    let deferred9_1;
+    try {
+        const val6 = +all_frames;
+        const val7 = +perceive_bonds;
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+        try {
+            ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(input_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(output_format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passStringToWasm0(policy, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len3 = WASM_VECTOR_LEN;
+            ptr4 = isLikeNone(file_name) ? 0 : passStringToWasm0(file_name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len4 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 1, 1); }
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.convert_checked_json(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val6, val7);
+        var ptr8 = ret[0];
+        var len8 = ret[1];
+        if (ret[3]) {
+            ptr8 = 0; len8 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred9_0 = ptr8;
+        deferred9_1 = len8;
+        return getStringFromWasm0(ptr8, len8);
+    } finally {
+        wasm.__wbindgen_free(deferred9_0, deferred9_1, 1);
     }
 }
 
@@ -5386,6 +6365,50 @@ export function depict_reaction_svg(rxn_smiles) {
 }
 
 /**
+ * Reaction SVG with the shared reaction renderer (the one Python's
+ * `reaction_svg` uses): agents above the arrow, products drawn in their
+ * mapped reactant's orientation, and optional atom-map labels,
+ * per-reactant colors and reaction-centre highlight.
+ *
+ * `options_json` is a JSON object (or empty) with any of `showAgents`,
+ * `showAtomMaps`, `highlightByReactant`, `reactantColors` (array of CSS
+ * colors), `highlightReactionCenter`, `reactionCenterColor`,
+ * `alignProducts`, `dark`, `kekulize`, `background`.
+ * @param {string} rxn_smiles
+ * @param {string} options_json
+ * @returns {string}
+ */
+export function depict_reaction_svg_with_options(rxn_smiles, options_json) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(rxn_smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(options_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.depict_reaction_svg_with_options(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
  * Render a grid SVG from newline-separated SMILES (one per line).
  *
  * Lines that fail to parse are silently skipped.
@@ -5544,6 +6567,29 @@ export function dice_maccs(a, b) {
     _assertClass(b, MolHandle);
     const ret = wasm.dice_maccs(a.__wbg_ptr, b.__wbg_ptr);
     return ret;
+}
+
+/**
+ * Compare two molecules aspect by aspect: JSON with `same`, `worst`,
+ * `source_smiles`, `target_smiles` and `aspects` (`aspect`, `status`,
+ * `detail`, `source_atoms`), as Python `diff_molecules`.
+ * @param {MolHandle} source
+ * @param {MolHandle} target
+ * @returns {string}
+ */
+export function diff_molecules_json(source, target) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(source, MolHandle);
+        _assertClass(target, MolHandle);
+        const ret = wasm.diff_molecules_json(source.__wbg_ptr, target.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
 }
 
 /**
@@ -5874,6 +6920,31 @@ export function eem_charges_json(mol, coords_json) {
 }
 
 /**
+ * Look up an element by English name or symbol, ignoring ASCII case.
+ * Returns a JSON object or `null` when the name is unknown. Numeric fields
+ * are `null` when unavailable. Atomic radii are van der Waals radii in pm;
+ * density is in g/cm³ at 0 °C and 1 atm. Group-style valence and
+ * outer-shell electron counts use different conventions; the former is
+ * not a prediction of the electrons in a particular chemical bond.
+ * @param {string} query
+ * @returns {string}
+ */
+export function element_info_json(query) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ptr0 = passStringToWasm0(query, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.element_info_json(ptr0, len0);
+        deferred2_0 = ret[0];
+        deferred2_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * Run `embed_ensemble_v2` on `mol`'s own atom order (never canonicalizes/
  * reparses, same convention as `embed_pipeline_v2_json`). See the module doc
  * for the config JSON shape and the success/failure envelope shape.
@@ -5881,8 +6952,7 @@ export function eem_charges_json(mol, coords_json) {
  * Never throws. Always returns a JSON string tagged `schemaVersion: 1` and
  * `ok: true`/`false`. `ok: false` covers both a WASM-level rejection
  * (oversized input, too many atoms, malformed/incomplete config JSON) and a
- * config `embed_ensemble_v2` itself rejects (currently only an invalid
- * `rmsdThreshold`) -- distinguished by `error.stage` /
+ * config or symmetry search `embed_ensemble_v2` rejects -- distinguished by `error.stage` /
  * `error.cause.kind`, same as `embed_pipeline_v2_json`.
  * @param {MolHandle} mol
  * @param {string} config_json
@@ -5946,6 +7016,73 @@ export function embed_pipeline_v2_json(mol, config_json) {
 }
 
 /**
+ * Generate ensembles from a JSON array of SMILES using one WASM worker.
+ * Uses the same explicit configuration and per-attempt result format as
+ * `embed_ensemble_v2_json`. Every input has an independent result or error;
+ * coordinates and atom symbols share the output molecule's atom order.
+ * @param {string} smiles_json
+ * @param {string} config_json
+ * @param {boolean} add_hydrogens
+ * @returns {string}
+ */
+export function embed_smiles_batch_v2_json(smiles_json, config_json, add_hydrogens) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val3 = +add_hydrogens;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(smiles_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(config_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.embed_smiles_batch_v2_json(ptr0, len0, ptr1, len1, val3);
+        deferred4_0 = ret[0];
+        deferred4_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * Checked 3D coordinates from SMILES: hydrogens added, ETKDG, MMFF94, then
+ * bond-length, overlap and stereo checks.
+ *
+ * Returns JSON. `{"ok":true,"elements":[...],"coords":[[x,y,z],...],
+ * "parsed_atom_count":N,"mmff_energy":E}` (all hydrogens explicit), or
+ * `{"ok":false,"reason":"...","message":"..."}` with the reasons of the
+ * Python `embed_smiles_checked` plus `"too_large"`.
+ * @param {string} smiles
+ * @param {number} num_confs
+ * @param {number} max_iterations
+ * @param {number} random_seed
+ * @returns {string}
+ */
+export function embed_smiles_checked_json(smiles, num_confs, max_iterations, random_seed) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        const val2 = +num_confs;
+        const val3 = +max_iterations;
+        const val4 = +random_seed;
+        const ptr0 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.embed_smiles_checked_json(ptr0, len0, val2, val3, val4);
+        deferred5_0 = ret[0];
+        deferred5_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
  * Enumerate a combinatorial library from a SMIRKS template and two fragment sets.
  *
  * Generates all products by combining every scaffold with every building block.
@@ -5993,14 +7130,16 @@ export function enumerate_library_2way(template, scaffolds_smiles, building_bloc
 }
 
 /**
- * Enumerate all stereoisomers arising from unspecified tetrahedral stereocenters.
+ * Enumerate all stereoisomers arising from unspecified stereocenters and
+ * double bonds, like Python's `Mol.enumerate_stereoisomers`.
  *
- * Only considers carbon stereocenters without explicit `@`/`@@` annotation.
- * Already-specified centers and E/Z double-bond geometry are unchanged.
- * Returns a JSON array of canonical SMILES strings.
+ * Considers carbon, nitrogen, phosphorus and sulfur centers without `@`/`@@`
+ * and double bonds without E/Z. CH2 and carbons with identical terminal
+ * substituents are not centers. What is already specified stays unchanged.
+ * Returns a JSON array of objects with the canonical SMILES and identifiers.
  *
  * At most 2^6 = 64 combinations are enumerated; if more than 6 unspecified
- * centers are present this function returns a JS error to avoid combinatorial
+ * centers and double bonds are present this function returns a JS error to avoid combinatorial
  * explosion.
  * @param {MolHandle} mol
  * @returns {string}
@@ -6090,6 +7229,31 @@ export function estate_indices_json(mol) {
 }
 
 /**
+ * Return a NUBASE2020 ground-state mass as JSON, or JSON null when absent.
+ * @param {number} atomic_number
+ * @param {number} mass_number
+ * @returns {string}
+ */
+export function evaluated_nuclide_mass_json(atomic_number, mass_number) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ret = wasm.evaluated_nuclide_mass_json(atomic_number, mass_number);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * Decode an RDKit atom code as stable JSON.
  *
  * Returns `{"symbol":"C","branchCount":3,"piElectronCount":1}`.
@@ -6123,6 +7287,90 @@ export function explain_rdkit_topological_torsion_code_json(code_decimal, size) 
         const ptr0 = passStringToWasm0(code_decimal, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.explain_rdkit_topological_torsion_code_json(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * Explain why `smarts` does or does not match `mol`, as JSON (the same
+ * document as Python `Mol.explain_substructure(...).to_json()` and the CLI
+ * `substructure --explain` `explanation` object).
+ *
+ * `config_json` takes `useChirality`, `useIsotopes`,
+ * `maxRelaxedConditions` (1-3), `maxAttempts` (at most 4096) and
+ * `visitBudget` (at most 1,000,000 per search); pass `"{}"` for defaults.
+ * @param {string} smarts
+ * @param {MolHandle} mol
+ * @param {string} config_json
+ * @returns {string}
+ */
+export function explain_substructure_json(smarts, mol, config_json) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        _assertClass(mol, MolHandle);
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(smarts, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(config_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.explain_substructure_json(ptr0, len0, mol.__wbg_ptr, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * SVG of `mol` for [`explain_substructure_json`]: atoms and bonds where a
+ * dropped condition failed are red, the rest of the embedding green, with
+ * atom indices shown.
+ * @param {string} smarts
+ * @param {MolHandle} mol
+ * @param {string} config_json
+ * @returns {string}
+ */
+export function explain_substructure_svg(smarts, mol, config_json) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        _assertClass(mol, MolHandle);
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passStringToWasm0(smarts, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(config_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.explain_substructure_svg(ptr0, len0, mol.__wbg_ptr, ptr1, len1);
         var ptr3 = ret[0];
         var len3 = ret[1];
         if (ret[3]) {
@@ -6261,6 +7509,25 @@ export function fchk_geometry_json(text) {
 }
 
 /**
+ * `BRICS.FindBRICSBonds`: JSON `[[a, b, "label_a", "label_b"], ...]` in RDKit's order.
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function find_brics_bonds_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.find_brics_bonds_json(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Analyze a reaction SMILES and return the reaction center as JSON.
  *
  * JSON schema: `{ broken: [[a1,a2],...], formed: [[a1,a2],...], changed: [a,...] }`
@@ -6285,7 +7552,7 @@ export function find_reaction_center_json(reaction_smiles) {
 }
 
 /**
- * Compute the fragment Parent and return a status-shaped JSON result.
+ * Compute RDKit's fragment Parent and return a status-shaped JSON result.
  * @param {MolHandle} mol
  * @returns {string}
  */
@@ -6295,6 +7562,26 @@ export function fragment_parent_json(mol) {
     try {
         _assertClass(mol, MolHandle);
         const ret = wasm.fragment_parent_json(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * Strict Gasteiger charges in atom order, refusing missing parameters or
+ * non-finite values instead of using the permissive zero-parameter fallback.
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function gasteiger_charges_checked_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.gasteiger_charges_checked_json(mol.__wbg_ptr);
         deferred1_0 = ret[0];
         deferred1_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
@@ -6325,6 +7612,10 @@ export function gasteiger_charges_json(mol) {
 /**
  * Generate 3D coordinates as raw JSON array [[x,y,z], ...].
  *
+ * RDKit-compatible ETKDG (seed 42), the same as `generate_3d_etkdg_coords_json`:
+ * the coordinates have the stereo of the molecule. DREIDING-minimised
+ * coordinates are returned when embedding fails.
+ *
  * Unlike `generate_3d_pdb`, this returns coordinates that can be passed
  * to descriptor functions like `whim_descriptors_json` or `shape_descriptors_json`.
  * @param {MolHandle} mol
@@ -6336,6 +7627,26 @@ export function generate_3d_coords_json(mol) {
     try {
         _assertClass(mol, MolHandle);
         const ret = wasm.generate_3d_coords_json(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * Rough 3D coordinates from rule-based placement and DREIDING minimization
+ * (`generate_3d_coords_json` up to 1.4). Faster, but the stereo may be wrong.
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function generate_3d_dreiding_coords_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.generate_3d_dreiding_coords_json(mol.__wbg_ptr);
         deferred1_0 = ret[0];
         deferred1_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
@@ -6383,9 +7694,8 @@ export function generate_3d_etkdg_minimized_pdb(mol) {
 }
 
 /**
- * Generate 3D coordinates using ETKDG (torsion angle preferences) and return PDB block.
- * ETKDG produces higher-quality conformations than rule-based DG by applying
- * experimental torsion angle preferences to common structural patterns.
+ * Generate 3D coordinates with RDKit-compatible ETKDG (seed 42) and return a PDB block.
+ * Falls back to DREIDING-minimised coordinates when embedding fails.
  * @param {MolHandle} mol
  * @returns {string}
  */
@@ -6395,6 +7705,26 @@ export function generate_3d_etkdg_pdb(mol) {
     try {
         _assertClass(mol, MolHandle);
         const ret = wasm.generate_3d_etkdg_pdb(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * `generate_3d_etkdg_coords_json` with the method used:
+ * `{"coords":[...],"method":"etkdg"|"dreiding","etkdg_error":...}`.
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function generate_3d_etkdg_report_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.generate_3d_etkdg_report_json(mol.__wbg_ptr);
         deferred1_0 = ret[0];
         deferred1_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
@@ -6440,8 +7770,8 @@ export function generate_3d_from_smiles(smiles) {
  * Generate energy-minimized 3D coordinates and return a PDB string.
  *
  * Runs distance-geometry placement followed by gradient-descent force-field
- * minimization.  Geometry quality is better than `generate_3d_pdb` for
- * flexible molecules; the force field is approximate (not MMFF94/UFF).
+ * minimization. Faster than `generate_3d_pdb`, but the stereo may be wrong;
+ * the force field is approximate (not MMFF94/UFF).
  * @param {MolHandle} mol
  * @returns {string}
  */
@@ -6496,7 +7826,9 @@ export function generate_3d_optimized_pdb(smiles) {
 /**
  * Generate 3D coordinates for the molecule and return a PDB string.
  *
- * Coordinates are generated using distance-geometry placement with ring templates.
+ * RDKit-compatible ETKDG (seed 42), the same as `generate_3d_etkdg_pdb`: the
+ * coordinates have the stereo of the molecule. DREIDING-minimised coordinates
+ * are returned when embedding fails.
  * Returns heavy-atom PDB (HETATM records, no explicit H).
  * @param {MolHandle} mol
  * @returns {string}
@@ -6894,9 +8226,8 @@ export function identify_functional_groups(mol) {
 }
 
 /**
- * Generate InChI string from SMILES.
- *
- * Returns `"error:<msg>"` on parse failure.
+ * @deprecated Not standard InChI. Use `standard_inchi_from_smiles` for database
+ * lookup, or `approximate_inchi_from_smiles` for the same value under its new name.
  * @param {string} smiles
  * @returns {string}
  */
@@ -6916,9 +8247,8 @@ export function inchi_from_smiles(smiles) {
 }
 
 /**
- * Generate InChIKey from SMILES (27-character identifier).
- *
- * Returns `"error:<msg>"` on parse failure.
+ * @deprecated Not standard InChI. Use `standard_inchikey_from_smiles` for database
+ * lookup, or `approximate_inchikey_from_smiles` for the same value under its new name.
  * @param {string} smiles
  * @returns {string}
  */
@@ -6966,6 +8296,32 @@ export function is_valid_smiles(s) {
     const len0 = WASM_VECTOR_LEN;
     const ret = wasm.is_valid_smiles(ptr0, len0);
     return ret !== 0;
+}
+
+/**
+ * Return a JSON array of `[mass_number, mass_da, natural_abundance]` tuples.
+ * Abundance is a fraction or null if no positive value is reported. Null does
+ * not imply instability. Half-lives and stability are not included.
+ * @param {number} atomic_number
+ * @returns {string}
+ */
+export function isotope_catalog_json(atomic_number) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ret = wasm.isotope_catalog_json(atomic_number);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
 }
 
 /**
@@ -7408,7 +8764,7 @@ export function maxmin_picks_ecfp4_json(smiles_json, n) {
  * MCS SMARTS with status, preserving atom and bond query alternatives.
  *
  * Uses the same JSON input and configuration as `mcs_smiles_json_with_config`.
- * Set `bondCountFirst` to maximize bonds first, then atoms. Set `rdkitView`
+ * `bondCountFirst` (default `true`) maximizes bonds first, then atoms. Set `rdkitView`
  * to search RDKit-parity aromatic and cleanup views, with fallible preparation
  * outside the search timeout; the query describes the prepared graphs.
  * Charge and isotope predicates are preserved. `matchChiralTag` retains
@@ -7450,6 +8806,7 @@ export function mcs_smarts_json_with_config(smiles_json, config_json) {
 
 /**
  * Maximum Common Substructure of a set of molecules, returned as a canonical SMILES string.
+ * Uses RDKit `FindMCS` defaults (`CompareOrder` bonds, bond-first).
  *
  * `smiles_json` — a JSON array of at least 2 SMILES strings.
  * Returns the MCS SMILES, or `"null"` when no common substructure was found.
@@ -7483,15 +8840,20 @@ export function mcs_smiles_json(smiles_json) {
  *
  * `smiles_json` — JSON array of at least 2 SMILES strings.
  * `config_json` — a JSON object with any subset of `McsConfig`'s fields
- * (camelCase keys, all optional, defaulting to `McsConfig::default()`):
+ * (camelCase keys, all optional; `bondCompare` defaults to `"order"` and
+ * `bondCountFirst` to `true`, RDKit `FindMCS` defaults, the rest to
+ * `McsConfig::default()`):
  * `matchBonds`, `minAtoms`, `timeoutMs`, `ringMatchesRingOnly`,
  * `completeRingsOnly`, `atomCompare` (`"elements"` | `"any_heavy_atom"` |
  * `"rdkit_any_heavy_atom"` |
- * `"any"` | `"isotopes"`), `bondCompare` (`"order_or_aromatic"` | `"order"` | `"any"`),
+ * `"any"` | `"isotopes"`), `bondCompare` (`"order"` | `"order_or_aromatic"` | `"any"`),
+ * `bondCountFirst`,
  * `matchChiralTag`, `matchCharge`, `matchIsotope`, `maximizeBonds`,
  * `maxSearchNodes`, and the RDKit FMCS options `threshold` (fraction of
  * inputs that must contain the MCS), `matchValences`, `ringCompare`
- * (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`.
+ * (`"ignore"` | `"permissive"` | `"strict"`) and `seedSmarts`. With
+ * `timeoutMs` and no `maxSearchNodes`, the timeout alone bounds the search
+ * (as in RDKit `FindMCS`); otherwise the default node limit applies.
  *
  * Returns a JSON object with `smiles`, `wasTimedOut`, and
  * `wasResourceLimited`. `smiles` is `null` when there is no common
@@ -7657,6 +9019,34 @@ export function minimize_mmff94_lbfgs_json(mol, max_iter) {
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * MMFF94 optimization that says whether it worked.
+ *
+ * Returns `{"status":"...","coords":[...],"energy":E|null,"detail":...,
+ * "implicit_hydrogens":bool}` with the statuses of the Python
+ * `Mol.minimize_mmff94_report`, or `{"ok":false,...}` for unreadable input.
+ * @param {MolHandle} mol
+ * @param {string} coords_json
+ * @param {number} max_iterations
+ * @returns {string}
+ */
+export function minimize_mmff94_report_json(mol, coords_json, max_iterations) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const val2 = +max_iterations;
+        const ptr0 = passStringToWasm0(coords_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.minimize_mmff94_report_json(mol.__wbg_ptr, ptr0, len0, val2);
+        deferred3_0 = ret[0];
+        deferred3_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
     }
 }
 
@@ -8153,7 +9543,7 @@ export function mol_from_cdxml(cdxml) {
 }
 
 /**
- * Read the first CDXML fragment, optionally inferring Bold/Hash/Dash stereo.
+ * Read the first CDXML fragment, optionally inferring Bold/Hash stereo.
  * Non-directional displays are heuristic: ambiguous or degenerate drawings
  * remain unassigned. `false` has the same behavior as `mol_from_cdxml`.
  * @param {string} cdxml
@@ -8891,6 +10281,75 @@ export function murcko_scaffold(mol) {
 }
 
 /**
+ * Read an English chemical name (`(2R)-butan-2-ol`, `ethyl
+ * 4-aminobenzoate`) into a `MolHandle`, offline.
+ *
+ * Returns a JS error that says what could not be read and where; an
+ * unsupported or ambiguous name is never guessed.
+ * @param {string} name
+ * @returns {MolHandle}
+ */
+export function name_to_mol(name) {
+    const ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.name_to_mol(ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return MolHandle.__wrap(ret[0]);
+}
+
+/**
+ * Canonical tautomer of `mol` by chematic's own rules (`canonical_tautomer`
+ * up to 1.4). It keeps stereocenters.
+ * @param {MolHandle} mol
+ * @returns {MolHandle}
+ */
+export function native_canonical_tautomer(mol) {
+    _assertClass(mol, MolHandle);
+    const ret = wasm.native_canonical_tautomer(mol.__wbg_ptr);
+    return MolHandle.__wrap(ret);
+}
+
+/**
+ * Charge Parent by chematic's own rules (`charge_parent_json` up to 1.4).
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function native_charge_parent_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.native_charge_parent_json(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * Fragment Parent by chematic's own rules (`fragment_parent_json` up to 1.4).
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function native_fragment_parent_json(mol) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.native_fragment_parent_json(mol.__wbg_ptr);
+        deferred1_0 = ret[0];
+        deferred1_1 = ret[1];
+        return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Find the k nearest neighbours of a query SMILES in a list of db SMILES.
  *
  * `db_smiles_json`: JSON array of SMILES strings, e.g. `["CC","c1ccccc1"]`.
@@ -9101,6 +10560,31 @@ export function nucleic_acid_validate_json(document_json) {
         deferred2_0 = ret[0];
         deferred2_1 = ret[1];
         return getStringFromWasm0(ret[0], ret[1]);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * JSON union of RDKit isotope masses and NUBASE2020 ground-state lifetimes.
+ * Missing fields are null. Lifetime values preserve source qualifiers and units.
+ * @param {number} atomic_number
+ * @returns {string}
+ */
+export function nuclide_info_json(atomic_number) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const ret = wasm.nuclide_info_json(atomic_number);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
     } finally {
         wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
     }
@@ -9366,6 +10850,36 @@ export function orca_output_to_json(text) {
         const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.orca_output_to_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * PAINS alerts restricted to RDKit FilterCatalog families: `families` is a
+ * string of `A`, `B` and/or `C` (e.g. `"AB"`). Returns JSON
+ * `[[name, [atom, ...]], ...]`.
+ * @param {MolHandle} mol
+ * @param {string} families
+ * @returns {string}
+ */
+export function pains_matches_in_families_json(mol, families) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ptr0 = passStringToWasm0(families, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pains_matches_in_families_json(mol.__wbg_ptr, ptr0, len0);
         var ptr2 = ret[0];
         var len2 = ret[1];
         if (ret[3]) {
@@ -10645,6 +12159,65 @@ export function parse_smiles(s) {
 }
 
 /**
+ * Parse a SMILES string, reading `@` and `@@` at a centre with a lone pair as
+ * if the lone pair were a hydrogen written in the bracket, like Open Babel,
+ * Indigo and CDK.
+ *
+ * Two kinds of centre come out as the mirror image of `parse_smiles`: one
+ * written first (`[S@](=O)(C)CC`), and one with single bonds only and exactly
+ * one ring-closure digit (`CC1CC[S@+]1[O-]`).
+ * @param {string} s
+ * @returns {MolHandle}
+ */
+export function parse_smiles_lone_pair_as_hydrogen(s) {
+    const ptr0 = passStringToWasm0(s, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.parse_smiles_lone_pair_as_hydrogen(ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return MolHandle.__wrap(ret[0]);
+}
+
+/**
+ * Parse a SMILES string, reading `@` and `@@` at a centre with a lone pair
+ * (three ligands, no hydrogen: S, P, Se, As, N) like RDKit.
+ *
+ * Same as `parse_smiles`; the name states the choice.
+ * @param {string} s
+ * @returns {MolHandle}
+ */
+export function parse_smiles_lone_pair_rdkit(s) {
+    const ptr0 = passStringToWasm0(s, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.parse_smiles_lone_pair_rdkit(ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return MolHandle.__wrap(ret[0]);
+}
+
+/**
+ * Parse a SMILES string the way RDKit's `Chem.MolFromSmiles` reads it into a
+ * `MolHandle`.
+ *
+ * `parse_smiles` keeps the molecule as written; this removes hydrogens
+ * written as atoms, perceives aromaticity and drops stereo marks that encode
+ * nothing, so SMARTS matches and canonical SMILES compare with RDKit's.
+ * @param {string} s
+ * @returns {MolHandle}
+ */
+export function parse_smiles_rdkit(s) {
+    const ptr0 = passStringToWasm0(s, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.parse_smiles_rdkit(ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return MolHandle.__wrap(ret[0]);
+}
+
+/**
  * Read a bounded UniChem XYZ record as editable JSON. Coordinate fields are decimal strings
  * retaining precision and signed zero in Angstrom.
  * @param {string} text
@@ -10998,6 +12571,37 @@ export function pipeline_v2_stereo_safe_config_json(force_field, ring_torsion_po
 }
 
 /**
+ * Evaluate a caller-supplied classical point-charge potential grid.
+ *
+ * `request_json` contains `sites` (`position` in Å and `charge_e` in
+ * elementary charges), `origin`, `axes` (three step vectors in Å), `shape`
+ * and `epsilon_r`. Values are volts, with the third index varying fastest.
+ * This is not a quantum electron-density potential. Requires `surface`.
+ * @param {string} request_json
+ * @returns {string}
+ */
+export function point_charge_potential_grid_json(request_json) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(request_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.point_charge_potential_grid_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Cartesian coordinates from a PQR file, in the SAME atom order
  * [`mol_from_pqr`] returns topology for. Returns JSON `[[x,y,z],...]` (Å).
  * @param {string} text
@@ -11071,6 +12675,68 @@ export function pqr_to_json(text) {
         const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.pqr_to_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * First-order 1H splitting for each signal of the 1H shift prediction (JSON).
+ *
+ * `signals` holds `atoms`, `hydrogens`, `shift`, `multiplicity`,
+ * `diastereotopic`, `exchangeable_neighbor` and `couplings` (`atoms`,
+ * `hydrogens`, `kind`, `j_min`, `j_max` in Hz); `unsupported` lists atoms
+ * without a shift. J ranges are typical rule-based values, not fitted ones.
+ * @param {MolHandle} mol
+ * @returns {string}
+ */
+export function predict_h1_splitting(mol) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.predict_h1_splitting(mol.__wbg_ptr);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Estimate the `"13C"` or `"1H"` NMR shifts of a molecule (JSON).
+ *
+ * `predictions` holds one entry per set of equivalent atoms with `atoms`,
+ * `nuclei`, `shift` and `uncertainty` in ppm; `unsupported` lists atoms left
+ * without a value and why. Model terms were fitted to NMRexp (CC BY 4.0).
+ * @param {MolHandle} mol
+ * @param {string} nucleus
+ * @returns {string}
+ */
+export function predict_nmr_shifts(mol, nucleus) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ptr0 = passStringToWasm0(nucleus, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.predict_nmr_shifts(mol.__wbg_ptr, ptr0, len0);
         var ptr2 = ret[0];
         var len2 = ret[1];
         if (ret[3]) {
@@ -11380,6 +13046,53 @@ export function qcschema_validate_atomic_result(json) {
 }
 
 /**
+ * The eight QED desirabilities (`QED.ads`) of `properties`.
+ * @param {Float64Array | number[]} properties
+ * @returns {Float64Array}
+ */
+export function qed_desirabilities(properties) {
+    const ptr0 = passArrayF64ToWasm0(properties, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.qed_desirabilities(ptr0, len0);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v2 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+    return v2;
+}
+
+/**
+ * `QED.properties`: `[MW, ALOGP, HBA, HBD, PSA, ROTB, AROM, ALERTS]`.
+ * @param {MolHandle} mol
+ * @returns {Float64Array}
+ */
+export function qed_properties(mol) {
+    _assertClass(mol, MolHandle);
+    const ret = wasm.qed_properties(mol.__wbg_ptr);
+    var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+    return v1;
+}
+
+/**
+ * `QED.qed(mol, w=weights)`; `weights` has 8 entries in property order.
+ * @param {MolHandle} mol
+ * @param {Float64Array | number[]} weights
+ * @returns {number}
+ */
+export function qed_weighted(mol, weights) {
+    _assertClass(mol, MolHandle);
+    const ptr0 = passArrayF64ToWasm0(weights, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.qed_weighted(mol.__wbg_ptr, ptr0, len0);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return ret[0];
+}
+
+/**
  * Generate `count` random SMILES from a SMILES string using the given seed.
  * Atoms are permuted based on xorshift64 RNG. Each variant should parse back
  * to the same molecule. Returns a JSON array of SMILES strings.
@@ -11469,6 +13182,25 @@ export function rdkit_atom_pair_config_detail_json(mol, options_json) {
     } finally {
         wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
     }
+}
+
+/**
+ * RDKit `CanonicalRankAtoms(mol, breakTies, includeChirality, includeIsotopes)`.
+ * @param {MolHandle} mol
+ * @param {boolean} break_ties
+ * @param {boolean} include_chirality
+ * @param {boolean} include_isotopes
+ * @returns {Uint32Array}
+ */
+export function rdkit_canonical_rank_atoms(mol, break_ties, include_chirality, include_isotopes) {
+    _assertClass(mol, MolHandle);
+    const ret = wasm.rdkit_canonical_rank_atoms(mol.__wbg_ptr, break_ties, include_chirality, include_isotopes);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v1;
 }
 
 /**
@@ -11862,6 +13594,36 @@ export function rdkit_rdk_config_detail_json(mol, options_json) {
 }
 
 /**
+ * RDKit `FindAllSubgraphsOfLengthN` (or `FindUniqueSubgraphsOfLengthN` when
+ * `unique`): bond-index lists of the sanitized RDKit model as JSON.
+ * @param {MolHandle} mol
+ * @param {number} length
+ * @param {boolean} use_hs
+ * @param {boolean} unique
+ * @param {boolean} use_bo
+ * @returns {string}
+ */
+export function rdkit_subgraphs_of_length_json(mol, length, use_hs, unique, use_bo) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.rdkit_subgraphs_of_length_json(mol.__wbg_ptr, length, use_hs, unique, use_bo);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * Pack a JSON array of atom indices into RDKit's legacy torsion code.
  *
  * The decimal string return type avoids losing precision in JavaScript's
@@ -12025,6 +13787,107 @@ export function reaction_smarts_match(smarts, reaction_smiles) {
 }
 
 /**
+ * Read a four-dimensional DCD without dropping its fourth component. The
+ * returned JSON frames contain `positions`, `cell` and `fourth`. The source
+ * program defines the meaning and units of the fourth component. Files with
+ * both fixed atoms and fourth coordinates are not supported.
+ * @param {Uint8Array | number[]} data
+ * @param {string} dcd_cell_angles
+ * @returns {string}
+ */
+export function read_dcd_four_dimensional_json(data, dcd_cell_angles) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(dcd_cell_angles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.read_dcd_four_dimensional_json(ptr0, len0, ptr1, len1);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * Decode a later frame from a fixed-atom DCD trajectory using positions from
+ * its first frame. `reference_positions` is a flat Float64Array in Å, from
+ * the same unchanged trajectory. The caller is responsible for matching it
+ * to the source; incorrect reference coordinates cannot be detected here.
+ * @param {Uint8Array | number[]} bytes
+ * @param {Uint8Array | number[]} dcd_header
+ * @param {Float64Array | number[]} reference_positions
+ * @param {string} dcd_cell_angles
+ * @returns {TrajectoryStreamFrame}
+ */
+export function read_fixed_dcd_frame(bytes, dcd_header, reference_positions, dcd_cell_angles) {
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+    try {
+        ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArray8ToWasm0(dcd_header, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArrayF64ToWasm0(reference_positions, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+        ptr3 = passStringToWasm0(dcd_cell_angles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len3 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 8, 8); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.read_fixed_dcd_frame(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return TrajectoryStreamFrame.__wrap(ret[0]);
+}
+
+/**
+ * Read concatenated GRO text as JSON records with common frames and source text.
+ * @param {string} text
+ * @returns {string}
+ */
+export function read_gro_trajectory_json(text) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.read_gro_trajectory_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Every structure of a file as JSON (title, atomic_numbers, positions,
  * cell, charges, energy, properties, residues, and `smiles` of the graph,
  * with bonds perceived for coordinate-only formats).
@@ -12113,9 +13976,48 @@ export function read_structures_json_with_tolerance(text, input_format, file_nam
 }
 
 /**
+ * Decode exactly one frame from its bytes (for random access: record
+ * `offset` / `byte_length` while streaming once, then read
+ * `blob.slice(offset, offset + byte_length)`). DCD needs the file's header
+ * bytes from `TrajectoryChunkReader.dcd_header()`.
+ * @param {Uint8Array | number[]} bytes
+ * @param {string} format
+ * @param {Uint8Array | number[] | null | undefined} dcd_header
+ * @param {string} dcd_cell_angles
+ * @returns {TrajectoryStreamFrame}
+ */
+export function read_trajectory_frame(bytes, format, dcd_header, dcd_cell_angles) {
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+    try {
+        ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passStringToWasm0(format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = isLikeNone(dcd_header) ? 0 : passArray8ToWasm0(dcd_header, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+        ptr3 = passStringToWasm0(dcd_cell_angles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        len3 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+        throw e;
+    }
+    const ret = wasm.read_trajectory_frame(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return TrajectoryStreamFrame.__wrap(ret[0]);
+}
+
+/**
  * Read every frame of an XTC, TRR or DCD file; returns a JSON array of
  * frames. `dcd_cell_angles`: `"cosines"` (CHARMM/NAMD, chematic) or
- * `"degrees"`.
+ * `"degrees"`, `"charmm-matrix"`, or heuristic `"auto"`. The heuristic can
+ * misclassify an ambiguous positive shape matrix. `"unambiguous"` rejects
+ * conflicting numerically valid interpretations. Pass `"auto"` as the
+ * format to detect XTC, TRR or DCD from the header.
  * @param {Uint8Array | number[]} data
  * @param {string} format
  * @param {string} dcd_cell_angles
@@ -12151,6 +14053,101 @@ export function read_trajectory_json(data, format, dcd_cell_angles) {
         return getStringFromWasm0(ptr4, len4);
     } finally {
         wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * Read frames and report TRR fields omitted by the common representation.
+ * The report does not audit XTC/DCD headers or numeric precision.
+ * @param {Uint8Array | number[]} data
+ * @param {string} format
+ * @param {string} dcd_cell_angles
+ * @returns {string}
+ */
+export function read_trajectory_with_source_losses_json(data, format, dcd_cell_angles) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(format, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(dcd_cell_angles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.read_trajectory_with_source_losses_json(ptr0, len0, ptr1, len1, ptr2, len2);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
+    }
+}
+
+/**
+ * Read TRR frames as JSON, retaining lambda, virial, pressure and precision.
+ * Positions/cell are in Å, velocities in Å/ps and forces in kJ/(mol nm).
+ * @param {Uint8Array | number[]} data
+ * @returns {string}
+ */
+export function read_trr_native_json(data) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.read_trr_native_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * `Recap.RecapDecompose`: JSON `{nodes:[{smiles,children,parents}], leaves, all_children}`;
+ * node 0 is the input, `leaves` is the standard RECAP fragment set.
+ * @param {MolHandle} mol
+ * @param {number} min_fragment_size
+ * @returns {string}
+ */
+export function recap_decompose_json(mol, min_fragment_size) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        _assertClass(mol, MolHandle);
+        const ret = wasm.recap_decompose_json(mol.__wbg_ptr, min_fragment_size);
+        var ptr1 = ret[0];
+        var len1 = ret[1];
+        if (ret[3]) {
+            ptr1 = 0; len1 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred2_0 = ptr1;
+        deferred2_1 = len1;
+        return getStringFromWasm0(ptr1, len1);
+    } finally {
+        wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
     }
 }
 
@@ -12722,17 +14719,6 @@ export function rxn_document_to_rxn(document_json) {
 }
 
 /**
- * Synthetic Accessibility Score (1 = easy, 10 = hard).
- * @param {MolHandle} mol
- * @returns {number}
- */
-export function sa_score(mol) {
-    _assertClass(mol, MolHandle);
-    const ret = wasm.sa_score(mol.__wbg_ptr);
-    return ret;
-}
-
-/**
  * Screen a batch of SMILES strings (JSON string output).
  * Returns per-record results including pass/fail with error details.
  * Includes MaxMin diversity picking and Butina clustering by default.
@@ -12834,7 +14820,7 @@ export function sdf_from_records_json(smiles_json, names_json, props_json) {
  *
  * `offset` is the zero-based input record to start at and `batch_size` is
  * bounded by [`crate::WASM_MAX_BATCH_ITEMS`]. Invalid records stay inline as
- * `status: "rejected"`; callers can stop requesting later batches to cancel
+ * `status: "rejected"` and a parser `error` string; callers can stop requesting later batches to cancel
  * work without a background queue or hidden buffering.
  * @param {string} sdf
  * @param {number} offset
@@ -12915,6 +14901,35 @@ export function sdf_to_smiles_json(sdf) {
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Search by a JSON object containing optional `period`, `group`, `block`,
+ * `category` and `min_electronegativity`. Returns an array of atomic numbers
+ * and symbols in atomic-number order. Missing electronegativity does not
+ * match a minimum. Unknown fields and invalid block names are rejected.
+ * @param {string} query
+ * @returns {string}
+ */
+export function search_elements_json(query) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(query, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.search_elements_json(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
     }
 }
 
@@ -13296,6 +15311,9 @@ export function slogp_vsa_json(mol) {
  * Returns JSON array of arrays of atom indices (sorted, 0-based).
  * Example: `[[0,1,2],[3,4,5]]` — two matches.
  * Returns `"[]"` if no match. Returns a JS error on invalid SMARTS.
+ * Isotopes in the query are checked, as in RDKit (`[13C]` does not match an
+ * unlabelled carbon); use `smarts_match_atoms_with_config` with
+ * `{"useIsotopes": false}` to ignore them.
  * @param {string} smarts
  * @param {MolHandle} mol
  * @returns {string}
@@ -13326,8 +15344,8 @@ export function smarts_match_atoms(smarts, mol) {
  * Like `smarts_match_atoms` but with explicit chirality matching control.
  *
  * When `use_chirality=true`, SMARTS chirality primitives `[@]` and `[@@]` are
- * matched against the target molecule's stereochemistry. When `false`, chirality
- * is ignored (RDKit default).
+ * matched against the target molecule's stereochemistry, as in `smarts_match_atoms`.
+ * When `false`, chirality is ignored (RDKit default).
  * @param {string} smarts
  * @param {MolHandle} mol
  * @param {boolean} use_chirality
@@ -13357,7 +15375,8 @@ export function smarts_match_atoms_with_chirality(smarts, mol, use_chirality) {
 }
 
 /**
- * Match SMARTS with optional `useChirality` and `useIsotopes` JSON flags.
+ * Match SMARTS with optional `useChirality` (default `true`) and
+ * `useIsotopes` (default `true`, as in RDKit) JSON flags.
  * Returns sorted atom indices for each hit. The existing WASM match and visit
  * limits apply. Pass `{}` to use the default settings.
  * @param {string} smarts
@@ -13747,9 +15766,70 @@ export function sssr_rings_json(mol) {
 }
 
 /**
+ * Standard IUPAC InChI (`InChI=1S/...`) from SMILES, computed by the bundled
+ * IUPAC InChI library 1.07.5 (the same output as the native builds, unlike
+ * the non-standard [`inchi_from_smiles`]). Throws on a parse error or when
+ * the library refuses the molecule. Needs the `standard-inchi` feature (on
+ * in the published npm package).
+ * @param {string} smiles
+ * @returns {string}
+ */
+export function standard_inchi_from_smiles(smiles) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.standard_inchi_from_smiles(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * Standard IUPAC InChIKey (`XXXXXXXXXXXXXX-XXXXXXXXSA-N`) from SMILES; see
+ * [`standard_inchi_from_smiles`].
+ * @param {string} smiles
+ * @returns {string}
+ */
+export function standard_inchikey_from_smiles(smiles) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(smiles, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.standard_inchikey_from_smiles(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
  * Standardize a SMILES string and return the canonical SMILES of the result.
  *
- * Applies: largest fragment extraction → charge neutralization.
+ * Same as Python `Mol.standardize()` and Rust `standardize` with the default
+ * options: keeps every fragment, neutralizes charges, removes explicit
+ * hydrogens and picks the canonical tautomer. For other choices use
+ * `standardize_smiles_report_json`; up to 1.4 this function kept the largest
+ * fragment and neutralized it, which are its first two flags.
  * Returns `"error:<msg>"` on parse failure.
  * @param {string} smiles
  * @returns {string}
@@ -14504,6 +16584,50 @@ export function trajectory_aligned_rmsd(reference_json, mobile_json, selection_j
 }
 
 /**
+ * Map PDB ATOM/HETATM source rows to explicit trajectory indices.
+ * Both row arguments are JSON arrays of zero-based indices. The caller must
+ * verify that the supplied row mapping matches the trajectory atom order.
+ * @param {string} pdb
+ * @param {string} selected_rows_json
+ * @param {string} frame_to_row_json
+ * @param {boolean} allow_metadata_loss
+ * @returns {string}
+ */
+export function trajectory_pdb_selection_json(pdb, selected_rows_json, frame_to_row_json, allow_metadata_loss) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        const val4 = +allow_metadata_loss;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(pdb, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(selected_rows_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(frame_to_row_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.trajectory_pdb_selection_json(ptr0, len0, ptr1, len1, ptr2, len2, val4);
+        var ptr5 = ret[0];
+        var len5 = ret[1];
+        if (ret[3]) {
+            ptr5 = 0; len5 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred6_0 = ptr5;
+        deferred6_1 = len5;
+        return getStringFromWasm0(ptr5, len5);
+    } finally {
+        wasm.__wbindgen_free(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
  * @param {string} block
  * @returns {string}
  */
@@ -15166,6 +17290,34 @@ export function write_gpr_from_json(json) {
 }
 
 /**
+ * Write JSON GRO records, preserving source labels and titles.
+ * @param {string} records_json
+ * @param {number} precision
+ * @returns {string}
+ */
+export function write_gro_trajectory(records_json, precision) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const val2 = +precision;
+        const ptr0 = passStringToWasm0(records_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.write_gro_trajectory(ptr0, len0, val2);
+        var ptr3 = ret[0];
+        var len3 = ret[1];
+        if (ret[3]) {
+            ptr3 = 0; len3 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred4_0 = ptr3;
+        deferred4_1 = len3;
+        return getStringFromWasm0(ptr3, len3);
+    } finally {
+        wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
  * Write current fields without rescaling; unknown or duplicate keys refuse.
  * @param {string} text
  * @returns {string}
@@ -15814,6 +17966,23 @@ export function write_trajectory(frames_json, format) {
 }
 
 /**
+ * Write native TRR frames from JSON, using each frame's precision.
+ * @param {string} frames_json
+ * @returns {Uint8Array}
+ */
+export function write_trr_native(frames_json) {
+    const ptr0 = passStringToWasm0(frames_json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.write_trr_native(ptr0, len0);
+    if (ret[3]) {
+        throw takeFromExternrefTable0(ret[2]);
+    }
+    var v2 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v2;
+}
+
+/**
  * Serialize validated edited fields; duplicate/unknown JSON keys refuse.
  * @param {string} json
  * @returns {string}
@@ -16022,17 +18191,17 @@ export function xyz_frames_batch_json(text, offset, batch_size) {
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
-        __wbg___wbindgen_is_undefined_be5b34249ff1fc15: function(arg0) {
+        __wbg___wbindgen_is_undefined_d7900680c4b516fa: function(arg0) {
             const ret = arg0 === undefined;
             return ret;
         },
-        __wbg___wbindgen_number_get_934b640d0889af78: function(arg0, arg1) {
+        __wbg___wbindgen_number_get_b43464d9a51bf96f: function(arg0, arg1) {
             const obj = arg1;
             const ret = typeof(obj) === 'number' ? obj : undefined;
             getDataViewMemory0().setFloat64((arg0 >>> 0) + 8 * 1, isLikeNone(ret) ? 0 : ret, true);
             getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, !isLikeNone(ret), true);
         },
-        __wbg___wbindgen_string_get_7ce8eee7fd327545: function(arg0, arg1) {
+        __wbg___wbindgen_string_get_79aced79d7fa0b56: function(arg0, arg1) {
             const obj = arg1;
             const ret = typeof(obj) === 'string' ? obj : undefined;
             var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
@@ -16040,25 +18209,25 @@ function __wbg_get_imports() {
             getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 1, len1, true);
             getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, ptr1, true);
         },
-        __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
+        __wbg___wbindgen_throw_a69a1cfc42edeaa0: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
         },
         __wbg_annotatedmolhandle_new: function(arg0) {
             const ret = AnnotatedMolHandle.__wrap(arg0);
             return ret;
         },
-        __wbg_error_d1fc0193610e0e39: function(arg0) {
+        __wbg_error_bdcb7487ee87101c: function(arg0) {
             console.error(arg0);
         },
         __wbg_molhandle_new: function(arg0) {
             const ret = MolHandle.__wrap(arg0);
             return ret;
         },
-        __wbg_new_from_slice_3512352010266e02: function(arg0, arg1) {
+        __wbg_new_from_slice_49c14fa4138cb2dc: function(arg0, arg1) {
             const ret = new Uint32Array(getArrayU32FromWasm0(arg0, arg1));
             return ret;
         },
-        __wbg_new_from_slice_aaf85a9746711968: function(arg0, arg1) {
+        __wbg_new_from_slice_4bd4024164ba6f8a: function(arg0, arg1) {
             const ret = new Float64Array(getArrayF64FromWasm0(arg0, arg1));
             return ret;
         },
@@ -16070,19 +18239,19 @@ function __wbg_get_imports() {
             const ret = arg0.performance;
             return ret;
         },
-        __wbg_static_accessor_GLOBAL_THIS_003ee833af9699fc: function() {
-            const ret = typeof globalThis === 'undefined' ? undefined : globalThis;
-            return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
-        },
-        __wbg_static_accessor_GLOBAL_e4293fb22cbe77da: function() {
+        __wbg_static_accessor_GLOBAL_5b59c807dad946c8: function() {
             const ret = typeof global === 'undefined' ? undefined : global;
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
         },
-        __wbg_static_accessor_SELF_53bb20457401453d: function() {
+        __wbg_static_accessor_GLOBAL_THIS_50347cf7bb427660: function() {
+            const ret = typeof globalThis === 'undefined' ? undefined : globalThis;
+            return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
+        },
+        __wbg_static_accessor_SELF_88fdba72e177fcf4: function() {
             const ret = typeof self === 'undefined' ? undefined : self;
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
         },
-        __wbg_static_accessor_WINDOW_b5e0810bfecb7feb: function() {
+        __wbg_static_accessor_WINDOW_7cd050778d82f47e: function() {
             const ret = typeof window === 'undefined' ? undefined : window;
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
         },
@@ -16144,9 +18313,18 @@ const SmilesBatchStreamHandleFinalization = (typeof FinalizationRegistry === 'un
 const TetrahedralCleanupResultFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_tetrahedralcleanupresult_free(ptr, 1));
+const TrajectoryAtomSelectionFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_trajectoryatomselection_free(ptr, 1));
+const TrajectoryChunkReaderFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_trajectorychunkreader_free(ptr, 1));
 const TrajectoryRmsfFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_trajectoryrmsf_free(ptr, 1));
+const TrajectoryStreamFrameFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_trajectorystreamframe_free(ptr, 1));
 
 function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();
@@ -16204,6 +18382,22 @@ function getFloat64ArrayMemory0() {
 
 function getStringFromWasm0(ptr, len) {
     ptr = ptr >>> 0;
+    if (len <= 12) {
+        const mem = getUint8ArrayMemory0();
+        const end = ptr + len;
+        let str = '';
+        let i = ptr;
+        for (; i + 4 <= end; i += 4) {
+            const a = mem[i], b = mem[i + 1], c = mem[i + 2], d = mem[i + 3];
+            if ((a | b | c | d) > 0x7F) break;
+            str += String.fromCharCode(a, b, c, d);
+        }
+        for (; i < end; i++) {
+            if (mem[i] > 0x7F) break;
+            str += String.fromCharCode(mem[i]);
+        }
+        if (i === end) return str;
+    }
     return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
 }
 

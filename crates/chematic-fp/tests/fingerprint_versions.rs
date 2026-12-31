@@ -50,16 +50,16 @@ fn digest(name: &str) -> u64 {
 /// version in `src/versions.rs`, record it in
 /// `docs/reference/fingerprint-compatibility.md`, then update both here.
 const PINNED: &[(&str, u32, u64)] = &[
-    ("ecfp4", 0x0001_0500, 0x6e22ea79fefff46b),
-    ("ecfp6", 0x0001_0500, 0x8d55393a497fddf2),
-    ("ecfp4_chiral", 0x0001_0500, 0xc24c8d102d7aed35),
-    ("fcfp4", 0x0001_0500, 0x4e4dd9586cacace0),
+    ("ecfp4", 0x0001_0401, 0x6e22ea79fefff46b),
+    ("ecfp6", 0x0001_0401, 0x8d55393a497fddf2),
+    ("ecfp4_chiral", 0x0001_0401, 0xc24c8d102d7aed35),
+    ("fcfp4", 0x0001_0401, 0x4e4dd9586cacace0),
     ("maccs", 0x0001_0309, 0xd19c51064c94f364),
-    ("topo_path", 0x0001_0500, 0x259ce8536d607def),
+    ("topo_path", 0x0001_0401, 0x259ce8536d607def),
     ("rdkit_ecfp4", 0x0001_0309, 0xd1cf5683b0e5d2f7),
-    ("mhfp", 0x0001_0500, 0x1137ac77a5284823),
-    ("layered_fp", 0x0001_0500, 0x7b422d175de6e9f5),
-    ("erg", 0x0001_0500, 0x630b0c9a306606d8),
+    ("mhfp", 0x0001_0401, 0x1137ac77a5284823),
+    ("layered_fp", 0x0001_0401, 0x7b422d175de6e9f5),
+    ("erg", 0x0001_0401, 0x630b0c9a306606d8),
 ];
 
 #[test]

@@ -108,7 +108,7 @@ def test_python_snapshot_formats_with_rejected_rows(tmp_path, portable, dedup, s
 def test_portable_dense_sparse_and_structural_corruption(tmp_path):
     version = b"1.3.9"
     header = b"CHFPIDX2" + bytes([len(version)]) + version + bytes([0])
-    header += (0x00010500).to_bytes(4, "little") + (3).to_bytes(8, "little")
+    header += (0x00010401).to_bytes(4, "little") + (3).to_bytes(8, "little")
     # Empty, two bits and a fully populated dense fingerprint.
     records = b"\x01\x00" + b"\x01\x02\x00\x00\xff\x07" + b"\x00" + bytes([255]) * 256
     content = header + records
@@ -175,7 +175,7 @@ def test_portable_reference_scan_matches_integer_bruteforce(tmp_path):
             records.extend(fp.to_bytes(256, "little"))
     version = b"1.3.9"
     header = b"CHFPIDX2" + bytes([len(version)]) + version + bytes([0])
-    header += (0x00010500).to_bytes(4, "little") + len(counts).to_bytes(8, "little")
+    header += (0x00010401).to_bytes(4, "little") + len(counts).to_bytes(8, "little")
     content = header + records
     path = tmp_path / "random.idx"
     path.write_bytes(content + hashlib.sha256(content).digest())
