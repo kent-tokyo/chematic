@@ -68,6 +68,7 @@ extra_css:
 nav:
   - Home: index.md
   - When to choose chematic: reference/choosing-chematic.md
+  - chematic vs RDKit: reference/rdkit-comparison.md
   - FAQ: reference/faq.md
   - Use by other projects: reference/external-evaluations.md
   - Local Compound Explorer: https://kent-tokyo.github.io/chematic/explorer/
@@ -144,7 +145,7 @@ nav:
     - Formal Verification: reference/formal-verification.md
     - Speed Comparison: reference/speed-comparison.md
     - Benchmark Method: reference/benchmark.md
-    - RDKit Comparison: reference/rdkit-comparison.md
+    - chematic と RDKit の違い (日本語): reference/rdkit-comparison-ja.md
     - Crystal, Structure and Polymer Validation: reference/crystal-polymer-validation.md
     - mmCIF Numeric Preservation: reference/mmcif-numeric-preservation.md
     - CDXML Bond Meaning: reference/cdxml-bond-meaning.md
