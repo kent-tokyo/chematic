@@ -62,6 +62,8 @@ __all__ = [
     "MolFromMrvBlock", "MolFromMrvFile", "MolToMrvBlock", "MolToMrvFile",
     "SDMolSupplier", "SDWriter", "SmilesMolSupplier", "SmilesWriter",
     "TDTMolSupplier", "TDTWriter",
+    "inchi", "MolToInchi", "MolToInchiKey", "MolFromInchi", "rdMolStandardize", "MolStandardize",
+    "MurckoScaffold", "Scaffolds", "BRICS", "Recap", "rdFMCS", "RDLogger",
     "Chem", "Crippen", "Lipinski", "GraphDescriptors", "MolSurf", "Fragments", "QED",
     "Descriptors", "rdMolDescriptors", "DataStructs", "pyAvalonTools", "rdAlignment", "rdInfoTheory", "rdMetricMatrixCalc", "MetricBitVector", "Scoring", "RankedScoreRow",
 ]
@@ -2534,4 +2536,38 @@ for _name in (
     sys.modules[f"{__name__}.{_name}"] = getattr(Chem, _name)
     sys.modules[f"{__name__}.Chem.{_name}"] = getattr(Chem, _name)
 sys.modules[f"{__name__}.DataStructs"] = DataStructs
-del _name
+
+# The modules that are built on the names above.
+from . import _compat_modules as _modules  # noqa: E402
+
+inchi = _modules.inchi
+MolToInchi = inchi.MolToInchi
+MolToInchiKey = inchi.MolToInchiKey
+MolFromInchi = inchi.MolFromInchi
+rdMolStandardize = _modules.rdMolStandardize
+MolStandardize = _modules.MolStandardize
+MurckoScaffold = _modules.MurckoScaffold
+Scaffolds = _namespace("Scaffolds", {"MurckoScaffold": MurckoScaffold})
+BRICS = _modules.BRICS
+Recap = _modules.Recap
+rdFMCS = _modules.rdFMCS
+RDLogger = _modules.RDLogger
+
+for _path, _module in (
+    ("inchi", inchi), ("MolStandardize", MolStandardize),
+    ("MolStandardize.rdMolStandardize", rdMolStandardize), ("Scaffolds", Scaffolds),
+    ("Scaffolds.MurckoScaffold", MurckoScaffold), ("BRICS", BRICS), ("Recap", Recap),
+    ("rdFMCS", rdFMCS),
+):
+    sys.modules[f"{__name__}.{_path}"] = _module
+    sys.modules[f"{__name__}.Chem.{_path}"] = _module
+sys.modules[f"{__name__}.RDLogger"] = RDLogger
+
+#: As in RDKit, ``AllChem`` also offers the ``Chem`` functions.
+for _name in (*__all__, "MolToInchi", "MolToInchiKey", "MolFromInchi"):
+    if _name.startswith(("Mol", "Add", "Remove", "Sanitize", "Get", "CanonSmiles", "Renumber",
+                         "Kekulize")) and _name not in ("MolSurf", "MolStandardize"):
+        _value = globals()[_name]
+        setattr(AllChem, _name, _value if isinstance(_value, type) else staticmethod(_value))
+AllChem.ReactionFromSmarts = staticmethod(_modules.ReactionFromSmarts)
+del _name, _path, _module, _value

@@ -19,6 +19,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `DataStructs` similarities and bit-vector operators, atom and bond
   properties, and more `Atom`, `Bond` and `RingInfo` queries.
 - `chematic.smarts_find(..., uniquify=False)`.
+- `rdkit_compat` has `Chem.inchi` (`MolToInchi`, `MolToInchiKey`,
+  `MolFromInchi`), `MurckoScaffold`, `rdMolStandardize`, `BRICS`, `Recap`,
+  `rdFMCS`, `AllChem.ReactionFromSmarts` and `RDLogger`, and `AllChem` offers
+  the `Chem` functions. Unsupported options raise. Products and standardized
+  molecules can list atoms in another order than RDKit, and FMCS SMARTS is
+  spelled differently.
 
 ### Fixed
 
