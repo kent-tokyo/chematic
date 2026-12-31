@@ -31,9 +31,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- `chematic-mcp` works with clients that start with the `initialize`
+  handshake and check output schemas, such as those built on the official
+  TypeScript SDK. They refused the tool list, because it declared output schemas
+  that this handshake's protocol version (`2024-11-05`) does not have. The list
+  no longer declares them there. The 2026-07-28 protocol is unchanged.
 - A double bond in a distorted 3D structure no longer loses E/Z when the first
   substituent sticks out of the alkene plane, so the result does not depend on
   the atom order.
+- A double bond in a badly distorted 3D structure is now left without E/Z when
+  its substituent pairs state opposite geometries. Before, the atom order
+  decided between E and Z.
 - `generate_3d`: when ETKDG produces no conformer, it now retries from random
   coordinates (RDKit's `useRandomCoords`) before the DREIDING fallback, which
   does not keep stereochemistry. Large peptides no longer come out with
