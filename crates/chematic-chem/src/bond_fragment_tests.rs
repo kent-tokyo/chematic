@@ -83,3 +83,76 @@ fn bridge_fragment_empty_is_a_true_graph_noop() {
         chematic_smiles::canonical_smiles(&result.molecule)
     );
 }
+
+/// The per-cut BFS is the oracle for the single low-link pass.
+fn assert_flags_match_bfs(mol: &Molecule, context: &str) {
+    let flags = ring_bond_flags(mol);
+    assert_eq!(flags.len(), mol.bond_count());
+    for (index, _) in mol.bonds() {
+        assert_eq!(
+            flags[index.0 as usize],
+            is_ring_bond(mol, index),
+            "{context}: bond {}",
+            index.0
+        );
+    }
+}
+
+#[test]
+fn low_link_ring_flags_match_bfs_on_molecules() {
+    for input in [
+        "C",
+        "CCOC",
+        "C1CC1",
+        "c1ccccc1CC#N",
+        "c1ccc2ccccc2c1",
+        "C1CCC2(CC1)CCCC2",
+        "C12C3C4C1C5C2C3C45",
+        "c1ccccc1-c1ccccc1",
+        "CC.C1CC1CC.[Na+]",
+    ] {
+        assert_flags_match_bfs(&chematic_smiles::parse(input).unwrap(), input);
+    }
+}
+
+#[test]
+fn low_link_ring_flags_match_bfs_on_random_graphs() {
+    let mut state = 0x2545_f491_4f6c_dd1du64;
+    let mut next = |bound: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % bound as u64) as usize
+    };
+    for case in 0..2000 {
+        let atoms = 2 + next(24);
+        let mut mol = chematic_smiles::parse(&vec!["C"; atoms].join(".")).unwrap();
+        for _ in 0..next(2 * atoms) {
+            let (a, b) = (AtomIdx(next(atoms) as u32), AtomIdx(next(atoms) as u32));
+            // Self-loops and parallel bonds are rejected by the molecule.
+            let _ = mol.add_bond(a, b, BondOrder::Single);
+        }
+        assert_flags_match_bfs(&mol, &format!("case {case}"));
+    }
+}
+
+#[test]
+fn many_cuts_report_the_first_bad_cut() {
+    // Twelve chain bonds followed by a three-membered ring.
+    let mol = chematic_smiles::parse("CCCCCCCCCCCCC1CC1").unwrap();
+    let ring = mol
+        .bonds()
+        .map(|(index, _)| index)
+        .find(|&index| is_ring_bond(&mol, index))
+        .unwrap();
+    let bridges: Vec<BondIdx> = (0..10).map(BondIdx).collect();
+    let result = fragment_single_bonds_checked(&mol, &bridges, None).unwrap();
+    assert_eq!(result.attachments.len(), 20);
+
+    let mut cuts = bridges.clone();
+    cuts.extend([ring, BondIdx(0)]);
+    let error = fragment_single_bonds_checked(&mol, &cuts, None)
+        .err()
+        .unwrap();
+    assert_eq!(error.0, format!("bond {} is in a ring", ring.0));
+}

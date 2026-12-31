@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- `fragment_single_bonds_checked` (and `replace_core_checked`, which calls it)
+  finds ring bonds in one pass when there are more than 8 cuts, instead of one
+  search per cut. Results and error messages are unchanged.
+
 ### Fixed
 
 - `chematic-mcp` works with clients that start with the `initialize`
