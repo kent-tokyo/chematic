@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `rdkit_compat`: `GetMolFrags`, `GetPeriodicTable`, `GetSymmSSSR`,
+  `CanonicalRankAtoms`, `FindMolChiralCenters`, `RemoveStereochemistry`,
+  `MolFragmentToSmiles`, `GetFormalCharge`, PDB and MOL2 reading, PDB writing,
+  `SaltRemover`, `EnumerateStereoisomers`, and the `rdchem`, `rdmolops` and
+  `rdmolfiles` import paths.
 - `python -m chematic.upgrade`: compare stored values with the installed
   version, and rebuild a fingerprint index. `upgrade.profile("1.4.0")` gives the
   calls for the old defaults.

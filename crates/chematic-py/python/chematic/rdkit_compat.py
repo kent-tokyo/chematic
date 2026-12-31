@@ -689,7 +689,7 @@ class Mol:
     """Thin wrapper around ``chematic.Mol`` with RDKit-compatible methods."""
 
     __slots__ = ("_mol", "_atom_cache", "_bond_cache", "_ring_info_cache", "_descriptor_cache",
-                 "_from_smiles", "_perception_cache", "_adjacency_cache",
+                 "_from_smiles", "_perception_cache", "_adjacency_cache", "_coords",
                  "_atom_props", "_bond_props")
 
     def __init__(self, mol: _ch.Mol) -> None:
@@ -701,8 +701,15 @@ class Mol:
         self._perception_cache = None
         self._adjacency_cache = None
         self._from_smiles = False
+        self._coords = None
         self._atom_props: dict = {}
         self._bond_props: dict = {}
+
+    def _replace(self, native) -> None:
+        """Change this molecule in place, dropping everything derived from it."""
+        self._mol = native
+        self._atom_cache = self._bond_cache = self._ring_info_cache = None
+        self._descriptor_cache = self._perception_cache = self._adjacency_cache = None
 
     def _descriptors(self) -> dict:
         """RDKit's 217 descriptors, computed once per molecule."""
@@ -2562,10 +2569,46 @@ for _path, _module in (
     sys.modules[f"{__name__}.Chem.{_path}"] = _module
 sys.modules[f"{__name__}.RDLogger"] = RDLogger
 
+from . import _compat_graph as _graph  # noqa: E402
+
+for _name in _graph.__all__:
+    globals()[_name] = getattr(_graph, _name)
+__all__ += _graph.__all__
+
+#: ``rdkit.Chem.rdchem``, ``rdmolops`` and ``rdmolfiles`` name the same objects.
+rdchem = _namespace("rdchem", {})
+rdmolops = _namespace("rdmolops", {})
+rdmolfiles = _namespace("rdmolfiles", {})
+for _module, _names in (
+    (rdchem, ("Atom", "Bond", "Mol", "RWMol", "RingInfo", "BondType", "BondStereo",
+              "ChiralType", "HybridizationType", "GetPeriodicTable")),
+    (rdmolops, ("AddHs", "RemoveHs", "SanitizeMol", "Kekulize", "GetAdjacencyMatrix",
+                "GetDistanceMatrix", "RenumberAtoms", "DeleteSubstructs", "ReplaceSubstructs",
+                "ReplaceSidechains", "GetMolFrags", "GetFormalCharge", "GetSymmSSSR",
+                "RemoveStereochemistry", "PatternFingerprint", "LayeredFingerprint",
+                "RDKFingerprint")),
+    (rdmolfiles, ("MolFromSmiles", "MolToSmiles", "MolFromSmarts", "MolFromMolBlock",
+                  "MolFromMolFile", "MolToMolBlock", "MolFromPDBBlock", "MolFromPDBFile",
+                  "MolToPDBBlock", "MolToPDBFile", "MolFromMol2Block", "MolFromMol2File",
+                  "MolFragmentToSmiles", "CanonicalRankAtoms", "SDMolSupplier", "SDWriter",
+                  "SmilesMolSupplier", "SmilesWriter")),
+):
+    for _name in _names:
+        _value = globals()[_name]
+        setattr(_module, _name, _value if isinstance(_value, type) else staticmethod(_value))
+for _name, _module in (
+    ("rdchem", rdchem), ("rdmolops", rdmolops), ("rdmolfiles", rdmolfiles),
+    ("SaltRemover", SaltRemover), ("EnumerateStereoisomers", EnumerateStereoisomers),
+):
+    sys.modules[f"{__name__}.{_name}"] = _module
+    sys.modules[f"{__name__}.Chem.{_name}"] = _module
+    __all__.append(_name)
+
 #: As in RDKit, ``AllChem`` also offers the ``Chem`` functions.
-for _name in (*__all__, "MolToInchi", "MolToInchiKey", "MolFromInchi"):
+for _name in (*__all__, "MolToInchi", "MolToInchiKey", "MolFromInchi",
+              "CanonicalRankAtoms", "FindMolChiralCenters"):
     if _name.startswith(("Mol", "Add", "Remove", "Sanitize", "Get", "CanonSmiles", "Renumber",
-                         "Kekulize")) and _name not in ("MolSurf", "MolStandardize"):
+                         "Kekulize", "Canonical", "FindMol")) and _name not in ("MolSurf", "MolStandardize"):
         _value = globals()[_name]
         setattr(AllChem, _name, _value if isinstance(_value, type) else staticmethod(_value))
 AllChem.ReactionFromSmarts = staticmethod(_modules.ReactionFromSmarts)
