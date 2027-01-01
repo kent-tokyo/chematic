@@ -137,6 +137,21 @@ def cases():
             state = l + m + r
             yield f"{family}-{state}-{placement}", family, state, placement, s, paths
 
+    # Keep the middle bond specified and leave at least one outer bond unspecified.
+    # The shared marks define the middle. Only the unspecified ends lose their mark.
+    for left, mid, right in product("EZU", "EZ", "EZU"):
+        if "U" not in (left, right):
+            continue
+        s, paths = build(
+            "chain", left.replace("U", "E"), mid, right.replace("U", "E"), "both"
+        )
+        if left == "U":
+            s = s.replace("F/", "F", 1)
+        if right == "U":
+            s = s[:-2] + s[-1]
+        state = left + mid + right
+        yield f"chain-{state}-middle", "chain", state, "middle", s, paths
+
 
 CASES = list(cases())
 
@@ -241,7 +256,7 @@ def align(s, t, paths):
 
 
 def inputs():
-    assert len(CASES) == len({c[4] for c in CASES}) == 202
+    assert len(CASES) == len({c[4] for c in CASES}) == 212
     result = []
     for id_, family, state, p, s, paths in CASES:
         assert state_text(s, paths) == state, (s, paths, state)

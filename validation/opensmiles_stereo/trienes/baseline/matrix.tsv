@@ -201,3 +201,13 @@ short_L-ZUU-partial	F/C=C(\Cl)C=CC=CC	ZUU	ZUU	ZUU	ZUU	ZUU	ZUU
 short_L-UUE-partial	FC=C(Cl)C=C/C=C/C	UUE	UUE	UUE	UUE	UUE	UUE
 short_L-UUZ-partial	FC=C(Cl)C=C/C=C\C	UUZ	UUZ	UUZ	UUZ	UUZ	UUZ
 short_L-UUU-none	FC=C(Cl)C=CC=CC	UUU	UUU	UUU	UUU	UUU	UUU
+chain-EEU-middle	F/C=C(Cl)\C=C\C(Br)=CI	EEU	EEU	EEU	EEU	EEU	EEU
+chain-EZU-middle	F/C=C(Cl)\C=C/C(Br)=CI	EZU	EZU	EZU	EZU	EZU	EZU
+chain-ZEU-middle	F/C=C(Cl)/C=C/C(Br)=CI	ZEU	ZEU	ZEU	ZEU	ZEU	ZEU
+chain-ZZU-middle	F/C=C(Cl)/C=C\C(Br)=CI	ZZU	ZZU	ZZU	ZZU	ZZU	ZZU
+chain-UEE-middle	FC=C(Cl)\C=C\C(Br)=C/I	UEE	UEE	UEE	UEE	UEE	UEE
+chain-UEZ-middle	FC=C(Cl)\C=C\C(Br)=C\I	UEZ	UEZ	UEZ	UEZ	UEZ	UEZ
+chain-UEU-middle	FC=C(Cl)\C=C\C(Br)=CI	UEU	UEU	UEU	UEU	UEU	UEU
+chain-UZE-middle	FC=C(Cl)\C=C/C(Br)=C\I	UZE	UZE	UZE	UZE	UZE	UZE
+chain-UZZ-middle	FC=C(Cl)\C=C/C(Br)=C/I	UZZ	UZZ	UZZ	UZZ	UZZ	UZZ
+chain-UZU-middle	FC=C(Cl)\C=C/C(Br)=CI	UZU	UZU	UZU	UZU	UZU	UZU

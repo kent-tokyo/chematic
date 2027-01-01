@@ -26,7 +26,7 @@ def main(dest):
     assert load(ROOT / "cases.tsv") == inputs()
     wr = keyed(load(dest / "writers.tsv"), ["id", "writer"])
     tr = keyed(load(dest / "transfers.tsv"), ["id", "writer", "reader"])
-    assert len(wr) == 1010 and len(tr) == 5050
+    assert len(wr) == 1060 and len(tr) == 5300
     summary = []
     matrix = []
     identical = defaultdict(list)
@@ -64,18 +64,29 @@ def main(dest):
         target = [
             x for x in data if x["expected"][1] == "U" and x["expected"].count("U") == 1
         ]
-        control = [x for x in data if x not in target]
-        assert (len(target), len(control)) == (104, 98)
+        outer = [
+            x for x in data if x["expected"][1] != "U" and "U" in x["expected"][::2]
+        ]
+        control = [x for x in data if x not in target and x not in outer]
+        assert (len(target), len(control), len(outer)) == (104, 98, 10)
         row = {
             "writer": w,
             "version": data[0]["version"],
-            "initial_match_202": sum(x["expected"] == x["initial"] for x in data),
+            "initial_match_212": sum(x["expected"] == x["initial"] for x in data),
             "preserved_104": sum(x["expected"] == x["encoded"] for x in target),
             "middle_E": sum(x["encoded"][1] == "E" for x in target),
             "middle_Z": sum(x["encoded"][1] == "Z" for x in target),
             "outer_lost": sum("U" in x["encoded"][::2] for x in target),
             "control_match_98": sum(x["expected"] == x["encoded"] for x in control),
-            "reread_matches_text_1010": sum(
+            "outer_unspecified_preserved_10": sum(
+                x["expected"] == x["encoded"] for x in outer
+            ),
+            "outer_added": sum(
+                a == "U" and b != "U"
+                for x in outer
+                for a, b in zip(x["expected"][::2], x["encoded"][::2])
+            ),
+            "reread_matches_text_1060": sum(
                 t["reread"] == t["encoded"] for t in tr.values() if t["writer"] == w
             ),
             "same_text_different_states": sum(x["writer"] == w for x in collisions),
@@ -86,7 +97,9 @@ def main(dest):
             row["preserved_104"],
             "/104 preserved,",
             row["control_match_98"],
-            "/98 controls",
+            "/98 controls,",
+            row["outer_unspecified_preserved_10"],
+            "/10 with an unspecified outer bond",
         )
     derived("summary.tsv", summary)
     pairs = []
