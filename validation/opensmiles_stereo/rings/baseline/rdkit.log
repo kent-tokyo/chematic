@@ -1,0 +1,165 @@
+[issue14-01]
+[issue14-02]
+[issue14-03]
+[issue14-04]
+[issue14-05]
+[issue14-06]
+[issue14-07]
+[issue14-08]
+[pr15-01]
+[pr15-02]
+[pr15-03]
+[pr15-04]
+[pr15-05]
+[pr15-06]
+[pr15-07]
+[pr15-08]
+[exoN-01]
+[exoN-02]
+[exoN-03]
+[exoN-04]
+[exoN-05]
+[exoN-06]
+[exoN-07]
+[exoN-08]
+[exoO-01]
+[exoO-02]
+[exoO-03]
+[exoO-04]
+[exoO-05]
+[exoO-06]
+[exoO-07]
+[exoO-08]
+[splitR-01]
+[splitR-02]
+[splitR-03]
+[splitR-04]
+[splitR-05]
+[splitR-06]
+[splitR-07]
+[splitR-08]
+[splitL-01]
+[splitL-02]
+[splitL-03]
+[splitL-04]
+[splitL-05]
+[splitL-06]
+[splitL-07]
+[splitL-08]
+[numeric-01]
+SMILES Parse Error: syntax error while parsing: F/C=C/1CCCCN%01
+SMILES Parse Error: check for mistakes around position 14:
+F/C=C/1CCCCN%01
+~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C/1CCCCN%01' for input: 'F/C=C/1CCCCN%01'
+[numeric-02]
+SMILES Parse Error: syntax error while parsing: F/C=C\1CCCCN%01
+SMILES Parse Error: check for mistakes around position 14:
+F/C=C\1CCCCN%01
+~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C\1CCCCN%01' for input: 'F/C=C\1CCCCN%01'
+[numeric-03]
+SMILES Parse Error: syntax error while parsing: F/C=C1CCCCN/%01
+SMILES Parse Error: check for mistakes around position 14:
+F/C=C1CCCCN/%01
+~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C1CCCCN/%01' for input: 'F/C=C1CCCCN/%01'
+[numeric-04]
+SMILES Parse Error: syntax error while parsing: F/C=C1CCCCN\%01
+SMILES Parse Error: check for mistakes around position 14:
+F/C=C1CCCCN\%01
+~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C1CCCCN\%01' for input: 'F/C=C1CCCCN\%01'
+[numeric-05]
+SMILES Parse Error: syntax error while parsing: F/C=C/1CCCCN/%01
+SMILES Parse Error: check for mistakes around position 15:
+F/C=C/1CCCCN/%01
+~~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C/1CCCCN/%01' for input: 'F/C=C/1CCCCN/%01'
+[numeric-06]
+SMILES Parse Error: syntax error while parsing: F/C=C/1CCCCN\%01
+SMILES Parse Error: check for mistakes around position 15:
+F/C=C/1CCCCN\%01
+~~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C/1CCCCN\%01' for input: 'F/C=C/1CCCCN\%01'
+[numeric-07]
+SMILES Parse Error: syntax error while parsing: F/C=C\1CCCCN/%01
+SMILES Parse Error: check for mistakes around position 15:
+F/C=C\1CCCCN/%01
+~~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C\1CCCCN/%01' for input: 'F/C=C\1CCCCN/%01'
+[numeric-08]
+SMILES Parse Error: syntax error while parsing: F/C=C\1CCCCN\%01
+SMILES Parse Error: check for mistakes around position 15:
+F/C=C\1CCCCN\%01
+~~~~~~~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'F/C=C\1CCCCN\%01' for input: 'F/C=C\1CCCCN\%01'
+[both-01]
+[both-02]
+[both-03]
+[both-04]
+[both-05]
+[both-06]
+[both-07]
+[both-08]
+[control-01]
+[control-02]
+[control-03]
+[control-04]
+[control-05]
+[control-06]
+[control-07]
+Conflicting single bond directions around double bond at index 2.
+  BondStereo set to STEREONONE and single bond directions set to NONE.
+[control-08]
+Conflicting single bond directions around double bond at index 2.
+  BondStereo set to STEREONONE and single bond directions set to NONE.
+[ring-01]
+[ring-02]
+[ring-03]
+[ring-04]
+SMILES Parse Error: syntax error while parsing: C1CCCCC%01
+SMILES Parse Error: check for mistakes around position 9:
+C1CCCCC%01
+~~~~~~~~^
+SMILES Parse Error: Failed parsing SMILES 'C1CCCCC%01' for input: 'C1CCCCC%01'
+[ring-05]
+SMILES Parse Error: syntax error while parsing: C%00CCCCC%00
+SMILES Parse Error: check for mistakes around position 3:
+C%00CCCCC%00
+~~^
+SMILES Parse Error: Failed parsing SMILES 'C%00CCCCC%00' for input: 'C%00CCCCC%00'
+[ring-06]
+[ring-07]
+[ring-08]
+[ring-09]
+[ring-10]
+[ring-11]
+[ring-12]
+[ring-13]
+[ring-14]
+SMILES Parse Error: syntax error while parsing: C%01CCCCC1
+SMILES Parse Error: check for mistakes around position 3:
+C%01CCCCC1
+~~^
+SMILES Parse Error: Failed parsing SMILES 'C%01CCCCC1' for input: 'C%01CCCCC1'
+[ring-15]
+[ring-16]
+[ring-17]
+[ring-18]
+[ring-19]
+SMILES Parse Error: unclosed ring for input: 'C1CCC'
+[ring-20]
+SMILES Parse Error: ring closure 2 duplicates bond between atom 0 and atom 5 for input: 'C12CCCCC12'
+[ring-21]
+SMILES Parse Error: ring closure 2 duplicates bond between atom 0 and atom 1 for input: 'C12C2CCC1'
+[ring-22]
+SMILES Parse Error: duplicated ring closure 1 bonds atom 0 to itself for input: 'C11'
+[ring-23]
+SMILES Parse Error: syntax error while parsing: C.1CCCCC.1
+SMILES Parse Error: check for mistakes around position 3:
+C.1CCCCC.1
+~~^
+SMILES Parse Error: Failed parsing SMILES 'C.1CCCCC.1' for input: 'C.1CCCCC.1'
+[ring-24]
+SMILES Parse Error: unclosed ring for input: 'C1CCCCC2'

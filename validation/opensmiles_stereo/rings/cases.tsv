@@ -1,0 +1,97 @@
+id	group	input	basis	path	reference_E	reference_Z	reference_U	expected
+issue14-01	issue14	C1CCCO/C1=C/2CCCCN2	rule	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	E
+issue14-02	issue14	C1CCCO/C1=C\2CCCCN2	rule	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	Z
+issue14-03	issue14	C1CCCO/C1=C2CCCCN/2	rule	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	Z
+issue14-04	issue14	C1CCCO/C1=C2CCCCN\2	rule	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	E
+issue14-05	issue14	C1CCCO/C1=C/2CCCCN/2	proposal	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	conflict
+issue14-06	issue14	C1CCCO/C1=C/2CCCCN\2	proposal	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	E
+issue14-07	issue14	C1CCCO/C1=C\2CCCCN/2	proposal	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	Z
+issue14-08	issue14	C1CCCO/C1=C\2CCCCN\2	proposal	4,5,6,11	C1CCCO/C1=C2/NCCCC2	C1CCCO/C1=C2\NCCCC2	C1CCCOC1=C2NCCCC2	conflict
+pr15-01	pr15	C/1CCCCCCCCC/C=C\1	proposal	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	Z
+pr15-02	pr15	C/1CCCCCCCCC/C=C1	rule	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	Z
+pr15-03	pr15	C1CCCCCCCCC/C=C\1	rule	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	Z
+pr15-04	pr15	C\1CCCCCCCCC/C=C/1	proposal	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	E
+pr15-05	pr15	C\1CCCCCCCCC/C=C1	rule	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	E
+pr15-06	pr15	C1CCCCCCCCC/C=C/1	rule	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	E
+pr15-07	pr15	C\1CCCCCCCCC/C=C\1	proposal	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	conflict
+pr15-08	pr15	C/1CCCCCCCCC/C=C/1	proposal	9,10,11,0	C1CCCCCCCC/C=C/C1	C1CCCCCCCC/C=C\C1	C1CCCCCCCCC=CC1	conflict
+exoN-01	exoN	F/C=C/1CCCCN1	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	E
+exoN-02	exoN	F/C=C\1CCCCN1	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	Z
+exoN-03	exoN	F/C=C1CCCCN/1	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	Z
+exoN-04	exoN	F/C=C1CCCCN\1	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	E
+exoN-05	exoN	F/C=C/1CCCCN/1	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	conflict
+exoN-06	exoN	F/C=C/1CCCCN\1	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	E
+exoN-07	exoN	F/C=C\1CCCCN/1	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	Z
+exoN-08	exoN	F/C=C\1CCCCN\1	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	conflict
+exoO-01	exoO	O/1CCCCC1=C/C	rule	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	E
+exoO-02	exoO	O\1CCCCC1=C/C	rule	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	Z
+exoO-03	exoO	O1CCCCC/1=C/C	rule	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	Z
+exoO-04	exoO	O1CCCCC\1=C/C	rule	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	E
+exoO-05	exoO	O/1CCCCC/1=C/C	proposal	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	conflict
+exoO-06	exoO	O/1CCCCC\1=C/C	proposal	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	E
+exoO-07	exoO	O\1CCCCC/1=C/C	proposal	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	Z
+exoO-08	exoO	O\1CCCCC\1=C/C	proposal	0,5,6,7	C1CCCC(=C\C)/O1	C1CCCC(=C/C)/O1	C1CCCC(=CC)O1	conflict
+splitR-01	splitR	C/C=C/1.C1	rule	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	E
+splitR-02	splitR	C/C=C\1.C1	rule	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	Z
+splitR-03	splitR	C/C=C1.C/1	rule	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	Z
+splitR-04	splitR	C/C=C1.C\1	rule	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	E
+splitR-05	splitR	C/C=C/1.C/1	proposal	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	conflict
+splitR-06	splitR	C/C=C/1.C\1	proposal	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	E
+splitR-07	splitR	C/C=C\1.C/1	proposal	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	Z
+splitR-08	splitR	C/C=C\1.C\1	proposal	0,1,2,3	C/C=C/C	C/C=C\C	CC=CC	conflict
+splitL-01	splitL	F/1.C1=C/Cl	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+splitL-02	splitL	F\1.C1=C/Cl	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+splitL-03	splitL	F1.C/1=C/Cl	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+splitL-04	splitL	F1.C\1=C/Cl	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+splitL-05	splitL	F/1.C/1=C/Cl	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	conflict
+splitL-06	splitL	F/1.C\1=C/Cl	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+splitL-07	splitL	F\1.C/1=C/Cl	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+splitL-08	splitL	F\1.C\1=C/Cl	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	conflict
+numeric-01	numeric	F/C=C/1CCCCN%01	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	E
+numeric-02	numeric	F/C=C\1CCCCN%01	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	Z
+numeric-03	numeric	F/C=C1CCCCN/%01	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	Z
+numeric-04	numeric	F/C=C1CCCCN\%01	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	E
+numeric-05	numeric	F/C=C/1CCCCN/%01	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	conflict
+numeric-06	numeric	F/C=C/1CCCCN\%01	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	E
+numeric-07	numeric	F/C=C\1CCCCN/%01	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	Z
+numeric-08	numeric	F/C=C\1CCCCN\%01	proposal	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	conflict
+both-01	both	F/1.C1=C/2.Cl2	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+both-02	both	F/1.C1=C\2.Cl2	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+both-03	both	F1.C\1=C2.Cl\2	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+both-04	both	F1.C\1=C2.Cl/2	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+both-05	both	F/1.C\1=C/2.Cl\2	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+both-06	both	F/1.C\1=C\2.Cl/2	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+both-07	both	F/1.C/1=C/2.Cl\2	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	conflict
+both-08	both	F/1.C\1=C\2.Cl\2	proposal	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	conflict
+control-01	control	F/C=C/Cl	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+control-02	control	F/C=C\Cl	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+control-03	control	C(\F)=C/Cl	rule	1,0,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	E
+control-04	control	C(/F)=C/Cl	rule	1,0,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	Z
+control-05	control	FC=C1CCCCN1	rule	0,1,2,7	F/C=C1/NCCCC1	F/C=C1\NCCCC1	FC=C1NCCCC1	U
+control-06	control	FC=CCl	rule	0,1,2,3	F/C=C/Cl	F/C=C\Cl	FC=CCl	U
+control-07	control	C/C(\F)=C/F	rule					invalid
+control-08	control	C/C(\F)=C/C	rule					invalid
+ring-01	ring	C1CCCCC1	rule					graph
+ring-02	ring	C0CCCCC0	rule					graph
+ring-03	ring	C%25CCCCC%25	rule					graph
+ring-04	ring	C1CCCCC%01	rule					graph
+ring-05	ring	C%00CCCCC%00	rule					graph
+ring-06	ring	C=1CCCCC=1	rule					graph
+ring-07	ring	C=1CCCCC1	rule					graph
+ring-08	ring	C1CCCCC=1	rule					graph
+ring-09	ring	C1CCCCC1C1CCCCC1	rule					graph
+ring-10	ring	C12(CCCCC1)CCCCC2	rule					graph
+ring-11	ring	C1.C1	rule					graph
+ring-12	ring	C1.C12.C2	rule					graph
+ring-13	ring	C%123(CCCCC%12)CCCCC3	rule					graph
+ring-14	ring	C%01CCCCC1	rule					graph
+ring-15	ring	C-1CCCCC-1	rule					graph
+ring-16	ring	C1=CCCCC1	rule					graph
+ring-17	ring	C-1CCCCC=1	rule					invalid
+ring-18	ring	C=1CCCCC-1	rule					invalid
+ring-19	ring	C1CCC	rule					invalid
+ring-20	ring	C12CCCCC12	rule					invalid
+ring-21	ring	C12C2CCC1	rule					invalid
+ring-22	ring	C11	rule					invalid
+ring-23	ring	C.1CCCCC.1	rule					invalid
+ring-24	ring	C1CCCCC2	rule					invalid
