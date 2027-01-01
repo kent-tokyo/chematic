@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `chematic.upgrade.profile("1.4.1")`.
 - [SMILES stereochemistry examples](validation/opensmiles_stereo/README.md) with reproducible comparisons of ring closures and triene round trips across five toolkits.
+- `rdkit_compat`: `rdBase.DisableLog`, `EnableLog` and `BlockLogs`, the
+  `Chem.CHI_*` constants, and the `DataStructs.cDataStructs`, `rdGeometry` and
+  `rdChemReactions` import paths.
 - Standard InChI from a Mol block as drawn: `standard_inchi_from_mol_block` and
   `inchi_path_report` in Python, `chematic inchi FILE [--compare]` in the CLI,
   and `chematic_mol::drawing_inchi` in Rust. `parse_mol_drawing` also reads
