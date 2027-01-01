@@ -57,7 +57,8 @@ from chematic.rdkit_compat.Chem import AllChem, Descriptors
 [`rdkit_workflows.py`](https://github.com/kent-tokyo/chematic/blob/main/scripts/checks/rdkit_workflows.py)
 holds the programs that CI runs both ways and compares. What is provided is
 listed in [the API page](rdkit-compat-api.md); anything else raises rather than
-approximating. Ring order, and the order of atoms inside a ring from
+approximating. For conformers, alignment and force fields, see
+[3D structures](3d-rdkit.md). Ring order, and the order of atoms inside a ring from
 `GetRingInfo`, can differ from RDKit's.
 
 ## Core calls in Python, Rust and JavaScript

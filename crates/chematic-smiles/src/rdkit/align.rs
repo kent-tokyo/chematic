@@ -500,8 +500,10 @@ pub struct RdkitAlignment {
 }
 
 /// `getAlignmentTransform` / `AlignMol`.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn align_mol(
-    mol: &Mol,
+    probe_mol: &Mol,
+    reference_mol: &Mol,
     probe: &[Point],
     reference: &[Point],
     atom_map: Option<&[(usize, usize)]>,
@@ -509,14 +511,14 @@ pub(crate) fn align_mol(
     reflect: bool,
     max_iterations: u32,
 ) -> Result<RdkitAlignment, RdkitSmilesError> {
-    check_coords(mol, probe, "probe")?;
-    check_coords(mol, reference, "reference")?;
+    check_coords(probe_mol, probe, "probe")?;
+    check_coords(reference_mol, reference, "reference")?;
     let map: AtomMap = match atom_map {
         Some(m) => m.to_vec(),
         None => {
             // `SubstructMatch(refMol, prbMol, match)`: the first match.
             let mut first = Vec::new();
-            all_matches_plain(mol, 1)?.for_each(|_, map| {
+            first_match(probe_mol, reference_mol)?.for_each(|_, map| {
                 first = map.iter().copied().enumerate().collect();
                 Ok(())
             })?;
@@ -532,8 +534,8 @@ pub(crate) fn align_mol(
     })
 }
 
-fn all_matches_plain(mol: &Mol, max_matches: usize) -> Result<AtomMaps, RdkitSmilesError> {
-    all_matches(mol, max_matches, false).map_err(|_| {
+fn first_match(probe: &Mol, reference: &Mol) -> Result<AtomMaps, RdkitSmilesError> {
+    all_matches_between(probe, reference, 1, false).map_err(|_| {
         RdkitSmilesError::Unsupported(
             "No sub-structure match found between the probe and query mol".into(),
         )
@@ -541,19 +543,19 @@ fn all_matches_plain(mol: &Mol, max_matches: usize) -> Result<AtomMaps, RdkitSmi
 }
 
 /// `GetBestRMS(prbMol, refMol, maxMatches, symmetrizeConjugatedTerminalGroups,
-/// weights)` (one thread) for two conformers of `mol`; also returns the
-/// best transform and match (`GetBestAlignmentTransform`).
+/// weights)` (one thread); also returns the best transform and match (`GetBestAlignmentTransform`).
 pub(crate) fn best_rms(
-    mol: &Mol,
+    probe_mol: &Mol,
+    reference_mol: &Mol,
     probe: &[Point],
     reference: &[Point],
     max_matches: usize,
     symmetrize: bool,
     weights: Option<&[f64]>,
 ) -> Result<RdkitAlignment, RdkitSmilesError> {
-    check_coords(mol, probe, "probe")?;
-    check_coords(mol, reference, "reference")?;
-    let matches = all_matches(mol, max_matches, symmetrize)?;
+    check_coords(probe_mol, probe, "probe")?;
+    check_coords(reference_mol, reference, "reference")?;
+    let matches = all_matches_between(probe_mol, reference_mol, max_matches, symmetrize)?;
     best_rms_internal(probe, reference, &matches, weights, true)
 }
 
@@ -626,16 +628,17 @@ fn all_conformer_best_rms_to_ref_internal(
 /// `CalcRMS(prbMol, refMol, maxMatches, symmetrizeConjugatedTerminalGroups,
 /// weights)`: the smallest in-place RMSD over all matches.
 pub(crate) fn calc_rms(
-    mol: &Mol,
+    probe_mol: &Mol,
+    reference_mol: &Mol,
     probe: &[Point],
     reference: &[Point],
     max_matches: usize,
     symmetrize: bool,
     weights: Option<&[f64]>,
 ) -> Result<f64, RdkitSmilesError> {
-    check_coords(mol, probe, "probe")?;
-    check_coords(mol, reference, "reference")?;
-    let matches = all_matches(mol, max_matches, symmetrize)?;
+    check_coords(probe_mol, probe, "probe")?;
+    check_coords(reference_mol, reference, "reference")?;
+    let matches = all_matches_between(probe_mol, reference_mol, max_matches, symmetrize)?;
     Ok(best_rms_internal(probe, reference, &matches, weights, false)?.rmsd)
 }
 
@@ -653,12 +656,85 @@ pub fn rdkit_align_mol(
     let m = super::rdkit_mol_sanitized(mol)?;
     align_mol(
         &m,
+        &m,
         probe,
         reference,
         atom_map,
         weights,
         reflect,
         max_iterations,
+    )
+}
+
+/// [`rdkit_align_mol`] for a probe and a reference that are different
+/// molecules: without `atom_map`, the first match of the probe in the
+/// reference is used.
+#[allow(clippy::too_many_arguments)]
+pub fn rdkit_align_mol_to_ref(
+    probe_mol: &Molecule,
+    reference_mol: &Molecule,
+    probe: &[[f64; 3]],
+    reference: &[[f64; 3]],
+    atom_map: Option<&[(usize, usize)]>,
+    weights: Option<&[f64]>,
+    reflect: bool,
+    max_iterations: u32,
+) -> Result<RdkitAlignment, RdkitSmilesError> {
+    align_mol(
+        &super::rdkit_mol_sanitized(probe_mol)?,
+        &super::rdkit_mol_sanitized(reference_mol)?,
+        probe,
+        reference,
+        atom_map,
+        weights,
+        reflect,
+        max_iterations,
+    )
+}
+
+/// [`rdkit_best_rms`] for a probe and a reference that are different
+/// molecules, over every match of the probe in the reference.
+#[allow(clippy::too_many_arguments)]
+pub fn rdkit_best_rms_to_ref(
+    probe_mol: &Molecule,
+    reference_mol: &Molecule,
+    probe: &[[f64; 3]],
+    reference: &[[f64; 3]],
+    max_matches: usize,
+    symmetrize: bool,
+    weights: Option<&[f64]>,
+) -> Result<RdkitAlignment, RdkitSmilesError> {
+    best_rms(
+        &super::rdkit_mol_sanitized(probe_mol)?,
+        &super::rdkit_mol_sanitized(reference_mol)?,
+        probe,
+        reference,
+        max_matches,
+        symmetrize,
+        weights,
+    )
+}
+
+/// [`rdkit_calc_rms`] for a probe and a reference that are different
+/// molecules, over every match of the probe in the reference.
+#[allow(clippy::too_many_arguments)]
+pub fn rdkit_calc_rms_to_ref(
+    probe_mol: &Molecule,
+    reference_mol: &Molecule,
+    probe: &[[f64; 3]],
+    reference: &[[f64; 3]],
+    max_matches: usize,
+    symmetrize: bool,
+    weights: Option<&[f64]>,
+) -> Result<f64, RdkitSmilesError> {
+    calc_rms(
+        &super::rdkit_mol_sanitized(probe_mol)?,
+        &super::rdkit_mol_sanitized(reference_mol)?,
+        probe,
+        reference,
+        max_matches,
+        symmetrize,
+        weights,
     )
 }
 
@@ -672,7 +748,7 @@ pub fn rdkit_best_rms(
     weights: Option<&[f64]>,
 ) -> Result<RdkitAlignment, RdkitSmilesError> {
     let m = super::rdkit_mol_sanitized(mol)?;
-    best_rms(&m, probe, reference, max_matches, symmetrize, weights)
+    best_rms(&m, &m, probe, reference, max_matches, symmetrize, weights)
 }
 
 /// `rdMolAlign.GetAllConformerBestRMS` in lower-triangle order.
@@ -721,7 +797,7 @@ pub fn rdkit_calc_rms(
     weights: Option<&[f64]>,
 ) -> Result<f64, RdkitSmilesError> {
     let m = super::rdkit_mol_sanitized(mol)?;
-    calc_rms(&m, probe, reference, max_matches, symmetrize, weights)
+    calc_rms(&m, &m, probe, reference, max_matches, symmetrize, weights)
 }
 
 /// `RDNumeric::Alignments::AlignPoints`: sum of squared residuals and the
@@ -774,6 +850,57 @@ mod tests {
         let best = crate::rdkit_best_rms(&mol, &probe, &reference, 1_000_000, true, None).unwrap();
         assert!(best.rmsd < 1e-6);
         assert_eq!(best.atom_map.len(), 3);
+    }
+
+    #[test]
+    fn a_fragment_probe_aligns_onto_a_larger_reference() {
+        let probe_mol = crate::parse("CO").unwrap();
+        let reference_mol = crate::parse("CCO").unwrap();
+        let reference = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [2.0, 1.4, 0.0]];
+        let probe = [reference[1], reference[2]];
+        let calc = rdkit_calc_rms_to_ref(
+            &probe_mol,
+            &reference_mol,
+            &probe,
+            &reference,
+            100,
+            true,
+            None,
+        );
+        assert_eq!(calc.unwrap(), 0.0);
+        let best = rdkit_best_rms_to_ref(
+            &probe_mol,
+            &reference_mol,
+            &probe,
+            &reference,
+            100,
+            true,
+            None,
+        );
+        assert_eq!(best.unwrap().atom_map, [(0, 1), (1, 2)]);
+        let first = rdkit_align_mol_to_ref(
+            &probe_mol,
+            &reference_mol,
+            &probe,
+            &reference,
+            None,
+            None,
+            false,
+            50,
+        );
+        assert!(first.unwrap().rmsd < 1e-7);
+        // The larger molecule has no match in the smaller one.
+        let none = rdkit_align_mol_to_ref(
+            &reference_mol,
+            &probe_mol,
+            &reference,
+            &probe,
+            None,
+            None,
+            false,
+            50,
+        );
+        assert!(none.is_err());
     }
 
     #[test]

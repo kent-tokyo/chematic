@@ -24,6 +24,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `rdkit_compat`: `rdBase.DisableLog`, `EnableLog` and `BlockLogs`, the
   `Chem.CHI_*` constants, and the `DataStructs.cDataStructs`, `rdGeometry` and
   `rdChemReactions` and `Avalon.pyAvalonTools` import paths.
+- `rdkit_compat`: UFF optimization (`UFFOptimizeMolecule`,
+  `UFFOptimizeMoleculeConfs`, `UFFHasAllMoleculeParams`), alignment
+  (`rdMolAlign.AlignMol`, `AlignMolConformers`, `GetBestRMS`, `CalcRMS`,
+  `GetAlignmentTransform`, `GetBestAlignmentTransform`,
+  `GetAllConformerBestRMS`; `AllChem.GetConformerRMS`, `GetConformerRMSMatrix`)
+  and `rdShapeAlign.AlignMol`, with RDKit's results on 300 molecules.
+- Python `Mol.rdkit_align`, `rdkit_best_alignment` and `rdkit_calc_rms` take
+  `reference=`, for a probe that is a different molecule or a fragment. Rust:
+  `rdkit_align_mol_to_ref`, `rdkit_best_rms_to_ref`, `rdkit_calc_rms_to_ref`,
+  and `atoms_kept_by_remove_hydrogens`.
+- [3D structures: chematic and RDKit](docs/reference/3d-rdkit.md).
 - Standard InChI from a Mol block as drawn: `standard_inchi_from_mol_block` and
   `inchi_path_report` in Python, `chematic inchi FILE [--compare]` in the CLI,
   and `chematic_mol::drawing_inchi` in Rust. `parse_mol_drawing` also reads
@@ -32,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `rdkit_compat.RemoveHs` keeps conformers, as RDKit does. It dropped them.
 - The check that patch releases keep default results covers 1,122 molecules
   instead of 20.
 

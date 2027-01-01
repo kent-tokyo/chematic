@@ -471,8 +471,10 @@ impl Mol {
     /// ``Chem.MolFromSmiles`` atom order): ``(rmsd, transform)`` with the
     /// 4x4 transform (rows) taking ``probe_coords`` onto ``ref_coords``.
     /// ``atom_map`` is a list of ``(probe atom, reference atom)`` pairs;
-    /// without it the first substructure match is used.
-    #[pyo3(signature = (probe_coords, ref_coords, atom_map = None, weights = None, reflect = false, max_iterations = 50))]
+    /// without it the first substructure match is used. ``reference`` is the
+    /// molecule ``ref_coords`` belong to, when it is not this one.
+    #[pyo3(signature = (probe_coords, ref_coords, atom_map = None, weights = None, reflect = false, max_iterations = 50, reference = None))]
+    #[allow(clippy::too_many_arguments)]
     fn rdkit_align(
         &self,
         probe_coords: Vec<[f64; 3]>,
@@ -481,9 +483,11 @@ impl Mol {
         weights: Option<Vec<f64>>,
         reflect: bool,
         max_iterations: u32,
+        reference: Option<&Mol>,
     ) -> PyResult<(f64, [[f64; 4]; 4])> {
-        let res = chematic_smiles::rdkit_align_mol(
+        let res = chematic_smiles::rdkit_align_mol_to_ref(
             &self.inner,
+            &reference.unwrap_or(self).inner,
             &probe_coords,
             &ref_coords,
             atom_map.as_deref(),
@@ -611,8 +615,10 @@ impl Mol {
 
     /// ``rdMolAlign.GetBestAlignmentTransform`` (RDKit 2026.03.1):
     /// ``(rmsd, transform, atom_map)`` of the best fit over all matches,
-    /// ``atom_map`` as ``(probe atom, reference atom)`` pairs.
-    #[pyo3(signature = (probe_coords, ref_coords, max_matches = 1_000_000, symmetrize_conjugated_terminal_groups = true, weights = None))]
+    /// ``atom_map`` as ``(probe atom, reference atom)`` pairs. ``reference``
+    /// is the molecule of ``ref_coords``, when it is not this one.
+    #[pyo3(signature = (probe_coords, ref_coords, max_matches = 1_000_000, symmetrize_conjugated_terminal_groups = true, weights = None, reference = None))]
+    #[allow(clippy::too_many_arguments)]
     fn rdkit_best_alignment(
         &self,
         probe_coords: Vec<[f64; 3]>,
@@ -620,9 +626,11 @@ impl Mol {
         max_matches: usize,
         symmetrize_conjugated_terminal_groups: bool,
         weights: Option<Vec<f64>>,
+        reference: Option<&Mol>,
     ) -> PyResult<RdkitBestAlignment> {
-        let res = chematic_smiles::rdkit_best_rms(
+        let res = chematic_smiles::rdkit_best_rms_to_ref(
             &self.inner,
+            &reference.unwrap_or(self).inner,
             &probe_coords,
             &ref_coords,
             max_matches,
@@ -636,7 +644,9 @@ impl Mol {
     /// ``rdMolAlign.CalcRMS(prb, ref, maxMatches=max_matches,
     /// symmetrizeConjugatedTerminalGroups=..., weights=weights)`` (RDKit
     /// 2026.03.1): the smallest RMSD over all matches, without aligning.
-    #[pyo3(signature = (probe_coords, ref_coords, max_matches = 1_000_000, symmetrize_conjugated_terminal_groups = true, weights = None))]
+    /// ``reference`` is the molecule of ``ref_coords``, when it is not this one.
+    #[pyo3(signature = (probe_coords, ref_coords, max_matches = 1_000_000, symmetrize_conjugated_terminal_groups = true, weights = None, reference = None))]
+    #[allow(clippy::too_many_arguments)]
     fn rdkit_calc_rms(
         &self,
         probe_coords: Vec<[f64; 3]>,
@@ -644,9 +654,11 @@ impl Mol {
         max_matches: usize,
         symmetrize_conjugated_terminal_groups: bool,
         weights: Option<Vec<f64>>,
+        reference: Option<&Mol>,
     ) -> PyResult<f64> {
-        chematic_smiles::rdkit_calc_rms(
+        chematic_smiles::rdkit_calc_rms_to_ref(
             &self.inner,
+            &reference.unwrap_or(self).inner,
             &probe_coords,
             &ref_coords,
             max_matches,
@@ -1027,6 +1039,14 @@ impl Mol {
             inner: Arc::new(chematic_chem::remove_hydrogens(&self.inner)),
             props: Default::default(),
         }
+    }
+
+    /// The atom indices :meth:`remove_hydrogens` keeps, in its result's order.
+    fn _atoms_kept_by_remove_hydrogens(&self) -> Vec<u32> {
+        chematic_chem::atoms_kept_by_remove_hydrogens(&self.inner)
+            .into_iter()
+            .map(|idx| idx.0)
+            .collect()
     }
 
     /// Return a copy with all stereochemistry assignments removed.

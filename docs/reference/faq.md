@@ -108,6 +108,14 @@ such as aromaticity or descriptors. There are documented exceptions, for example
 on fixed datasets and recorded with its limits.
 [Measured agreement](rdkit-comparison.md)
 
+## Do I need RDKit for conformers, alignment or MMFF94/UFF?
+
+No. chematic generates conformers with ETKDGv3, aligns molecules by RMSD or
+shape, and optimizes with MMFF94 and UFF, in Python, Rust and WebAssembly. On
+the molecules tested, these functions gave RDKit's coordinates. Keep RDKit for
+its Open3DAlign results, full ETKDGv4 and other options chematic does not list.
+[3D structures: chematic and RDKit](3d-rdkit.md)
+
 ## Can I move existing RDKit code to chematic?
 
 For a documented subset. The `chematic.rdkit_compat` module accepts RDKit-style

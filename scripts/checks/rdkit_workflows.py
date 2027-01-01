@@ -290,6 +290,30 @@ WORKFLOWS: dict[str, str] = {
     "d = []\nfor i in range(1, len(fps)):\n"
     "    d += [1 - x for x in DataStructs.BulkTanimotoSimilarity(fps[i], fps[:i])]\n"
     "result = [list(c) for c in Butina.ClusterData(d, len(fps), 0.6, isDistData=True)]",
+    "UFF optimisation": _HEAD + "from rdkit.Chem import AllChem\n"
+    "m = Chem.AddHs(Chem.MolFromSmiles('OCC1CCNCC1'))\n"
+    "AllChem.EmbedMultipleConfs(m, 3, randomSeed=42)\n"
+    "one = AllChem.UFFOptimizeMolecule(m, maxIters=500)\n"
+    "res = AllChem.UFFOptimizeMoleculeConfs(m, maxIters=500)\n"
+    "result = [AllChem.UFFHasAllMoleculeParams(m), one, res, m.GetConformer().GetPositions().tolist()]",
+    "align conformers": _HEAD + "from rdkit.Chem import AllChem\n"
+    "m = Chem.AddHs(Chem.MolFromSmiles('OCCCc1ccccc1'))\n"
+    "AllChem.EmbedMultipleConfs(m, 4, randomSeed=42)\nm = Chem.RemoveHs(m)\n"
+    "rms = []\nAllChem.AlignMolConformers(m, RMSlist=rms)\n"
+    "result = [rms, list(AllChem.GetAllConformerBestRMS(m)), AllChem.GetConformerRMSMatrix(m),\n"
+    "          m.GetConformer(3).GetPositions().tolist()]",
+    "align a fragment and its parent": _HEAD + "from rdkit.Chem import AllChem, rdMolAlign\n"
+    "a, b = (Chem.AddHs(Chem.MolFromSmiles(s)) for s in ('CC(=O)Nc1ccccc1', 'CC(=O)Nc1ccc(O)cc1'))\n"
+    "for m in (a, b):\n    AllChem.EmbedMolecule(m, randomSeed=42)\n"
+    "a, b = Chem.RemoveHs(a), Chem.RemoveHs(b)\n"
+    "first = rdMolAlign.AlignMol(a, b)\npose = a.GetConformer().GetPositions().tolist()\n"
+    "mapped = rdMolAlign.AlignMol(a, b, atomMap=[(0, 0), (1, 1), (2, 2), (3, 3)], weights=[1.0, 2.0, 1.0, 1.0])\n"
+    "result = [first, pose, mapped, rdMolAlign.CalcRMS(a, b), rdMolAlign.GetBestRMS(a, b),\n"
+    "          a.GetConformer().GetPositions().tolist()]",
+    "align by shape": _HEAD + "from rdkit.Chem import AllChem, rdShapeAlign\n"
+    "a, b = (Chem.AddHs(Chem.MolFromSmiles(s)) for s in ('OC(=O)c1ccccc1', 'NC(=O)c1ccncc1'))\n"
+    "for m in (a, b):\n    AllChem.EmbedMolecule(m, randomSeed=42)\n"
+    "result = [rdShapeAlign.AlignMol(a, b), b.GetConformer().GetPositions().tolist()]",
     "conformer editing": "from rdkit import Chem\nfrom rdkit.Geometry import Point3D\n"
     "m = Chem.MolFromSmiles('CCO')\nc = Chem.Conformer(3)\n"
     "for i in range(3):\n    c.SetAtomPosition(i, Point3D(i, 0.5 * i, 0))\n"

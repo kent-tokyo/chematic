@@ -9,6 +9,7 @@ Current series: chematic = "1.4" (Rust 1.88 or newer). Do not copy APIs from 0.x
 - Parse: `chematic::smiles::parse`; write: `chematic::smiles::canonical_smiles`
 - Descriptors: `chematic::chem::{molecular_weight, tpsa, logp_crippen}`
 - 3D: `chematic::chem::add_hydrogens`, then `chematic::threed::rdkit_embed::rdkit_embed_multiple_confs_mmff`, then check `status == 0`
+- 3D in Python: `mol = chematic.from_smiles(s).add_hydrogens()`, then `mol.rdkit_embed()` (ETKDGv3), `mol.rdkit_mmff_optimize(coords)`, `mol.rdkit_uff_optimize(coords)`, `mol.rdkit_best_rms(a, b)`, `chematic.rdkit_shape_align(ref, ref_xyz, probe, probe_xyz)`. RDKit is not required
 - Many SMARTS: `chematic::smarts::SmartsSet`
 - 2D SVG with stereo: `chematic::mol::stereo_depiction::with_stereo_depiction`
 - Standard InChI: feature `native-inchi`, `chematic::inchi::standard_inchi`
@@ -35,6 +36,7 @@ Each page also has a Markdown copy at the same URL plus `index.md`.
 - [chematic vs RDKit](https://kent-tokyo.github.io/chematic/reference/rdkit-comparison/index.md)
 - [chematic と RDKit の違い](https://kent-tokyo.github.io/chematic/reference/rdkit-comparison-ja/index.md)
 - [When to choose chematic](https://kent-tokyo.github.io/chematic/reference/choosing-chematic/index.md)
+- [3D: conformers, alignment, MMFF94/UFF, compared with RDKit](https://kent-tokyo.github.io/chematic/reference/3d-rdkit/index.md)
 - [Migrate from RDKit](https://kent-tokyo.github.io/chematic/reference/rdkit-migration/index.md)
 - [Cookbook](https://kent-tokyo.github.io/chematic/reference/cookbook/index.md)
 - [SMARTS in the browser](https://kent-tokyo.github.io/chematic/use-cases/browser-app/index.md)

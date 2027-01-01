@@ -1319,8 +1319,16 @@ def AddHs(mol: Mol, addCoords: bool = False) -> Mol:
 
 
 def RemoveHs(mol: Mol) -> Mol:
-    """Return a new ``Mol`` with explicit hydrogens removed."""
-    return Mol(mol._mol.remove_hydrogens())
+    """Return a new ``Mol`` with explicit hydrogens removed. Conformers keep the
+    coordinates of the remaining atoms."""
+    out = Mol(mol._mol.remove_hydrogens())
+    if mol._conformers:
+        kept = mol._mol._atoms_kept_by_remove_hydrogens()
+        for conf in mol._conformers:
+            copy = Conformer._from([conf._xyz[i] for i in kept], conf.Is3D())
+            copy.SetId(conf.GetId())
+            out.AddConformer(copy)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1920,8 +1928,8 @@ class AllChem:
     """Common ``rdkit.Chem.AllChem`` entry points backed by chematic.
 
     The namespace intentionally exposes only operations with a faithful
-    chematic implementation.  3D embedding and force-field routines are not
-    silently approximated here; callers should use chematic's explicit 3D API.
+    chematic implementation, including ETKDGv3 embedding, MMFF and UFF
+    optimization and RMSD alignment.
     """
 
     DeleteSubstructs = staticmethod(DeleteSubstructs)
@@ -2628,19 +2636,26 @@ for _name, _module in (("Geometry", Geometry), ("ML", ML), ("ML.Cluster", _3d.Cl
 rdDistGeom = _namespace("rdDistGeom", {n: getattr(_3d, n) for n in ("EmbedMolecule", "EmbedMultipleConfs")})
 rdDistGeom.ETKDGv3 = ETKDGv3
 rdForceFieldHelpers = _namespace("rdForceFieldHelpers", {n: getattr(_3d, n) for n in (
-    "MMFFHasAllMoleculeParams", "MMFFOptimizeMolecule", "MMFFOptimizeMoleculeConfs")})
+    "MMFFHasAllMoleculeParams", "MMFFOptimizeMolecule", "MMFFOptimizeMoleculeConfs",
+    "UFFHasAllMoleculeParams", "UFFOptimizeMolecule", "UFFOptimizeMoleculeConfs")})
+rdMolAlign = _namespace("rdMolAlign", {n: getattr(_3d, n) for n in _3d.ALIGNMENT})
+rdShapeAlign = _namespace("rdShapeAlign", {"AlignMol": _3d._shape_align})
 rdDepictor = _namespace("rdDepictor", {"Compute2DCoords": Compute2DCoords})
 rdPartialCharges = _namespace("rdPartialCharges", {"ComputeGasteigerCharges": ComputeGasteigerCharges})
 for _name, _module in (("rdDistGeom", rdDistGeom), ("rdForceFieldHelpers", rdForceFieldHelpers),
+                       ("rdMolAlign", rdMolAlign), ("rdShapeAlign", rdShapeAlign),
                        ("rdDepictor", rdDepictor), ("rdPartialCharges", rdPartialCharges)):
     sys.modules[f"{__name__}.{_name}"] = _module
     sys.modules[f"{__name__}.Chem.{_name}"] = _module
     __all__.append(_name)
 for _name in ("EmbedMolecule", "EmbedMultipleConfs", "ETKDGv3", "MMFFHasAllMoleculeParams",
-              "MMFFOptimizeMolecule", "MMFFOptimizeMoleculeConfs", "Compute2DCoords",
+              "MMFFOptimizeMolecule", "MMFFOptimizeMoleculeConfs", "UFFHasAllMoleculeParams",
+              "UFFOptimizeMolecule", "UFFOptimizeMoleculeConfs", "Compute2DCoords",
               "ComputeGasteigerCharges"):
     _value = globals()[_name]
     setattr(AllChem, _name, _value if isinstance(_value, type) else staticmethod(_value))
+for _name in (*_3d.ALIGNMENT, *_3d.CONFORMER_RMS):
+    setattr(AllChem, _name, staticmethod(getattr(_3d, _name)))
 
 #: ``rdkit.Chem.rdchem``, ``rdmolops`` and ``rdmolfiles`` name the same objects.
 rdchem = _namespace("rdchem", {})

@@ -164,7 +164,9 @@ pub use genotox::{
     GenotoxReactivityReport, genotox_reactivity,
 };
 pub use hash::{are_identical, mol_hash, stable_are_identical};
-pub use hydrogen::{add_hydrogens, add_stereocenter_hydrogens, remove_hydrogens};
+pub use hydrogen::{
+    add_hydrogens, add_stereocenter_hydrogens, atoms_kept_by_remove_hydrogens, remove_hydrogens,
+};
 pub use ifg::{FunctionalGroup, identify_functional_groups};
 pub use isotope_approx::{
     ApproximateIsotopeDistribution, ApproximateIsotopeError, ApproximateIsotopeOptions,

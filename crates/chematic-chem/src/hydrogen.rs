@@ -351,6 +351,15 @@ pub fn remove_hydrogens(mol: &Molecule) -> Molecule {
     remove_hydrogens_keeping(mol, |_| false)
 }
 
+/// The atoms [`remove_hydrogens`] keeps, in order: atom `i` of its result is
+/// atom `kept[i]` of `mol`. Use it to carry coordinates over.
+pub fn atoms_kept_by_remove_hydrogens(mol: &Molecule) -> Vec<AtomIdx> {
+    (0..mol.atom_count() as u32)
+        .map(AtomIdx)
+        .filter(|&idx| !is_removable_explicit_h(mol, idx))
+        .collect()
+}
+
 /// [`remove_hydrogens`], keeping every removable hydrogen atom for which
 /// `keep` returns true.
 pub(crate) fn remove_hydrogens_keeping(mol: &Molecule, keep: impl Fn(AtomIdx) -> bool) -> Molecule {
@@ -694,6 +703,13 @@ mod tests {
             ("F[H]", "F"),
             ("[Na][H]", "[NaH]"),
         ] {
+            let kept: Vec<_> = atoms_kept_by_remove_hydrogens(&mol(input))
+                .into_iter()
+                .map(|idx| mol(input).atom(idx).element)
+                .collect();
+            let removed = remove_hydrogens(&mol(input));
+            let result: Vec<_> = removed.atoms().map(|(_, atom)| atom.element).collect();
+            assert_eq!(kept, result, "{input}");
             assert_eq!(
                 canonical_smiles(&remove_hydrogens(&mol(input))),
                 canonical_smiles(&mol(expected)),

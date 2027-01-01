@@ -80,7 +80,8 @@ covers release checks, and the [speed comparison](speed-comparison.md) gives tim
 - **Profiles:** Native ECFP4 and named RDKit-compatible Morgan are different
   definitions. Aromaticity, CIP and canonical identity also have explicit
   modes or fail-closed limits. Matching names do not imply identical defaults.
-- **3D:** RDKit offers more embedding and force-field options. The agreement above applies to chematic's named RDKit-compatible
+- **3D:** chematic has conformer generation, RMSD and shape alignment, and
+  MMFF94/UFF optimization ([table and code](3d-rdkit.md)). RDKit offers more embedding and force-field options. The agreement above applies to chematic's named RDKit-compatible
   ETKDGv3 and MMFF94 functions with a fixed seed, on the molecules tested. It
   does not extend to the general 3D APIs.
 - **Torsion tables:** The Rust and Python embedding APIs support ET versions 1
