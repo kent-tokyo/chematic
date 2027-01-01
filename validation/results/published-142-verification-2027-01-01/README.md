@@ -36,6 +36,11 @@ Other ETKDG seeds (tried 1, 7, 3 and 11, without the three fullerene
 derivatives) give a geometry that passes for the three zinc compounds with some
 seeds, and for none of the other five. No default was changed for them.
 
+So 3 of the 11 could pass by changing the seed or retry order, which would
+change default coordinates. For the other 8 (3 fullerenes, the nickel, cadmium,
+cerium and thorium complexes and the caged amine) no seed or retry tried here
+gives a passing geometry, including RDKit with the retry below.
+
 ## RDKit with the same kind of retry
 
 The 57 RDKit failures above include 50 molecules for which the default
