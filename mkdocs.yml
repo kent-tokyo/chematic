@@ -157,6 +157,7 @@ nav:
   - API Reference:
     - Python: api/chematic.md
   - Project:
+    - Project overview: reference/overview.md
     - Roadmap: https://github.com/kent-tokyo/chematic/blob/main/ROADMAP.md
     - Open Work: reference/roadmap-open-work.md
     - Refactoring Guardrails: plans/refactoring-plan.md

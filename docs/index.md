@@ -177,6 +177,7 @@ not whether every chemical result is correct.
 
 ## Reference
 
+- [Project overview](reference/overview.md)
 - [Cookbook](reference/cookbook.md)
 - [Format support](reference/format-capabilities.md)
 - [API reference](api/chematic.md)
