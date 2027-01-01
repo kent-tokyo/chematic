@@ -28,7 +28,9 @@ def test_a_hand_edit_or_a_change_fails(pins, tmp_path, monkeypatch, capsys):
     edited = tmp_path / "pinned.json"
     monkeypatch.setattr(pins, "PINNED", edited)
     first = next(iter(data["results"]))
-    data["results"][first]["mw"] += 1
+    hashes = data["results"][first].split()
+    hashes[data["fields"].index("mw")] = "0" * 8
+    data["results"][first] = " ".join(hashes)
     edited.write_text(json.dumps(data), encoding="utf-8")
     assert pins.main(["--check"]) == 1
     assert "mw" in capsys.readouterr().out

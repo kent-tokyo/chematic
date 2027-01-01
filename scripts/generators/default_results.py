@@ -32,29 +32,51 @@ def _bits(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()[:16]
 
 
+def _short(value) -> str:
+    return hashlib.sha256(repr(value).encode()).hexdigest()[:8]
+
+
+CALLS = {
+    "smiles": lambda m: m.smiles,
+    "formula": lambda m: m.formula,
+    "mw": lambda m: _number(m.mw),
+    "logp": lambda m: _number(m.logp),
+    "tpsa": lambda m: _number(m.tpsa),
+    "sa_score": lambda m: _number(m.sa_score),
+    "standard_inchikey": lambda m: m.standard_inchikey,
+    "canonical_tautomer": lambda m: m.canonical_tautomer().smiles,
+    "fragment_parent": lambda m: m.fragment_parent().smiles,
+    "charge_parent": lambda m: m.charge_parent().smiles,
+    "standardize": lambda m: m.standardize().smiles,
+    "ecfp4": lambda m: _bits(m.ecfp4()),
+    "ecfp6": lambda m: _bits(m.ecfp6()),
+    "fcfp4": lambda m: _bits(m.fcfp4()),
+    "maccs": lambda m: _bits(m.maccs()),
+}
+
+
 def results(smiles: str) -> dict:
-    m = chematic.from_smiles(smiles)
-    return {
-        "smiles": m.smiles,
-        "formula": m.formula,
-        "mw": _number(m.mw),
-        "logp": _number(m.logp),
-        "tpsa": _number(m.tpsa),
-        "sa_score": _number(m.sa_score),
-        "standard_inchikey": m.standard_inchikey,
-        "canonical_tautomer": m.canonical_tautomer().smiles,
-        "fragment_parent": m.fragment_parent().smiles,
-        "charge_parent": m.charge_parent().smiles,
-        "standardize": m.standardize().smiles,
-        "ecfp4": _bits(m.ecfp4()),
-        "ecfp6": _bits(m.ecfp6()),
-        "fcfp4": _bits(m.fcfp4()),
-        "maccs": _bits(m.maccs()),
-    }
+    """The value of every call, or the name of the error it raised."""
+    try:
+        mol = chematic.from_smiles(smiles)
+    except Exception as error:  # a refusal is a result too
+        return dict.fromkeys(CALLS, f"!{type(error).__name__}")
+    out = {}
+    for name, call in CALLS.items():
+        try:
+            out[name] = call(mol)
+        except Exception as error:
+            out[name] = f"!{type(error).__name__}"
+    return out
 
 
-def current() -> dict[str, dict]:
-    return {s: results(s) for s in MOLECULES.read_text(encoding="utf-8").split()}
+def packed(values: dict) -> str:
+    """One short hash per call, in the order of :data:`CALLS`."""
+    return " ".join(_short(values[name]) for name in CALLS)
+
+
+def current() -> dict[str, str]:
+    return {s: packed(results(s)) for s in MOLECULES.read_text(encoding="utf-8").split()}
 
 
 def digest(values: dict) -> str:
@@ -63,13 +85,20 @@ def digest(values: dict) -> str:
 
 
 def differences(pinned: dict, now: dict) -> list[str]:
+    """One line per changed call, with the value the installed version gives."""
     out = []
     for smiles in sorted(set(pinned) | set(now)):
-        old, new = pinned.get(smiles, {}), now.get(smiles, {})
+        old, new = pinned.get(smiles), now.get(smiles)
+        if old == new:
+            continue
+        if old is None or new is None:
+            out.append(f"{smiles}: {'not pinned' if old is None else 'no longer in the set'}")
+            continue
+        values = results(smiles)
         out += [
-            f"{smiles}: {name} {old.get(name)!r} -> {new.get(name)!r}"
-            for name in sorted(set(old) | set(new))
-            if old.get(name) != new.get(name)
+            f"{smiles}: {name} is now {values[name]!r}"
+            for name, a, b in zip(CALLS, old.split(), new.split())
+            if a != b
         ]
     return out
 
@@ -96,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     changes = json.loads(PINNED.read_text(encoding="utf-8"))["changes"] if PINNED.exists() else []
     changes.append({"version": chematic.__version__, "reason": args.reason, "digest": digest(now)})
     PINNED.write_text(
-        json.dumps({"changes": changes, "results": now}, indent=1, ensure_ascii=False) + "\n",
+        json.dumps({"changes": changes, "fields": list(CALLS), "results": now}, indent=1, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     return 0

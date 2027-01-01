@@ -10,13 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- `chematic-fp`: exact MinMax and dot-product Tanimoto for sparse count
-  fingerprints (`count_minmax_tanimoto`, `count_dot_tanimoto`).
-- `chematic-fp`: `fingerprint_quality` reports Morgan collisions, separating
-  those caused by folding from those of the representation itself.
-- `chematic-fp`: `CountSketchIndex` shortlists neighbours of a count
-  fingerprint with a CountSketch and scores them exactly.
+- `chematic.upgrade.profile("1.4.1")`.
 - [SMILES stereochemistry examples](validation/opensmiles_stereo/README.md) with reproducible comparisons of ring closures and triene round trips across five toolkits.
+
+### Changed
+
+- The check that patch releases keep default results covers 1,122 molecules
+  instead of 20.
 
 ## [1.4.2] - 2027-01-01
 
