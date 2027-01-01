@@ -74,11 +74,23 @@ impl BuildState {
         substituent: NodeId,
         locant: &str,
     ) -> Result<Option<AtomId>> {
-        if let Some(found) = self.atom_in_scope(substituent, locant)? {
+        self.substitution_target_with(substituent, locant, |frag, label| {
+            self.mol.atom_by_locant(frag, label)
+        })
+    }
+
+    // A phenone can have two numbering schemes. Both must search the same scope.
+    pub(super) fn substitution_target_with(
+        &self,
+        substituent: NodeId,
+        locant: &str,
+        lookup: impl Fn(FragId, &str) -> Option<AtomId>,
+    ) -> Result<Option<AtomId>> {
+        if let Some(found) = self.atom_in_scope(substituent, locant, &lookup)? {
             return Ok(Some(found));
         }
         match self.bracketed_primed_locant(substituent, locant) {
-            Some(shorter) => self.atom_in_scope(substituent, &shorter),
+            Some(shorter) => self.atom_in_scope(substituent, &shorter, &lookup),
             None => Ok(None),
         }
     }
@@ -122,7 +134,12 @@ impl BuildState {
         found
     }
 
-    fn atom_in_scope(&self, start: NodeId, locant: &str) -> Result<Option<AtomId>> {
+    fn atom_in_scope(
+        &self,
+        start: NodeId,
+        locant: &str,
+        lookup: &impl Fn(FragId, &str) -> Option<AtomId>,
+    ) -> Result<Option<AtomId>> {
         let tree = &self.mol.tree;
         let parent = tree.parent(start).ok_or_else(missing)?;
         let mut stack = std::collections::VecDeque::from([parent]);
@@ -138,7 +155,7 @@ impl BuildState {
                 if mononuclear.is_some() && tree.attr(current, "locant").is_some() {
                     return Ok(mononuclear);
                 }
-                if let Some(atom) = self.mol.atom_by_locant(frag, locant) {
+                if let Some(atom) = lookup(frag, locant) {
                     if locant == "1" && self.mol.frag(frag).atoms.len() == 1 {
                         mononuclear = mononuclear.or(Some(atom));
                     } else {
