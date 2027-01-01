@@ -201,3 +201,13 @@ short_L-ZUU-partial	short_L	ZUU	partial	F/C=C(\Cl)C=CC=CC	0,1,2,3|2,4,5,6|5,6,7,
 short_L-UUE-partial	short_L	UUE	partial	FC=C(Cl)C=C/C=C/C	0,1,2,3|2,4,5,6|5,6,7,8
 short_L-UUZ-partial	short_L	UUZ	partial	FC=C(Cl)C=C/C=C\C	0,1,2,3|2,4,5,6|5,6,7,8
 short_L-UUU-none	short_L	UUU	none	FC=C(Cl)C=CC=CC	0,1,2,3|2,4,5,6|5,6,7,8
+chain-EEU-middle	chain	EEU	middle	F/C=C(Cl)\C=C\C(Br)=CI	0,1,2,3|2,4,5,6|7,6,8,9
+chain-EZU-middle	chain	EZU	middle	F/C=C(Cl)\C=C/C(Br)=CI	0,1,2,3|2,4,5,6|7,6,8,9
+chain-ZEU-middle	chain	ZEU	middle	F/C=C(Cl)/C=C/C(Br)=CI	0,1,2,3|2,4,5,6|7,6,8,9
+chain-ZZU-middle	chain	ZZU	middle	F/C=C(Cl)/C=C\C(Br)=CI	0,1,2,3|2,4,5,6|7,6,8,9
+chain-UEE-middle	chain	UEE	middle	FC=C(Cl)\C=C\C(Br)=C/I	0,1,2,3|2,4,5,6|7,6,8,9
+chain-UEZ-middle	chain	UEZ	middle	FC=C(Cl)\C=C\C(Br)=C\I	0,1,2,3|2,4,5,6|7,6,8,9
+chain-UEU-middle	chain	UEU	middle	FC=C(Cl)\C=C\C(Br)=CI	0,1,2,3|2,4,5,6|7,6,8,9
+chain-UZE-middle	chain	UZE	middle	FC=C(Cl)\C=C/C(Br)=C\I	0,1,2,3|2,4,5,6|7,6,8,9
+chain-UZZ-middle	chain	UZZ	middle	FC=C(Cl)\C=C/C(Br)=C/I	0,1,2,3|2,4,5,6|7,6,8,9
+chain-UZU-middle	chain	UZU	middle	FC=C(Cl)\C=C/C(Br)=CI	0,1,2,3|2,4,5,6|7,6,8,9

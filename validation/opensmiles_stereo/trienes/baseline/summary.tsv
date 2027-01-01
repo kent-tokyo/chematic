@@ -1,6 +1,6 @@
-writer	version	initial_match_202	preserved_104	middle_E	middle_Z	outer_lost	control_match_98	reread_matches_text_1010	same_text_different_states
-chematic	1.4.1	202	104	0	0	0	98	1010	0
-rdkit	2026.9.3	202	104	0	0	0	98	1010	0
-openbabel	3.2.1	202	0	52	52	0	98	1010	16
-indigo	1.49.0	202	0	48	48	8	98	1010	12
-cdk	2.14.1	202	104	0	0	0	98	1010	0
+writer	version	initial_match_212	preserved_104	middle_E	middle_Z	outer_lost	control_match_98	outer_unspecified_preserved_10	outer_added	reread_matches_text_1060	same_text_different_states
+chematic	1.4.1	212	104	0	0	0	98	10	0	1060	0
+rdkit	2026.9.3	212	104	0	0	0	98	10	0	1060	0
+openbabel	3.2.1	212	0	52	52	0	98	10	0	1060	16
+indigo	1.49.0	212	0	48	48	8	98	10	0	1060	12
+cdk	2.14.1	212	104	0	0	0	98	10	0	1060	0

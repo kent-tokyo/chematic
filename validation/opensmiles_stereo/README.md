@@ -5,7 +5,7 @@ Two independent comparisons follow [OpenSMILES issue 14](https://github.com/open
 | Question | Inputs | Recorded observations |
 |---|---:|---|
 | [How do readers interpret direction marks at a ring closure?](rings/README.md) | 96 | [576 reads](rings/baseline/results.tsv) across five toolkits, with CDK in two modes |
-| [Does a writer preserve an unspecified double bond between two specified ones?](trienes/README.md) | 202 | [1,010 outputs](trienes/baseline/writers.tsv) and [5,050 reads](trienes/baseline/transfers.tsv) across all 25 writer and reader pairs |
+| [Does a writer preserve an unspecified double bond between two specified ones, and an unspecified outer bond beside a specified middle one?](trienes/README.md) | 212 | [1,060 outputs](trienes/baseline/writers.tsv) and [5,300 reads](trienes/baseline/transfers.tsv) across all 25 writer and reader pairs |
 
 For a quick check, start with the [two nine-atom examples](trienes/README.md#two-short-examples). In both studies, U means that the configuration is unspecified. The ring study separates the proposed interpretation of two directional marks from the existing rules and records how readers recover from conflicts.
 

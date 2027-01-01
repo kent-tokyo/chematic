@@ -36,11 +36,27 @@ Read the three letters in the order of the original structure. U means unspecifi
 
 The 104 target strings represent 40 distinct combinations of skeleton and stereochemical state. For eight skeletons we varied the two outer configurations and the placement of the directional marks (8 × 4 × 3). In two short, singly branched chains only one placement was tested for each outer combination (2 × 4). The 98 controls consist of 80 fully specified inputs, 10 fully unspecified inputs, and eight with only one outer configuration specified. This deliberately challenging set does not estimate error rates in chemical databases.
 
-The first read agreed with the expected state in all 1,010 observations. The writers received fresh objects. All 5,050 subsequent reads agreed with the state independently decoded from the emitted text. Where the state changed, it therefore changed in the output and was already visible before a second toolkit read it. All output graphs retained element labels, connectivity and bond orders.
+## Unspecified outer bonds
+
+The 202 inputs above cover 17 of the 27 possible E/Z/U combinations. The other ten have a specified middle bond and at least one unspecified outer bond. They are included as one input each on the `chain` skeleton, with IDs ending in `-middle`. Marks on the two shared single bonds define the middle bond. An outer bond is unspecified because its terminal mark is absent. These inputs can reveal a writer that adds an outer configuration while preserving the middle one.
+
+| Writer | States retained | Outer configurations added |
+|---|---:|---:|
+| chematic 1.4.1 | 10/10 | 0 |
+| RDKit 2026.09.3 | 10/10 | 0 |
+| Open Babel 3.2.1 | 10/10 | 0 |
+| Indigo 1.49.0 | 10/10 | 0 |
+| CDK 2.14.1 | 10/10 | 0 |
+
+One skeleton and one placement were tested for each combination, so this does not cover rings or other ways to place the marks.
+
+## Read checks
+
+The first read agreed with the expected state in all 1,060 observations. The writers received fresh objects. All 5,300 subsequent reads agreed with the state independently decoded from the emitted text. Where the state changed, it therefore changed in the output and was already visible before a second toolkit read it. All output graphs retained element labels, connectivity and bond orders.
 
 ## Inspect the data
 
-* [matrix.tsv](baseline/matrix.tsv) compares the state encoded by each writer for each input. [summary.tsv](baseline/summary.tsv) gives aggregate counts. [pairs.tsv](baseline/pairs.tsv) counts complete preservation out of 202 for each writer–reader pair.
+* [matrix.tsv](baseline/matrix.tsv) compares the state encoded by each writer for each input. [summary.tsv](baseline/summary.tsv) gives aggregate counts. [pairs.tsv](baseline/pairs.tsv) counts complete preservation out of 212 for each writer–reader pair.
 * [writers.tsv](baseline/writers.tsv) records the initial read, emitted text and its independently decoded state. [transfers.tsv](baseline/transfers.tsv) records each subsequent read. Join them on id and writer. Version refers to the writer in the first file and the reader in the second.
 * [cases.tsv](cases.tsv) uses zero-based atom indices in the input. Each four-atom path runs from the selected high-priority ligand through C=C to the other high-priority ligand. The graph matcher transfers these paths to the output. A non-unique path mapping stops the run. The decoder handles only the input alphabet of these tests. It reconciles ring directions and reverses each sign as needed when substituents change. Only marks on both ends of a double bond define its configuration.
 * The baseline uses chematic from_smiles and Mol.smiles, RDKit MolFromSmiles and MolToSmiles with canonical and isomeric flags, Open Babel smi to can, Indigo loadMolecule and canonicalSmiles, and CDK SmilesParser with strict mode off and SmilesGenerator.absolute(). No inference is made about other modes or versions.
