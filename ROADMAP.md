@@ -1,6 +1,6 @@
 # chematic roadmap
 
-> Release line: **v1.4.1**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next release.
+> Release line: **v1.4.2**. Changes on `main` since then are listed under [Unreleased](CHANGELOG.md#unreleased) and go into the next release.
 
 chematic shares one Rust chemistry core across Rust, Python, Node and WASM. Its aim is an engine whose correctness rests on proofs and independent checks: core algorithms have [machine-checked proofs](docs/reference/formal-verification.md) about reference models, and the Rust code is tested against them. The other priorities are explicit limits and reproducible evidence.
 

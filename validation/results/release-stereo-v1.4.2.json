@@ -1,0 +1,10 @@
+{
+  "version": "1.4.2",
+  "source_sha": "ab0dee63e211af5dab055cf27cd92a951e5da8b4",
+  "run_url": "",
+  "suite": "CIP Validation Suite v1.0",
+  "items": 6378,
+  "correct": 6366,
+  "stereo_flip": 0,
+  "false_assignment": 0
+}

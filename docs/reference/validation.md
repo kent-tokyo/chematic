@@ -23,6 +23,14 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
+## v1.4.2 release qualification
+
+Source and registry versions are prepared for 1.4.2. Publication has not yet
+been verified. The candidate-wheel, hard-case stereo and Linux riscv64 wheel
+checks are required before tagging; the exact main commit must also pass CI,
+Coverage and Security. Registry and package evidence will be recorded here
+after publication. Previous release evidence below remains tied to its tags.
+
 ## v1.4.1 published release
 
 The tag points to `02fa7baa5de78ccfcb786675aea5dffcc1df19c2`.
@@ -35,7 +43,7 @@ package reference was not checked.
 
 Known issue: MCP clients built on the official TypeScript SDK reject the tool
 list of `chematic-mcp` 1.4.0 and 1.4.1, so they show no tools. This also affects
-the MCP bundle when it is used with such a client. The next release fixes this.
+the MCP bundle when it is used with such a client. Fixed in 1.4.2.
 
 [Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.4.1.json)
 · [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.4.1-verification-2026-12-31.json)
