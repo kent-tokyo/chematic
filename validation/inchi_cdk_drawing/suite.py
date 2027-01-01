@@ -46,7 +46,10 @@ def inputs(folder):
     for key, row in source.items():
         if row["record"] != refs[key]["record"]:
             raise ValueError(f"ordinal mismatch at {key}")
-        result.append(case(*key, row["mol"], refs[key]["reference"]))
+        item = case(*key, row["mol"], refs[key]["reference"])
+        if refs[key].get("input_sha256") != item["sha256"]:
+            raise ValueError(f"stale or missing input_sha256 at {key} in results.jsonl; rerun run.py")
+        result.append(item)
     return result
 
 
