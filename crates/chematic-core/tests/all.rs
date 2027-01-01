@@ -23,6 +23,8 @@ mod nontetrahedral_bounds_contract;
 mod out_of_range_index_panic_contract;
 #[path = "query_labels.rs"]
 mod query_labels;
+#[path = "remove_bonds_contract.rs"]
+mod remove_bonds_contract;
 #[path = "silicon_anion_kekulization.rs"]
 mod silicon_anion_kekulization;
 #[path = "source_compat_v1_1_2.rs"]
