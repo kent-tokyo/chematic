@@ -310,6 +310,12 @@ def token_lists(resources: Path, elements: Elements) -> dict[str, dict[str, int]
     index = ElementTree.parse(resources / "index.xml").getroot()
     for name in index.iter("tokenFile"):
         root = ElementTree.parse(resources / name.text).getroot()
+        # Backport the glycidic acid numbering from OPSIN 0e46f0f.
+        # The carboxyl carbon is 1, the oxirane carbons are 2 and 3.
+        if name.text == "carboxylicAcids.xml":
+            for token in root.iter("token"):
+                if token.text == "glycid" and token.get("value") == "CC1CO1":
+                    token.attrib.setdefault("labels", "1/2/3/")
         lists = [root] if root.tag == "tokenList" else root.iter("tokenList")
         for token_list in lists:
             attributes = dict(token_list.attrib)
