@@ -16,7 +16,8 @@ The one exception is a fix for output that breaks a specification (SMILES,
 InChI, CIP and the like), and it is listed here and in the changelog. Changes of
 definition, such as following another RDKit default, wait for a minor release.
 
-CI checks this on a fixed set of molecules
+CI checks this on a fixed set of 1,122 molecules, including salts, isotopes,
+stereoisomers, tautomers and metal complexes
 (`scripts/generators/default_results.py`): canonical SMILES, InChIKey,
 descriptors, parents, tautomers and fingerprints. A changed value fails the build
 unless it is recorded together with its reason. The set is a sample, not a proof
@@ -38,7 +39,9 @@ python -m chematic.upgrade rebuild-index data.csv --output library.cidx
 default gave, and does not change the input.
 
 `chematic.upgrade.profile("1.4.0")` returns the calls that reproduce 1.4.0's
-TPSA, tautomer, parents and `generate_3d`. `chematic.upgrade.NOT_REPRODUCIBLE`
+TPSA, tautomer, parents and `generate_3d`. `profile("1.4.1")` is empty: 1.4.2
+changed no default, except that `generate_3d` now embeds some molecules that
+1.4.1 passed to DREIDING. `chematic.upgrade.NOT_REPRODUCIBLE`
 lists what no call gives back.
 
 `canonical_tautomer`, `fragment_parent` and `charge_parent` use chematic's own

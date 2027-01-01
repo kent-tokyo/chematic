@@ -10,7 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `chematic.upgrade.profile("1.4.1")`.
 - [SMILES stereochemistry examples](validation/opensmiles_stereo/README.md) with reproducible comparisons of ring closures and triene round trips across five toolkits.
+
+### Changed
+
+- The check that patch releases keep default results covers 1,122 molecules
+  instead of 20.
 
 ## [1.4.2] - 2027-01-01
 
