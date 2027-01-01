@@ -11,7 +11,7 @@ chematic needs Rust 1.88 or newer.
 
 ## Result stability
 
-From the release after 1.4.1, a patch release does not change a default result.
+From 1.4.2, a patch release does not change a default result.
 The one exception is a fix for output that breaks a specification (SMILES,
 InChI, CIP and the like), and it is listed here and in the changelog. Changes of
 definition, such as following another RDKit default, wait for a minor release.
@@ -24,7 +24,7 @@ that no other molecule changes.
 
 ## Checking stored values
 
-From the release after 1.4.1:
+From 1.4.2:
 
 ```sh
 python -m chematic.upgrade check data.csv --tpsa-column tpsa \
