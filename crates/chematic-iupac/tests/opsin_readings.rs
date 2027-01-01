@@ -65,3 +65,22 @@ fn nitrido_replacement_preserves_the_remaining_attachment_sites() {
         assert!(read("phenylphosphononitridoyl dichloride").is_err());
     }
 }
+
+#[test]
+fn glycidates_number_the_carboxyl_carbon_first() {
+    for (name, smiles) in [
+        ("ethyl glycidate", "CCOC(=O)C1CO1"),
+        ("ethyl 2-phenylglycidate", "CCOC(=O)C1(C2=CC=CC=C2)CO1"),
+        ("ethyl 3-phenylglycidate", "CCOC(=O)C1C(C2=CC=CC=C2)O1"),
+        (
+            "ethyl 3-methyl-3-phenylglycidate",
+            "CCOC(=O)C1C(C)(C2=CC=CC=C2)O1",
+        ),
+    ] {
+        let expected = canonical_smiles(&chematic_smiles::parse(smiles).unwrap());
+        for read in [opsin::read, opsin::read_lenient] {
+            let result = read(name).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(canonical_smiles(&result.molecule), expected, "{name}");
+        }
+    }
+}
