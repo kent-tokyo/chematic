@@ -4,6 +4,7 @@ mod additive;
 mod features;
 mod multiplicative;
 mod oxo_rules;
+mod phenone;
 mod results;
 mod scope;
 mod stoichiometry;

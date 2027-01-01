@@ -108,6 +108,7 @@ impl BuildState {
             self.assign_locants_and_multipliers(element)?;
         }
         self.biochemical_linkages(&substituents, &mut brackets)?;
+        self.normalise_phenone_locants(word)?;
         self.word_level_multiplier(word, &roots, word_count)
     }
 
