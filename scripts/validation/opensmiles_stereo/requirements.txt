@@ -1,0 +1,9 @@
+chematic==1.4.1
+rdkit==2026.9.3
+openbabel==3.2.1
+epam.indigo==1.49.0
+JPype1==1.8.1
+numpy==2.3.5
+Pillow==13.0.0
+packaging==26.4
+networkx==3.7

@@ -1,0 +1,577 @@
+id	engine	version	detail	observed
+issue14-01	chematic	1.4.1		E
+issue14-02	chematic	1.4.1		Z
+issue14-03	chematic	1.4.1		Z
+issue14-04	chematic	1.4.1		E
+issue14-05	chematic	1.4.1	conflicting bond types for ring closure 2 at position 20	reject
+issue14-06	chematic	1.4.1		E
+issue14-07	chematic	1.4.1		Z
+issue14-08	chematic	1.4.1	conflicting bond types for ring closure 2 at position 20	reject
+pr15-01	chematic	1.4.1		Z
+pr15-02	chematic	1.4.1		Z
+pr15-03	chematic	1.4.1		Z
+pr15-04	chematic	1.4.1		E
+pr15-05	chematic	1.4.1		E
+pr15-06	chematic	1.4.1		E
+pr15-07	chematic	1.4.1	conflicting bond types for ring closure 1 at position 18	reject
+pr15-08	chematic	1.4.1	conflicting bond types for ring closure 1 at position 18	reject
+exoN-01	chematic	1.4.1		E
+exoN-02	chematic	1.4.1		Z
+exoN-03	chematic	1.4.1		Z
+exoN-04	chematic	1.4.1		E
+exoN-05	chematic	1.4.1	conflicting bond types for ring closure 1 at position 14	reject
+exoN-06	chematic	1.4.1		E
+exoN-07	chematic	1.4.1		Z
+exoN-08	chematic	1.4.1	conflicting bond types for ring closure 1 at position 14	reject
+exoO-01	chematic	1.4.1		E
+exoO-02	chematic	1.4.1		Z
+exoO-03	chematic	1.4.1		Z
+exoO-04	chematic	1.4.1		E
+exoO-05	chematic	1.4.1	conflicting bond types for ring closure 1 at position 10	reject
+exoO-06	chematic	1.4.1		E
+exoO-07	chematic	1.4.1		Z
+exoO-08	chematic	1.4.1	conflicting bond types for ring closure 1 at position 10	reject
+splitR-01	chematic	1.4.1		E
+splitR-02	chematic	1.4.1		Z
+splitR-03	chematic	1.4.1		Z
+splitR-04	chematic	1.4.1		E
+splitR-05	chematic	1.4.1	conflicting bond types for ring closure 1 at position 11	reject
+splitR-06	chematic	1.4.1		E
+splitR-07	chematic	1.4.1		Z
+splitR-08	chematic	1.4.1	conflicting bond types for ring closure 1 at position 11	reject
+splitL-01	chematic	1.4.1		E
+splitL-02	chematic	1.4.1		Z
+splitL-03	chematic	1.4.1		Z
+splitL-04	chematic	1.4.1		E
+splitL-05	chematic	1.4.1	conflicting bond types for ring closure 1 at position 7	reject
+splitL-06	chematic	1.4.1		E
+splitL-07	chematic	1.4.1		Z
+splitL-08	chematic	1.4.1	conflicting bond types for ring closure 1 at position 7	reject
+numeric-01	chematic	1.4.1		E
+numeric-02	chematic	1.4.1		Z
+numeric-03	chematic	1.4.1		Z
+numeric-04	chematic	1.4.1		E
+numeric-05	chematic	1.4.1	conflicting bond types for ring closure 1 at position 16	reject
+numeric-06	chematic	1.4.1		E
+numeric-07	chematic	1.4.1		Z
+numeric-08	chematic	1.4.1	conflicting bond types for ring closure 1 at position 16	reject
+both-01	chematic	1.4.1		E
+both-02	chematic	1.4.1		Z
+both-03	chematic	1.4.1		E
+both-04	chematic	1.4.1		Z
+both-05	chematic	1.4.1		E
+both-06	chematic	1.4.1		Z
+both-07	chematic	1.4.1	conflicting bond types for ring closure 1 at position 7	reject
+both-08	chematic	1.4.1	conflicting bond types for ring closure 2 at position 16	reject
+control-01	chematic	1.4.1		E
+control-02	chematic	1.4.1		Z
+control-03	chematic	1.4.1		E
+control-04	chematic	1.4.1		Z
+control-05	chematic	1.4.1		U
+control-06	chematic	1.4.1		U
+control-07	chematic	1.4.1	conflicting '/' and '\' marks at double-bond atom #1: both substituents are on the same side	reject
+control-08	chematic	1.4.1	conflicting '/' and '\' marks at double-bond atom #1: both substituents are on the same side	reject
+ring-01	chematic	1.4.1		graph
+ring-02	chematic	1.4.1		graph
+ring-03	chematic	1.4.1		graph
+ring-04	chematic	1.4.1		graph
+ring-05	chematic	1.4.1		graph
+ring-06	chematic	1.4.1		graph
+ring-07	chematic	1.4.1		graph
+ring-08	chematic	1.4.1		graph
+ring-09	chematic	1.4.1		graph
+ring-10	chematic	1.4.1		graph
+ring-11	chematic	1.4.1		graph
+ring-12	chematic	1.4.1		graph
+ring-13	chematic	1.4.1		graph
+ring-14	chematic	1.4.1		graph
+ring-15	chematic	1.4.1		graph
+ring-16	chematic	1.4.1		graph
+ring-17	chematic	1.4.1	conflicting bond types for ring closure 1 at position 10	reject
+ring-18	chematic	1.4.1	conflicting bond types for ring closure 1 at position 10	reject
+ring-19	chematic	1.4.1	unmatched ring closure 1 at position 5	reject
+ring-20	chematic	1.4.1	invalid bracket atom at position 10: duplicate ring bond 2	reject
+ring-21	chematic	1.4.1	invalid bracket atom at position 5: duplicate ring bond 2	reject
+ring-22	chematic	1.4.1	invalid bracket atom at position 3: ring closure 1 bonds atom 0 to itself	reject
+ring-23	chematic	1.4.1	unexpected character at position 2	reject
+ring-24	chematic	1.4.1	unmatched ring closure 1 at position 8	reject
+issue14-01	rdkit	2026.9.3		E
+issue14-02	rdkit	2026.9.3		Z
+issue14-03	rdkit	2026.9.3		Z
+issue14-04	rdkit	2026.9.3		E
+issue14-05	rdkit	2026.9.3		Z
+issue14-06	rdkit	2026.9.3		E
+issue14-07	rdkit	2026.9.3		Z
+issue14-08	rdkit	2026.9.3		E
+pr15-01	rdkit	2026.9.3		Z
+pr15-02	rdkit	2026.9.3		Z
+pr15-03	rdkit	2026.9.3		Z
+pr15-04	rdkit	2026.9.3		E
+pr15-05	rdkit	2026.9.3		E
+pr15-06	rdkit	2026.9.3		E
+pr15-07	rdkit	2026.9.3		Z
+pr15-08	rdkit	2026.9.3		E
+exoN-01	rdkit	2026.9.3		E
+exoN-02	rdkit	2026.9.3		Z
+exoN-03	rdkit	2026.9.3		Z
+exoN-04	rdkit	2026.9.3		E
+exoN-05	rdkit	2026.9.3		Z
+exoN-06	rdkit	2026.9.3		E
+exoN-07	rdkit	2026.9.3		Z
+exoN-08	rdkit	2026.9.3		E
+exoO-01	rdkit	2026.9.3		E
+exoO-02	rdkit	2026.9.3		Z
+exoO-03	rdkit	2026.9.3		Z
+exoO-04	rdkit	2026.9.3		E
+exoO-05	rdkit	2026.9.3		Z
+exoO-06	rdkit	2026.9.3		E
+exoO-07	rdkit	2026.9.3		Z
+exoO-08	rdkit	2026.9.3		E
+splitR-01	rdkit	2026.9.3		E
+splitR-02	rdkit	2026.9.3		Z
+splitR-03	rdkit	2026.9.3		Z
+splitR-04	rdkit	2026.9.3		E
+splitR-05	rdkit	2026.9.3		Z
+splitR-06	rdkit	2026.9.3		E
+splitR-07	rdkit	2026.9.3		Z
+splitR-08	rdkit	2026.9.3		E
+splitL-01	rdkit	2026.9.3		E
+splitL-02	rdkit	2026.9.3		Z
+splitL-03	rdkit	2026.9.3		Z
+splitL-04	rdkit	2026.9.3		E
+splitL-05	rdkit	2026.9.3		Z
+splitL-06	rdkit	2026.9.3		E
+splitL-07	rdkit	2026.9.3		Z
+splitL-08	rdkit	2026.9.3		E
+numeric-01	rdkit	2026.9.3	MolFromSmiles returned None	reject
+numeric-02	rdkit	2026.9.3	MolFromSmiles returned None	reject
+numeric-03	rdkit	2026.9.3	MolFromSmiles returned None	reject
+numeric-04	rdkit	2026.9.3	MolFromSmiles returned None	reject
+numeric-05	rdkit	2026.9.3	MolFromSmiles returned None	reject
+numeric-06	rdkit	2026.9.3	MolFromSmiles returned None	reject
+numeric-07	rdkit	2026.9.3	MolFromSmiles returned None	reject
+numeric-08	rdkit	2026.9.3	MolFromSmiles returned None	reject
+both-01	rdkit	2026.9.3		E
+both-02	rdkit	2026.9.3		Z
+both-03	rdkit	2026.9.3		E
+both-04	rdkit	2026.9.3		Z
+both-05	rdkit	2026.9.3		E
+both-06	rdkit	2026.9.3		Z
+both-07	rdkit	2026.9.3		Z
+both-08	rdkit	2026.9.3		E
+control-01	rdkit	2026.9.3		E
+control-02	rdkit	2026.9.3		Z
+control-03	rdkit	2026.9.3		E
+control-04	rdkit	2026.9.3		Z
+control-05	rdkit	2026.9.3		U
+control-06	rdkit	2026.9.3		U
+control-07	rdkit	2026.9.3		accepted
+control-08	rdkit	2026.9.3		accepted
+ring-01	rdkit	2026.9.3		graph
+ring-02	rdkit	2026.9.3		graph
+ring-03	rdkit	2026.9.3		graph
+ring-04	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-05	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-06	rdkit	2026.9.3		graph
+ring-07	rdkit	2026.9.3		graph
+ring-08	rdkit	2026.9.3		graph
+ring-09	rdkit	2026.9.3		graph
+ring-10	rdkit	2026.9.3		graph
+ring-11	rdkit	2026.9.3		graph
+ring-12	rdkit	2026.9.3		graph
+ring-13	rdkit	2026.9.3		graph
+ring-14	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-15	rdkit	2026.9.3		graph
+ring-16	rdkit	2026.9.3		graph
+ring-17	rdkit	2026.9.3		accepted
+ring-18	rdkit	2026.9.3		accepted
+ring-19	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-20	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-21	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-22	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-23	rdkit	2026.9.3	MolFromSmiles returned None	reject
+ring-24	rdkit	2026.9.3	MolFromSmiles returned None	reject
+issue14-01	openbabel	3.2.1		E
+issue14-02	openbabel	3.2.1		Z
+issue14-03	openbabel	3.2.1		Z
+issue14-04	openbabel	3.2.1		E
+issue14-05	openbabel	3.2.1		U
+issue14-06	openbabel	3.2.1		E
+issue14-07	openbabel	3.2.1		Z
+issue14-08	openbabel	3.2.1		U
+pr15-01	openbabel	3.2.1		Z
+pr15-02	openbabel	3.2.1		Z
+pr15-03	openbabel	3.2.1		Z
+pr15-04	openbabel	3.2.1		E
+pr15-05	openbabel	3.2.1		E
+pr15-06	openbabel	3.2.1		E
+pr15-07	openbabel	3.2.1		U
+pr15-08	openbabel	3.2.1		U
+exoN-01	openbabel	3.2.1		E
+exoN-02	openbabel	3.2.1		Z
+exoN-03	openbabel	3.2.1		Z
+exoN-04	openbabel	3.2.1		E
+exoN-05	openbabel	3.2.1		U
+exoN-06	openbabel	3.2.1		E
+exoN-07	openbabel	3.2.1		Z
+exoN-08	openbabel	3.2.1		U
+exoO-01	openbabel	3.2.1		E
+exoO-02	openbabel	3.2.1		Z
+exoO-03	openbabel	3.2.1		Z
+exoO-04	openbabel	3.2.1		E
+exoO-05	openbabel	3.2.1		U
+exoO-06	openbabel	3.2.1		E
+exoO-07	openbabel	3.2.1		Z
+exoO-08	openbabel	3.2.1		U
+splitR-01	openbabel	3.2.1		E
+splitR-02	openbabel	3.2.1		Z
+splitR-03	openbabel	3.2.1		Z
+splitR-04	openbabel	3.2.1		E
+splitR-05	openbabel	3.2.1		U
+splitR-06	openbabel	3.2.1		E
+splitR-07	openbabel	3.2.1		Z
+splitR-08	openbabel	3.2.1		U
+splitL-01	openbabel	3.2.1		E
+splitL-02	openbabel	3.2.1		Z
+splitL-03	openbabel	3.2.1		Z
+splitL-04	openbabel	3.2.1		E
+splitL-05	openbabel	3.2.1		U
+splitL-06	openbabel	3.2.1		E
+splitL-07	openbabel	3.2.1		Z
+splitL-08	openbabel	3.2.1		U
+numeric-01	openbabel	3.2.1		E
+numeric-02	openbabel	3.2.1		Z
+numeric-03	openbabel	3.2.1		Z
+numeric-04	openbabel	3.2.1		E
+numeric-05	openbabel	3.2.1		U
+numeric-06	openbabel	3.2.1		E
+numeric-07	openbabel	3.2.1		Z
+numeric-08	openbabel	3.2.1		U
+both-01	openbabel	3.2.1		E
+both-02	openbabel	3.2.1		Z
+both-03	openbabel	3.2.1		E
+both-04	openbabel	3.2.1		Z
+both-05	openbabel	3.2.1		E
+both-06	openbabel	3.2.1		Z
+both-07	openbabel	3.2.1		U
+both-08	openbabel	3.2.1		U
+control-01	openbabel	3.2.1		E
+control-02	openbabel	3.2.1		Z
+control-03	openbabel	3.2.1		E
+control-04	openbabel	3.2.1		Z
+control-05	openbabel	3.2.1		U
+control-06	openbabel	3.2.1		U
+control-07	openbabel	3.2.1		accepted
+control-08	openbabel	3.2.1		accepted
+ring-01	openbabel	3.2.1		graph
+ring-02	openbabel	3.2.1		graph
+ring-03	openbabel	3.2.1		graph
+ring-04	openbabel	3.2.1		graph
+ring-05	openbabel	3.2.1		graph
+ring-06	openbabel	3.2.1		graph
+ring-07	openbabel	3.2.1		graph
+ring-08	openbabel	3.2.1		graph
+ring-09	openbabel	3.2.1		graph
+ring-10	openbabel	3.2.1		graph
+ring-11	openbabel	3.2.1		graph
+ring-12	openbabel	3.2.1		graph
+ring-13	openbabel	3.2.1		graph
+ring-14	openbabel	3.2.1		graph
+ring-15	openbabel	3.2.1		graph
+ring-16	openbabel	3.2.1		graph
+ring-17	openbabel	3.2.1		accepted
+ring-18	openbabel	3.2.1		accepted
+ring-19	openbabel	3.2.1	ReadString returned false	reject
+ring-20	openbabel	3.2.1		accepted
+ring-21	openbabel	3.2.1		accepted
+ring-22	openbabel	3.2.1	ReadString returned false	reject
+ring-23	openbabel	3.2.1	ReadString returned false	reject
+ring-24	openbabel	3.2.1	ReadString returned false	reject
+issue14-01	indigo	1.49.0		E
+issue14-02	indigo	1.49.0		Z
+issue14-03	indigo	1.49.0		Z
+issue14-04	indigo	1.49.0		E
+issue14-05	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 2: closing bond direction does not match pending bond direction	reject
+issue14-06	indigo	1.49.0		E
+issue14-07	indigo	1.49.0		Z
+issue14-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 2: closing bond direction does not match pending bond direction	reject
+pr15-01	indigo	1.49.0		Z
+pr15-02	indigo	1.49.0		Z
+pr15-03	indigo	1.49.0		Z
+pr15-04	indigo	1.49.0		E
+pr15-05	indigo	1.49.0		E
+pr15-06	indigo	1.49.0		E
+pr15-07	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+pr15-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+exoN-01	indigo	1.49.0		E
+exoN-02	indigo	1.49.0		Z
+exoN-03	indigo	1.49.0		Z
+exoN-04	indigo	1.49.0		E
+exoN-05	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+exoN-06	indigo	1.49.0		E
+exoN-07	indigo	1.49.0		Z
+exoN-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+exoO-01	indigo	1.49.0		E
+exoO-02	indigo	1.49.0		Z
+exoO-03	indigo	1.49.0		Z
+exoO-04	indigo	1.49.0		E
+exoO-05	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+exoO-06	indigo	1.49.0		E
+exoO-07	indigo	1.49.0		Z
+exoO-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+splitR-01	indigo	1.49.0		E
+splitR-02	indigo	1.49.0		Z
+splitR-03	indigo	1.49.0		Z
+splitR-04	indigo	1.49.0		E
+splitR-05	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+splitR-06	indigo	1.49.0		E
+splitR-07	indigo	1.49.0		Z
+splitR-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+splitL-01	indigo	1.49.0		E
+splitL-02	indigo	1.49.0		Z
+splitL-03	indigo	1.49.0		Z
+splitL-04	indigo	1.49.0		E
+splitL-05	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+splitL-06	indigo	1.49.0		E
+splitL-07	indigo	1.49.0		Z
+splitL-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+numeric-01	indigo	1.49.0		E
+numeric-02	indigo	1.49.0		Z
+numeric-03	indigo	1.49.0		Z
+numeric-04	indigo	1.49.0		E
+numeric-05	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+numeric-06	indigo	1.49.0		E
+numeric-07	indigo	1.49.0		Z
+numeric-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+both-01	indigo	1.49.0		E
+both-02	indigo	1.49.0		Z
+both-03	indigo	1.49.0		E
+both-04	indigo	1.49.0		Z
+both-05	indigo	1.49.0		E
+both-06	indigo	1.49.0		Z
+both-07	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond direction does not match pending bond direction	reject
+both-08	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 2: closing bond direction does not match pending bond direction	reject
+control-01	indigo	1.49.0		E
+control-02	indigo	1.49.0		Z
+control-03	indigo	1.49.0		E
+control-04	indigo	1.49.0		Z
+control-05	indigo	1.49.0		U
+control-06	indigo	1.49.0		U
+control-07	indigo	1.49.0		accepted
+control-08	indigo	1.49.0		accepted
+ring-01	indigo	1.49.0		graph
+ring-02	indigo	1.49.0	molecule auto loader: SMILES loader: cycle number 0 is not allowed	reject
+ring-03	indigo	1.49.0		graph
+ring-04	indigo	1.49.0		graph
+ring-05	indigo	1.49.0	molecule auto loader: SMILES loader: cycle number 0 is not allowed	reject
+ring-06	indigo	1.49.0		graph
+ring-07	indigo	1.49.0		graph
+ring-08	indigo	1.49.0		graph
+ring-09	indigo	1.49.0		graph
+ring-10	indigo	1.49.0		graph
+ring-11	indigo	1.49.0		graph
+ring-12	indigo	1.49.0		graph
+ring-13	indigo	1.49.0		graph
+ring-14	indigo	1.49.0		graph
+ring-15	indigo	1.49.0		graph
+ring-16	indigo	1.49.0		graph
+ring-17	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond description = does not match pending bond description -	reject
+ring-18	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1: closing bond description - does not match pending bond description =	reject
+ring-19	indigo	1.49.0	molecule auto loader: SMILES loader: cycle 1 not closed	reject
+ring-20	indigo	1.49.0	molecule auto loader: graph: already have edge between vertices 5 and 0	reject
+ring-21	indigo	1.49.0	molecule auto loader: graph: already have edge between vertices 1 and 0	reject
+ring-22	indigo	1.49.0	molecule auto loader: graph: can't have loop-edge on vertex 0	reject
+ring-23	indigo	1.49.0	molecule auto loader: SMILES loader: atom without a label	reject
+ring-24	indigo	1.49.0	molecule auto loader: SMILES loader: unexpected end of input	reject
+issue14-01	cdk	2.14.1		E
+issue14-02	cdk	2.14.1		Z
+issue14-03	cdk	2.14.1		Z
+issue14-04	cdk	2.14.1		E
+issue14-05	cdk	2.14.1		U
+issue14-06	cdk	2.14.1		E
+issue14-07	cdk	2.14.1		Z
+issue14-08	cdk	2.14.1		U
+pr15-01	cdk	2.14.1		Z
+pr15-02	cdk	2.14.1		Z
+pr15-03	cdk	2.14.1		Z
+pr15-04	cdk	2.14.1		E
+pr15-05	cdk	2.14.1		E
+pr15-06	cdk	2.14.1		E
+pr15-07	cdk	2.14.1		U
+pr15-08	cdk	2.14.1		U
+exoN-01	cdk	2.14.1		E
+exoN-02	cdk	2.14.1		Z
+exoN-03	cdk	2.14.1		Z
+exoN-04	cdk	2.14.1		E
+exoN-05	cdk	2.14.1		U
+exoN-06	cdk	2.14.1		E
+exoN-07	cdk	2.14.1		Z
+exoN-08	cdk	2.14.1		U
+exoO-01	cdk	2.14.1		E
+exoO-02	cdk	2.14.1		Z
+exoO-03	cdk	2.14.1		Z
+exoO-04	cdk	2.14.1		E
+exoO-05	cdk	2.14.1		U
+exoO-06	cdk	2.14.1		E
+exoO-07	cdk	2.14.1		Z
+exoO-08	cdk	2.14.1		U
+splitR-01	cdk	2.14.1		E
+splitR-02	cdk	2.14.1		Z
+splitR-03	cdk	2.14.1		Z
+splitR-04	cdk	2.14.1		E
+splitR-05	cdk	2.14.1		U
+splitR-06	cdk	2.14.1		E
+splitR-07	cdk	2.14.1		Z
+splitR-08	cdk	2.14.1		U
+splitL-01	cdk	2.14.1		E
+splitL-02	cdk	2.14.1		Z
+splitL-03	cdk	2.14.1		Z
+splitL-04	cdk	2.14.1		E
+splitL-05	cdk	2.14.1		U
+splitL-06	cdk	2.14.1		E
+splitL-07	cdk	2.14.1		Z
+splitL-08	cdk	2.14.1		U
+numeric-01	cdk	2.14.1		E
+numeric-02	cdk	2.14.1		Z
+numeric-03	cdk	2.14.1		Z
+numeric-04	cdk	2.14.1		E
+numeric-05	cdk	2.14.1		U
+numeric-06	cdk	2.14.1		E
+numeric-07	cdk	2.14.1		Z
+numeric-08	cdk	2.14.1		U
+both-01	cdk	2.14.1		E
+both-02	cdk	2.14.1		Z
+both-03	cdk	2.14.1		E
+both-04	cdk	2.14.1		Z
+both-05	cdk	2.14.1		E
+both-06	cdk	2.14.1		Z
+both-07	cdk	2.14.1		U
+both-08	cdk	2.14.1		U
+control-01	cdk	2.14.1		E
+control-02	cdk	2.14.1		Z
+control-03	cdk	2.14.1		E
+control-04	cdk	2.14.1		Z
+control-05	cdk	2.14.1		U
+control-06	cdk	2.14.1		U
+control-07	cdk	2.14.1		accepted
+control-08	cdk	2.14.1		accepted
+ring-01	cdk	2.14.1		graph
+ring-02	cdk	2.14.1		graph
+ring-03	cdk	2.14.1		graph
+ring-04	cdk	2.14.1		graph
+ring-05	cdk	2.14.1		graph
+ring-06	cdk	2.14.1		graph
+ring-07	cdk	2.14.1		graph
+ring-08	cdk	2.14.1		graph
+ring-09	cdk	2.14.1		graph
+ring-10	cdk	2.14.1		graph
+ring-11	cdk	2.14.1		graph
+ring-12	cdk	2.14.1		graph
+ring-13	cdk	2.14.1		graph
+ring-14	cdk	2.14.1		graph
+ring-15	cdk	2.14.1		graph
+ring-16	cdk	2.14.1		graph
+ring-17	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C-1CCCCC=1', Ring closure bonds did not match, '-'!='=': C-1CCCCC=1 ^ ^	reject
+ring-18	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C=1CCCCC-1', Ring closure bonds did not match, '='!='-': C=1CCCCC-1 ^ ^	reject
+ring-19	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C1CCC', Unclosed ring detected, SMILES may be truncated: C1CCC ^	reject
+ring-20	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C12CCCCC12', Endpoints of ringbond are already connected - multi-edges are not allowed C12CCCCC12 ^	reject
+ring-21	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C12C2CCC1', Endpoints of ringbond are already connected - multi-edges are not allowed C12C2CCC1 ^	reject
+ring-22	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C11', Endpoints of ringbond are the same - loops are not allowed C11 ^	reject
+ring-23	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C.1CCCCC.1', a ring bond can not be a 'dot': C.1CCCCC.1 ^	reject
+ring-24	cdk	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C1CCCCC2', Unclosed ring detected, SMILES may be truncated: C1CCCCC2 ^	reject
+issue14-01	cdk_strict	2.14.1		E
+issue14-02	cdk_strict	2.14.1		Z
+issue14-03	cdk_strict	2.14.1		Z
+issue14-04	cdk_strict	2.14.1		E
+issue14-05	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C1CCCO/C1=C/2CCCCN/2', Ring closure bonds did not match, '/'!='\': C1CCCO/C1=C/2CCCCN/2 ^ ^	reject
+issue14-06	cdk_strict	2.14.1		E
+issue14-07	cdk_strict	2.14.1		Z
+issue14-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C1CCCO/C1=C\2CCCCN\2', Ring closure bonds did not match, '\'!='/': C1CCCO/C1=C\2CCCCN\2 ^ ^	reject
+pr15-01	cdk_strict	2.14.1		Z
+pr15-02	cdk_strict	2.14.1		Z
+pr15-03	cdk_strict	2.14.1		Z
+pr15-04	cdk_strict	2.14.1		E
+pr15-05	cdk_strict	2.14.1		E
+pr15-06	cdk_strict	2.14.1		E
+pr15-07	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C\1CCCCCCCCC/C=C\1', Ring closure bonds did not match, '\'!='/': C\1CCCCCCCCC/C=C\1 ^ ^	reject
+pr15-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C/1CCCCCCCCC/C=C/1', Ring closure bonds did not match, '/'!='\': C/1CCCCCCCCC/C=C/1 ^ ^	reject
+exoN-01	cdk_strict	2.14.1		E
+exoN-02	cdk_strict	2.14.1		Z
+exoN-03	cdk_strict	2.14.1		Z
+exoN-04	cdk_strict	2.14.1		E
+exoN-05	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C/1CCCCN/1', Ring closure bonds did not match, '/'!='\': F/C=C/1CCCCN/1 ^ ^	reject
+exoN-06	cdk_strict	2.14.1		E
+exoN-07	cdk_strict	2.14.1		Z
+exoN-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C\1CCCCN\1', Ring closure bonds did not match, '\'!='/': F/C=C\1CCCCN\1 ^ ^	reject
+exoO-01	cdk_strict	2.14.1		E
+exoO-02	cdk_strict	2.14.1		Z
+exoO-03	cdk_strict	2.14.1		Z
+exoO-04	cdk_strict	2.14.1		E
+exoO-05	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'O/1CCCCC/1=C/C', Ring closure bonds did not match, '/'!='\': O/1CCCCC/1=C/C ^ ^	reject
+exoO-06	cdk_strict	2.14.1		E
+exoO-07	cdk_strict	2.14.1		Z
+exoO-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'O\1CCCCC\1=C/C', Ring closure bonds did not match, '\'!='/': O\1CCCCC\1=C/C ^ ^	reject
+splitR-01	cdk_strict	2.14.1		E
+splitR-02	cdk_strict	2.14.1		Z
+splitR-03	cdk_strict	2.14.1		Z
+splitR-04	cdk_strict	2.14.1		E
+splitR-05	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C/C=C/1.C/1', Ring closure bonds did not match, '/'!='\': C/C=C/1.C/1 ^ ^	reject
+splitR-06	cdk_strict	2.14.1		E
+splitR-07	cdk_strict	2.14.1		Z
+splitR-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C/C=C\1.C\1', Ring closure bonds did not match, '\'!='/': C/C=C\1.C\1 ^ ^	reject
+splitL-01	cdk_strict	2.14.1		E
+splitL-02	cdk_strict	2.14.1		Z
+splitL-03	cdk_strict	2.14.1		Z
+splitL-04	cdk_strict	2.14.1		E
+splitL-05	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/1.C/1=C/Cl', Ring closure bonds did not match, '/'!='\': F/1.C/1=C/Cl ^ ^	reject
+splitL-06	cdk_strict	2.14.1		E
+splitL-07	cdk_strict	2.14.1		Z
+splitL-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F\1.C\1=C/Cl', Ring closure bonds did not match, '\'!='/': F\1.C\1=C/Cl ^ ^	reject
+numeric-01	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C/1CCCCN%01', two digits must follow '%' F/C=C/1CCCCN%01 ^	reject
+numeric-02	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C\1CCCCN%01', two digits must follow '%' F/C=C\1CCCCN%01 ^	reject
+numeric-03	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C1CCCCN/%01', two digits must follow '%' F/C=C1CCCCN/%01 ^	reject
+numeric-04	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C1CCCCN\%01', two digits must follow '%' F/C=C1CCCCN\%01 ^	reject
+numeric-05	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C/1CCCCN/%01', two digits must follow '%' F/C=C/1CCCCN/%01 ^	reject
+numeric-06	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C/1CCCCN\%01', two digits must follow '%' F/C=C/1CCCCN\%01 ^	reject
+numeric-07	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C\1CCCCN/%01', two digits must follow '%' F/C=C\1CCCCN/%01 ^	reject
+numeric-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/C=C\1CCCCN\%01', two digits must follow '%' F/C=C\1CCCCN\%01 ^	reject
+both-01	cdk_strict	2.14.1		E
+both-02	cdk_strict	2.14.1		Z
+both-03	cdk_strict	2.14.1		E
+both-04	cdk_strict	2.14.1		Z
+both-05	cdk_strict	2.14.1		E
+both-06	cdk_strict	2.14.1		Z
+both-07	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/1.C/1=C/2.Cl\2', Ring closure bonds did not match, '/'!='\': F/1.C/1=C/2.Cl\2 ^ ^	reject
+both-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'F/1.C\1=C\2.Cl\2', Ring closure bonds did not match, '\'!='/': F/1.C\1=C\2.Cl\2 ^ ^	reject
+control-01	cdk_strict	2.14.1		E
+control-02	cdk_strict	2.14.1		Z
+control-03	cdk_strict	2.14.1		E
+control-04	cdk_strict	2.14.1		Z
+control-05	cdk_strict	2.14.1		U
+control-06	cdk_strict	2.14.1		U
+control-07	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C/C(\F)=C/F', Ignored invalid Cis/Trans specification: C/C(\F)=C/F ^ ^	reject
+control-08	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C/C(\F)=C/C', Ignored invalid Cis/Trans specification: C/C(\F)=C/C ^ ^	reject
+ring-01	cdk_strict	2.14.1		graph
+ring-02	cdk_strict	2.14.1		graph
+ring-03	cdk_strict	2.14.1		graph
+ring-04	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C1CCCCC%01', two digits must follow '%' C1CCCCC%01 ^	reject
+ring-05	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C%00CCCCC%00', two digits must follow '%' C%00CCCCC%00 ^	reject
+ring-06	cdk_strict	2.14.1		graph
+ring-07	cdk_strict	2.14.1		graph
+ring-08	cdk_strict	2.14.1		graph
+ring-09	cdk_strict	2.14.1		graph
+ring-10	cdk_strict	2.14.1		graph
+ring-11	cdk_strict	2.14.1		graph
+ring-12	cdk_strict	2.14.1		graph
+ring-13	cdk_strict	2.14.1		graph
+ring-14	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C%01CCCCC1', two digits must follow '%' C%01CCCCC1 ^	reject
+ring-15	cdk_strict	2.14.1		graph
+ring-16	cdk_strict	2.14.1		graph
+ring-17	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C-1CCCCC=1', Ring closure bonds did not match, '-'!='=': C-1CCCCC=1 ^ ^	reject
+ring-18	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C=1CCCCC-1', Ring closure bonds did not match, '='!='-': C=1CCCCC-1 ^ ^	reject
+ring-19	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C1CCC', Unclosed ring detected, SMILES may be truncated: C1CCC ^	reject
+ring-20	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C12CCCCC12', Endpoints of ringbond are already connected - multi-edges are not allowed C12CCCCC12 ^	reject
+ring-21	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C12C2CCC1', Endpoints of ringbond are already connected - multi-edges are not allowed C12C2CCC1 ^	reject
+ring-22	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C11', Endpoints of ringbond are the same - loops are not allowed C11 ^	reject
+ring-23	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C.1CCCCC.1', a ring bond can not be a 'dot': C.1CCCCC.1 ^	reject
+ring-24	cdk_strict	2.14.1	org.openscience.cdk.exception.InvalidSmilesException: could not parse 'C1CCCCC2', Unclosed ring detected, SMILES may be truncated: C1CCCCC2 ^	reject

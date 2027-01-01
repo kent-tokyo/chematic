@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   those caused by folding from those of the representation itself.
 - `chematic-fp`: `CountSketchIndex` shortlists neighbours of a count
   fingerprint with a CountSketch and scores them exactly.
+- [SMILES stereochemistry examples](validation/opensmiles_stereo/README.md) with reproducible comparisons of ring closures and triene round trips across five toolkits.
 
 ## [1.4.2] - 2027-01-01
 
