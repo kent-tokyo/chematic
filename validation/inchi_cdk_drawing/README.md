@@ -53,7 +53,9 @@ python3 suite.py --out smoke --jar cdk.jar
 
 Omit --jar for export only. To reuse the full inputs, supply --source
 pointing at a directory containing cases.jsonl and results.jsonl generated
-by the chematic InChI interoperability runner (PR #2669). Only the two
+by the chematic InChI interoperability runner. Each reference row must have an input_sha256 matching the UTF-8
+Molfile text in cases.jsonl. Regenerate results made before #2678 with
+the current run.py before exporting the suite. Only the two
 synthetic drawings are distributed here. For CDK 2.8 use CDKdesc.jar from
 cdk-pywrapper 1.0.0 (SHA-256 bf28554d321c315bc35bc6a1631cc3345f81e581d93c0d51c5044e75dc121357).
 
