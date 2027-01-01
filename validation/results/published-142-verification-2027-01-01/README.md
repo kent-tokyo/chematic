@@ -18,3 +18,20 @@ The Release workflow of the tag (run 53065586129) already ran the published
 wheel runtime and chemistry gates on Linux, macOS and Windows.
 
 Not checked here: macOS and Windows for the rows above, and the npm package.
+
+## The 11 `generate_3d` failures
+
+Every one of them also fails with RDKit's ETKDG in the same run: seven with the
+same problem and four with no coordinates at all.
+
+| Molecules | Problem | RDKit |
+| --- | --- | --- |
+| 3 fullerene derivatives | bond length | no coordinates |
+| 1 nickel complex | bond length, clash | no coordinates |
+| 2 zinc dithiocarbamates, 1 zinc oxalate, 1 cadmium complex | clash | clash |
+| 1 cerium and 1 thorium complex | bond length | bond length |
+| 1 caged amine | chirality | chirality |
+
+Other ETKDG seeds (tried 1, 7, 3 and 11, without the three fullerene
+derivatives) give a geometry that passes for the three zinc compounds with some
+seeds, and for none of the other five. No default was changed for them.
