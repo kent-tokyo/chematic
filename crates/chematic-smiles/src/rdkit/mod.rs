@@ -879,8 +879,9 @@ pub fn rdkit_mol_block_2d(mol: &Molecule) -> Result<String, RdkitSmilesError> {
 /// `Chem.MolFromSmiles(s)` for the SMILES `s` chematic parsed `mol` from,
 /// with the atoms' `_CIPRank` values (empty when RDKit sets none).
 pub use align::{
-    RdkitAlignment, Transform3D, rdkit_align_mol, rdkit_align_points, rdkit_all_conformer_best_rms,
-    rdkit_all_conformer_best_rms_to_ref, rdkit_best_rms, rdkit_calc_rms,
+    RdkitAlignment, Transform3D, rdkit_align_mol, rdkit_align_mol_to_ref, rdkit_align_points,
+    rdkit_all_conformer_best_rms, rdkit_all_conformer_best_rms_to_ref, rdkit_best_rms,
+    rdkit_best_rms_to_ref, rdkit_calc_rms, rdkit_calc_rms_to_ref,
 };
 
 /// The sanitized RDKit molecule `Chem.MolFromSmiles` builds for `mol`

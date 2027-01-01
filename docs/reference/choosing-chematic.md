@@ -35,7 +35,7 @@ KNIME workflow, see [using it with those tools](../use-cases/python-ecosystem.md
   long-tail formats matters more than chematic's typed semantic-loss reports.
 - Use a specialized library when you need production pKa/ADMET prediction,
   broad Markush/polymer chemistry, rich CDXML editing, or a 3D method outside
-  the RDKit-compatible ETKDGv3 and MMFF94 paths.
+  the [ETKDGv3, MMFF94/UFF and alignment functions](3d-rdkit.md).
 
 For a side-by-side summary with measured numbers, see
 [chematic vs RDKit](rdkit-comparison.md).

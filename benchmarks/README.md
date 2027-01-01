@@ -40,6 +40,7 @@ measure source builds; each record names its exact version, corpus and host.
 | Do fingerprints, descriptors and standardization match? | rdkit-js 10k and unseen sets: 0 unexplained mismatches; 10,000,949 PubChem rows: 0 Morgan differences | [Parity](2026-12-08-standardize-fingerprint-rdkit-parity/README.md) · [PubChem rescan](2026-12-08-pubchem-residuals/README.md) |
 | Do 3D descriptor vectors match? | Every value identical on two held-out sets | [3D descriptors](2026-12-08-rdkit-3d-descriptors/README.md) |
 | Do seeded ETKDG and MMFF94 give RDKit's coordinates? | 299 PDB ligands: identical on Linux and Windows. macOS arm64 differed there, and has since been fixed: identical on a 492-molecule development sample | [3D holdout v7](2026-12-16-3d-pdb-holdout-v7/README.md) · [macOS arm64](2026-12-16-macos-arm64-3d-parity/README.md) |
+| Do UFF and RMSD alignment give RDKit's results? | 297 molecules with UFF and 300 aligned (development set): 0 differences | [3D programs](2027-01-01-compat-3d/README.md) |
 | Do conformers recover crystal poses as well? | 299 ligands, 3 seeds, top-1/5/10 within 1 Å: 353/573/612, the same as RDKit with the same recipe; RDKit's default recipes reach at most 346/554/608 | [3D holdout v7](2026-12-16-3d-pdb-holdout-v7/README.md) |
 | Are 2D and reaction drawings as clean? | 5,997 PubChem molecules drawn cleanly: 5,893 vs RDKit 5,864 and Indigo 5,853. 4,894 reactions drawn consistently: 4,708 vs 533 and 961 | [Depiction holdout](2026-12-09-depiction-holdout/RESULTS.md) |
 

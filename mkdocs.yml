@@ -69,6 +69,7 @@ nav:
   - Home: index.md
   - When to choose chematic: reference/choosing-chematic.md
   - chematic vs RDKit: reference/rdkit-comparison.md
+  - 3D with and without RDKit: reference/3d-rdkit.md
   - FAQ: reference/faq.md
   - Use by other projects: reference/external-evaluations.md
   - Local Compound Explorer: https://kent-tokyo.github.io/chematic/explorer/

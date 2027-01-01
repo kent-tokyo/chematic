@@ -18,6 +18,7 @@ chematic searches, analyzes and draws molecular structures. Python, Rust, Node.j
 
 - **Proofs.** They are written in Lean 4 and are about mathematical models of the algorithms, not about the Rust code itself. The Rust code is tested against those models on generated and real molecules. [What is proved and what is not](#how-correctness-is-established) · [Every theorem](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
 - **RDKit compatibility.** Default results follow RDKit 2026.09. Documented exceptions keep chematic's own method, such as `Mol.ecfp4()`; `Mol.rdkit_ecfp4()` returns RDKit's bits. On one million ChEMBL molecules and 100 SMARTS patterns, all 100 million decisions agreed. The `rdkit_compat` Python module accepts RDKit-style calls for a documented subset and refuses the rest with an error. [Measured agreement](docs/reference/rdkit-comparison.md) · [Migrate from RDKit](docs/reference/rdkit-migration.md)
+- **3D without RDKit.** Conformer generation (ETKDGv3), alignment (RMSD and shape) and MMFF94/UFF optimization are built in and give RDKit's results on the molecules tested. [Comparison and code](#3d-structures)
 
 [日本語](README_ja.md) · [中文](README_zh.md) · [Documentation](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -103,6 +104,17 @@ Web pages that only need SMILES, SMARTS, fingerprints, common descriptors and 2D
 ### v1.4.2 release boundary
 
 The current release is **v1.4.2**. See [release notes](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.2) and [artifact verification](docs/reference/validation.md). Upcoming changes are listed under [Unreleased](CHANGELOG.md#unreleased).
+
+## 3D structures
+
+| Task | RDKit | chematic (Python) | Agreement with RDKit 2026.09.3 |
+|---|---|---|---|
+| Conformer generation | `EmbedMultipleConfs` (ETKDGv3) | `mol.rdkit_embed_multiple_confs(n)` | Same coordinates, [299 unseen PDB ligands](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md), Linux and Windows |
+| Optimization | `MMFFOptimizeMolecule`, `UFFOptimizeMolecule` | `mol.rdkit_mmff_optimize(coords)`, `mol.rdkit_uff_optimize(coords)` | Same coordinates: MMFF94 297/297 (same record), UFF [297/297](benchmarks/2027-01-01-compat-3d/README.md) |
+| RMSD alignment | `AlignMol`, `GetBestRMS` | `mol.rdkit_align(...)`, `mol.rdkit_best_rms(...)` | Same RMSD and pose, [300 molecules](benchmarks/2027-01-01-compat-3d/README.md) |
+| Shape alignment | `rdShapeAlign.AlignMol` | `chematic.rdkit_shape_align(...)` | Same scores and pose, [1,297 unseen pairs](benchmarks/2026-12-08-rdkit-shape-align/README.md) |
+
+RDKit code also runs after changing `from rdkit` to `from chematic.rdkit_compat`; the UFF and alignment names there come with the release after 1.4.2. [Examples and what is missing](docs/reference/3d-rdkit.md)
 
 ## Molecular search and analysis
 

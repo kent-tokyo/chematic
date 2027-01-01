@@ -7,6 +7,10 @@ edit it by hand. For current results start with the [README](README.md).
 A record describes the version, corpus and host it names. It is not evidence
 about later releases.
 
+## 2027-01
+
+- 2027-01-01: [3D programs under `rdkit_compat` against RDKit](2027-01-01-compat-3d/README.md)
+
 ## 2026-12
 
 - 2026-12-26: [Published chematic 1.3.14 and six other toolkits, 2026-12-26](2026-12-26-toolkit-landscape-1314.md)

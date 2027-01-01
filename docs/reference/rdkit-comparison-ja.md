@@ -39,6 +39,20 @@ Lean 4 の定理は、Kekulé 割り当て、グラフ編集、SMARTS の事前�
 
 **RDKit が向く場面**：化学機能の広さが必要、Python や機械学習の周辺ツールと組み合わせたい、PostgreSQL カートリッジや Java ラッパーを使う、chematic の文書化した範囲にない API が必要。論文の再現でも RDKit が基準になります。
 
+## 3D構造
+
+配座生成、分子の重ね合わせ、MMFF94/UFFによる構造最適化は、chematicだけでも行えます。
+
+| 処理 | chematic（Python） | RDKit 2026.09.3 との一致 |
+|---|---|---|
+| 配座生成（ETKDGv3） | `mol.rdkit_embed_multiple_confs(n)` | 開発に使っていない PDB リガンド299件で座標が一致（Linux と Windows） |
+| MMFF94 による最適化 | `mol.rdkit_mmff_optimize(coords)` | 同じ試験で297件すべて一致 |
+| UFF による最適化 | `mol.rdkit_uff_optimize(coords)` | 297分子で一致 |
+| RMSD による重ね合わせ | `mol.rdkit_align(...)`、`mol.rdkit_best_rms(...)` | 300分子で一致 |
+| 形状による重ね合わせ | `chematic.rdkit_shape_align(...)` | 開発に使っていない1,297組で一致 |
+
+Open3DAlign に当たる `chematic.o3a_align` は独自の方法で、結果は RDKit の `GetO3A` と異なります。完全な ETKDGv4 には対応していません。[コード例と測定記録（英語）](3d-rdkit.md)
+
 ## RDKit との一致
 
 固定したデータで RDKit 2026.09.3 と比べた結果です。条件と失敗例は[英語版](rdkit-comparison.md)の各記録にあります。RDKit との一致が示すのは互換性で、正しさではありません。

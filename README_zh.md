@@ -20,6 +20,7 @@ chematic 可用于分子结构的搜索、分析和绘制。Python、Rust、Node
 
 - **形式化证明**：证明用 Lean 4 编写，对象是算法的数学模型，而不是 Rust 代码本身。Rust 代码在生成的输入和真实分子上与这些模型对照测试。[已证明和未证明的范围](#如何确认正确性) · [全部定理（英文）](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
 - **RDKit 兼容**：默认结果遵循 RDKit 2026.09。`Mol.ecfp4()` 等采用 chematic 自有方法的例外在文档中注明，`Mol.rdkit_ecfp4()` 返回与 RDKit 相同的位。在 100 万个 ChEMBL 分子和 100 个 SMARTS 模式上，全部 1 亿次判定均一致。Python 的 `rdkit_compat` 在文档说明的范围内接受 RDKit 风格的调用，超出范围则报错。[一致性测量](docs/reference/rdkit-comparison.md) · [从 RDKit 迁移](docs/reference/rdkit-migration.md)
+- **3D 结构**：无需 RDKit。内置构象生成（ETKDGv3）、分子叠合（RMSD 和形状）以及 MMFF94/UFF 结构优化，在测试过的分子上结果与 RDKit 相同。[对比表与代码](#3d-结构)
 
 [官方网站](https://chematic.io/) · [文档](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -105,6 +106,17 @@ conda install -c conda-forge chematic
 ### v1.4.2 范围
 
 当前版本为 **v1.4.2**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.2)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+
+## 3D 结构
+
+| 任务 | RDKit | chematic（Python） | 与 RDKit 2026.09.3 的一致性 |
+|---|---|---|---|
+| 构象生成 | `EmbedMultipleConfs`（ETKDGv3） | `mol.rdkit_embed_multiple_confs(n)` | 在 [299 个未用于开发的 PDB 配体](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)上坐标相同（Linux 和 Windows） |
+| 结构优化 | `MMFFOptimizeMolecule`、`UFFOptimizeMolecule` | `mol.rdkit_mmff_optimize(coords)`、`mol.rdkit_uff_optimize(coords)` | 坐标相同：MMFF94 为 297/297（同一记录），UFF 为 [297/297](benchmarks/2027-01-01-compat-3d/README.md) |
+| RMSD 叠合 | `AlignMol`、`GetBestRMS` | `mol.rdkit_align(...)`、`mol.rdkit_best_rms(...)` | 在 [300 个分子](benchmarks/2027-01-01-compat-3d/README.md)上 RMSD 和位姿相同 |
+| 形状叠合 | `rdShapeAlign.AlignMol` | `chematic.rdkit_shape_align(...)` | 在 [1,297 对未用于开发的分子](benchmarks/2026-12-08-rdkit-shape-align/README.md)上得分和位姿相同 |
+
+将 `from rdkit` 改为 `from chematic.rdkit_compat` 后，RDKit 代码也可运行；其中 UFF 和叠合函数名将在 1.4.2 之后的版本中提供。[示例与尚不支持的功能（英文）](docs/reference/3d-rdkit.md)
 
 ## 分子搜索与分析
 

@@ -1,0 +1,35 @@
+{
+ "limit": 300,
+ "seed": 42,
+ "tolerance": 0.001,
+ "compared": {
+  "embed": 300,
+  "UFFOptimizeMoleculeConfs": 297,
+  "MMFFOptimizeMoleculeConfs": 295,
+  "RemoveHs": 300,
+  "CalcRMS": 300,
+  "GetAllConformerBestRMS": 300,
+  "GetBestRMS": 300,
+  "AlignMolConformers": 300,
+  "GetConformerRMSMatrix": 300,
+  "AlignMol": 259,
+  "GetBestRMS, scaffold": 259,
+  "rdShapeAlign.AlignMol": 294
+ },
+ "different": {},
+ "largest_accepted_difference": {
+  "embed": 0.0,
+  "UFFOptimizeMoleculeConfs": 0.0,
+  "MMFFOptimizeMoleculeConfs": 0.0,
+  "RemoveHs": 0.0,
+  "CalcRMS": 0.0,
+  "GetAllConformerBestRMS": 0.0,
+  "GetBestRMS": 0.0,
+  "AlignMolConformers": 0.0,
+  "GetConformerRMSMatrix": 3.3223644978294255e-16,
+  "AlignMol": 0.0,
+  "GetBestRMS, scaffold": 0.0,
+  "rdShapeAlign.AlignMol": 0.0
+ },
+ "failures": []
+}

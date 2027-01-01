@@ -20,6 +20,7 @@ chematicは分子構造の検索・解析・描画に使えます。Python、Rus
 
 - **形式証明**：証明は Lean 4 で書かれており、対象はアルゴリズムの数学的なモデルです。Rust のコードそのものは証明していません。Rust の出力は、生成した入力と実際の分子を使ってモデルと照合しています。[証明した範囲としていない範囲](#正しさの確かめ方) · [定理の一覧（英語）](https://kent-tokyo.github.io/chematic/reference/formal-verification/)
 - **RDKit互換**：既定の結果はRDKit 2026.09に合わせています。`Mol.ecfp4()` など、chematic独自の方式を使うものは文書に明記しており、RDKitと同じビットは `Mol.rdkit_ecfp4()` で得られます。ChEMBLの100万分子と100種類のSMARTSの照合では、1億件の判定がすべて一致しました。Pythonの `rdkit_compat` は、文書化した範囲でRDKit形式の呼び出しを受け付け、範囲外はエラーで知らせます。[一致の測定結果](docs/reference/rdkit-comparison.md) · [RDKitからの移行](docs/reference/rdkit-migration.md)
+- **3D構造**：RDKitは不要です。配座生成（ETKDGv3）、分子の重ね合わせ（RMSDと形状）、MMFF94/UFFによる構造最適化を内蔵しています。試験した分子では、RDKitと同じ結果になりました。[比較表とコード](#3d構造)
 
 [公式サイト](https://chematic.io/) · [ドキュメント](https://kent-tokyo.github.io/chematic/) · [Playground](https://kent-tokyo.github.io/chematic/playground/)
 
@@ -105,6 +106,17 @@ SMILES・SMARTS・フィンガープリント・主な記述子・2D SVG だけ�
 ### v1.4.2 の対応範囲
 
 現在のリリースは **v1.4.2** です。[変更履歴](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.2)と[検証結果](docs/reference/validation.md)を確認できます。次版の変更は[未公開の項目](CHANGELOG.md#unreleased)にまとめています。
+
+## 3D構造
+
+| 処理 | RDKit | chematic（Python） | RDKit 2026.09.3との一致 |
+|---|---|---|---|
+| 配座生成 | `EmbedMultipleConfs`（ETKDGv3） | `mol.rdkit_embed_multiple_confs(n)` | [開発に使っていないPDBリガンド299件](benchmarks/2026-12-16-3d-pdb-holdout-v7/README.md)で座標が一致（LinuxとWindows） |
+| 構造最適化 | `MMFFOptimizeMolecule`、`UFFOptimizeMolecule` | `mol.rdkit_mmff_optimize(coords)`、`mol.rdkit_uff_optimize(coords)` | 座標が一致。MMFF94は297/297件（同じ記録）、UFFは[297/297件](benchmarks/2027-01-01-compat-3d/README.md) |
+| RMSDによる重ね合わせ | `AlignMol`、`GetBestRMS` | `mol.rdkit_align(...)`、`mol.rdkit_best_rms(...)` | [300分子](benchmarks/2027-01-01-compat-3d/README.md)でRMSDと配置が一致 |
+| 形状による重ね合わせ | `rdShapeAlign.AlignMol` | `chematic.rdkit_shape_align(...)` | [開発に使っていない1,297組](benchmarks/2026-12-08-rdkit-shape-align/README.md)でスコアと配置が一致 |
+
+RDKitのコードは、`from rdkit` を `from chematic.rdkit_compat` に変えても動きます。このうちUFFと重ね合わせの関数名は、1.4.2の次のリリースから使えます。[コード例と未対応の機能（英語）](docs/reference/3d-rdkit.md)
 
 ## 分子の検索と解析
 
