@@ -1131,3 +1131,86 @@ fn undrawable_declared_ez_is_written_wavy() {
     let written = write_cdxml(&mol, &[]);
     assert_eq!(written.matches("Wavy").count(), 3, "{written}");
 }
+
+/// An alanine-like centre with no wedge, stated by `BondOrdering` alone.
+fn bond_ordering_doc(centre: &str, display: &str) -> String {
+    format!(
+        r#"<?xml version="1.0"?><CDXML><page><fragment>
+<n id="1" p="0 0" {centre}/>
+<n id="2" p="-14 8" Element="7"/>
+<n id="3" p="0 -16"/>
+<n id="4" p="14 8" Element="8"/>
+<b id="10" B="1" E="2"/>
+<b id="11" B="1" E="3" {display}/>
+<b id="12" B="1" E="4"/>
+</fragment></page></CDXML>"#
+    )
+}
+
+const TETRAHEDRAL: &str = r#"Geometry="Tetrahedral" AS="S" NumHydrogens="1""#;
+
+fn canonical(mol: &Molecule) -> String {
+    chematic_smiles::canonical_smiles(mol)
+}
+
+fn expected(smiles: &str) -> String {
+    canonical(&chematic_smiles::parse(smiles).unwrap())
+}
+
+#[test]
+fn bond_ordering_states_a_centre_without_wedges() {
+    for (order, smiles) in [
+        ("10 11 12 0", "N[C@@H](C)O"),
+        ("11 10 12 0", "N[C@H](C)O"),
+        ("0 10 11 12", "N[C@H](C)O"),
+    ] {
+        let centre = format!(r#"{TETRAHEDRAL} BondOrdering="{order}""#);
+        let (mol, coords) = parse_cdxml(&bond_ordering_doc(&centre, "")).unwrap();
+        assert_eq!(canonical(&mol), expected(smiles), "{order}");
+        // Saving draws a wedge, so the centre survives.
+        let (again, _) = parse_cdxml(&write_cdxml(&mol, &coords)).unwrap();
+        assert_eq!(canonical(&again), expected(smiles), "{order} saved");
+    }
+}
+
+#[test]
+fn bond_ordering_needs_a_marked_centre_and_a_usable_list() {
+    for centre in [
+        r#"BondOrdering="10 11 12 0" NumHydrogens="1""#,
+        r#"Geometry="Tetrahedral" BondOrdering="10 11 12 0""#,
+        r#"Geometry="Tetrahedral" AS="S" BondOrdering="10 11 12""#,
+        r#"Geometry="Tetrahedral" AS="S" BondOrdering="10 11 11 0""#,
+        r#"Geometry="Tetrahedral" AS="S" BondOrdering="10 11 99 0""#,
+    ] {
+        let (mol, _) = parse_cdxml(&bond_ordering_doc(centre, "")).unwrap();
+        assert_eq!(canonical(&mol), expected("NC(C)O"), "{centre}");
+    }
+    let centre = format!(r#"{TETRAHEDRAL} BondOrdering="10 11 12 0""#);
+    let (mol, _) = parse_cdxml(&bond_ordering_doc(&centre, r#"Display="Wavy""#)).unwrap();
+    assert_eq!(canonical(&mol), expected("NC(C)O"), "wavy");
+}
+
+#[test]
+fn a_wedge_wins_over_a_contradicting_bond_ordering() {
+    let report = |order: &str| {
+        let centre = format!(r#"{TETRAHEDRAL} BondOrdering="{order}""#);
+        parse_cdxml_all_with_report(
+            &bond_ordering_doc(&centre, r#"Display="WedgeBegin""#),
+            &CdxmlParseOptions::default(),
+            &CdxmlParseLimits::default(),
+        )
+        .unwrap()
+    };
+    let (agreeing, conflicting) = (report("10 11 12 0"), report("11 10 12 0"));
+    let conflicts = |r: &CdxmlParseReport| {
+        r.diagnostics
+            .iter()
+            .filter(|d| d.code == "bond_ordering_wedge_conflict")
+            .count()
+    };
+    assert_eq!(conflicts(&agreeing) + conflicts(&conflicting), 1);
+    assert_eq!(
+        canonical(&agreeing.molecules[0].0),
+        canonical(&conflicting.molecules[0].0)
+    );
+}

@@ -57,16 +57,19 @@
 //!   -- while a directional wedge in the same situation is not ambiguous
 //!   (the narrow endpoint is the reference by CDXML's convention) and is
 //!   unaffected either way.
+//! - A node with `Geometry="Tetrahedral"` and `AS="R"`/`"S"` whose wedges
+//!   do not define its chirality takes it from `BondOrdering`. Wedges win a
+//!   disagreement, reported as `bond_ordering_wedge_conflict`.
 //! - E/Z double-bond stereo is derived from 2D coordinates: bond directions
 //!   via `apply_ez_directions_from_2d` (what the SMILES and MOL writers read,
 //!   as for MOL and MRV input), and the E/Z label cache via `assign_ez_from_2d`.
 //! - Presentation-only nodes (text boxes, arrows, etc.) are silently skipped.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chematic_core::{
-    Atom, AtomIdx, BondOrder, Element, ElementList, GenericLabel, Molecule, MoleculeBuilder,
-    QueryLabel, RGroupLabel, WildcardLabel,
+    Atom, AtomIdx, BondOrder, Chirality, Element, ElementList, GenericLabel, Molecule,
+    MoleculeBuilder, QueryLabel, RGroupLabel, STEREO_H_SENTINEL, WildcardLabel,
 };
 use chematic_perception::{
     apply_ctab_local_parity_from_wedges_with_diagnostics, apply_ez_directions_from_2d_ex,
@@ -327,6 +330,9 @@ struct AtomRec {
     /// `NodeType="Nickname"`/`"Fragment"`: an abbreviation placeholder that
     /// a nested `<fragment>` normally replaces (see `abbreviation.rs`).
     abbreviation: bool,
+    /// ChemDraw marks the node as a stereocentre (`Geometry="Tetrahedral"`
+    /// with an `AS` descriptor), so its `BondOrdering` states its chirality.
+    stereocentre: bool,
 }
 
 /// The label of a pseudoatom node.
@@ -584,6 +590,79 @@ impl FragAccum {
         Ok(())
     }
 
+    /// Read tetrahedral centres stated by `Geometry="Tetrahedral"` and
+    /// `BondOrdering` rather than by a wedge. Seen from the neighbour across
+    /// the first listed bond, the other three run clockwise (`@@`); `0` is
+    /// the implicit hydrogen. A centre the wedges already define keeps the
+    /// wedge reading, and a disagreement is diagnosed.
+    fn apply_bond_ordering(
+        &self,
+        fragment: &mut BuiltFragment,
+        positions: &[(usize, usize)],
+        molecule_index: usize,
+        ctx: &mut ParseCtx,
+    ) {
+        for (index, rec) in self.atoms.iter().enumerate() {
+            if !rec.stereocentre {
+                continue;
+            }
+            let Some(listed) = self.bond_orderings.get(&rec.id) else {
+                continue;
+            };
+            let mut neighbours = HashMap::new();
+            let mut wavy = false;
+            for (bond, &(begin, end)) in self.bonds.iter().zip(positions) {
+                let other = match (begin == index, end == index) {
+                    (true, _) => end,
+                    (_, true) => begin,
+                    _ => continue,
+                };
+                wavy |= bond.display.as_deref() == Some("Wavy");
+                if let Some(id) = bond.id.as_deref() {
+                    neighbours.insert(id, fragment.indices[&other].0);
+                }
+            }
+            let atom = fragment.indices[&index];
+            let degree = fragment.molecule.neighbors(atom).count();
+            let order: Option<Vec<u32>> = listed
+                .iter()
+                .map(|id| match id.as_str() {
+                    "0" => Some(STEREO_H_SENTINEL),
+                    id => neighbours.get(id).copied(),
+                })
+                .collect();
+            // Four distinct ligands, covering every bond of the atom.
+            let Some(order) = order.filter(|order| {
+                order.len() == 4
+                    && (3..=4).contains(&degree)
+                    && order.iter().collect::<HashSet<_>>().len() == 4
+                    && order.iter().filter(|&&n| n != STEREO_H_SENTINEL).count() == degree
+            }) else {
+                continue;
+            };
+            if wavy {
+                continue;
+            }
+            let existing = fragment.molecule.atom(atom).chirality;
+            if existing == Chirality::None {
+                fragment.molecule.set_chirality(atom, Chirality::Clockwise);
+                fragment.molecule.set_stereo_neighbor_order(atom, order);
+            } else if let Some(wedged) = fragment.molecule.stereo_neighbor_order(atom)
+                && let Some(odd) = permutation_is_odd(wedged, &order)
+                && (existing == Chirality::Clockwise) == odd
+            {
+                ctx.diagnose(
+                    molecule_index,
+                    "bond_ordering_wedge_conflict",
+                    Some(&rec.id),
+                    "BondOrdering and the wedge bonds give opposite chirality; \
+                     the wedges were used"
+                        .into(),
+                );
+            }
+        }
+    }
+
     /// A wavy carrier explicitly leaves each adjacent double bond unspecified.
     fn apply_wavy(&self, fragment: &mut BuiltFragment, positions: &[(usize, usize)]) {
         let mut unspecified = std::collections::HashSet::new();
@@ -637,6 +716,7 @@ impl FragAccum {
             &fragment.coords,
             options,
         )?;
+        self.apply_bond_ordering(&mut fragment, &bonds.positions, molecule_index, ctx);
         assign_ez_from_2d(&mut fragment.molecule, &fragment.coords);
         self.apply_wavy(&mut fragment, &bonds.positions);
         self.record_abbreviations(molecule_index, ctx);
@@ -657,6 +737,23 @@ impl FragAccum {
             node.in_string = open;
         }
     }
+}
+
+/// Whether `to` is an odd permutation of `from`; `None` if it is not one.
+fn permutation_is_odd(from: &[u32], to: &[u32]) -> Option<bool> {
+    let mut current = from.to_vec();
+    if current.len() != to.len() {
+        return None;
+    }
+    let mut odd = false;
+    for (i, wanted) in to.iter().enumerate() {
+        let j = i + current[i..].iter().position(|n| n == wanted)?;
+        if i != j {
+            current.swap(i, j);
+            odd = !odd;
+        }
+    }
+    Some(odd)
 }
 
 fn is_nondirectional_display(display: Option<&str>) -> bool {
@@ -883,6 +980,11 @@ fn push_cdxml_atom(
         x,
         y,
         abbreviation,
+        stereocentre: attrs.get("Geometry").is_some_and(|g| g == "Tetrahedral")
+            && matches!(
+                attrs.get("AS").map(String::as_str),
+                Some("R" | "S" | "r" | "s")
+            ),
     });
     Ok(())
 }
