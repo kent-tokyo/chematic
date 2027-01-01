@@ -23,6 +23,8 @@ pub mod atom_pair;
 pub mod avalon;
 pub mod bitvec;
 pub mod bulk;
+pub mod count_similarity;
+pub mod count_sketch;
 #[cfg(feature = "snapshot")]
 #[path = "segmented_scan.rs"]
 pub mod disk_segmented;
@@ -46,6 +48,7 @@ pub mod path;
 pub mod pattern;
 pub mod pharmacophore_fp;
 pub mod pharmacophore_record;
+pub mod quality;
 pub mod rdkit_atom_pair;
 pub mod rdkit_avalon;
 mod rdkit_count_simulation;
@@ -79,6 +82,8 @@ pub use avalon::{AvalonConfig, avalon_fp, avalon_fp_with_config, tanimoto_avalon
 pub use bitvec::{BitVec2048, BitVecN};
 pub use bulk::{tanimoto_matrix, tanimoto_matrix_parallel, tanimoto_slice, top_k_similar};
 pub use chematic_smiles::rdkit::RdkitMhfpShinglingParams;
+pub use count_similarity::{count_dot_tanimoto, count_minmax_tanimoto, sorted_counts};
+pub use count_sketch::CountSketchIndex;
 pub use ecfp::{
     EcfpConfig, EcfpInvariantMode, atom_invariants, ecfp, ecfp_with_bitinfo,
     ecfp_with_bitinfo_and_mode, ecfp_with_bitinfo_rdkit_environment_experimental,
@@ -90,6 +95,7 @@ pub use fold_density::{
     FoldDensityError, FoldDensityResult, MAX_FOLD_DENSITY_BITS, fold_packed_to_target_density,
     fold_to_target_density,
 };
+pub use quality::{CollisionStats, FingerprintQualityReport, fingerprint_quality};
 pub use rdkit_atom_pair::{
     RdkitAtomPairConfig, RdkitAtomPairError, RdkitAtomPairResult, rdkit_atom_pair_config,
     rdkit_atom_pair_counts, rdkit_atom_pair_fp, rdkit_atom_pair_sparse_counts,
