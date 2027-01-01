@@ -47,6 +47,7 @@ pub mod path;
 pub mod pattern;
 pub mod pharmacophore_fp;
 pub mod pharmacophore_record;
+pub mod quality;
 pub mod rdkit_atom_pair;
 pub mod rdkit_avalon;
 mod rdkit_count_simulation;
@@ -92,6 +93,7 @@ pub use fold_density::{
     FoldDensityError, FoldDensityResult, MAX_FOLD_DENSITY_BITS, fold_packed_to_target_density,
     fold_to_target_density,
 };
+pub use quality::{CollisionStats, FingerprintQualityReport, fingerprint_quality};
 pub use rdkit_atom_pair::{
     RdkitAtomPairConfig, RdkitAtomPairError, RdkitAtomPairResult, rdkit_atom_pair_config,
     rdkit_atom_pair_counts, rdkit_atom_pair_fp, rdkit_atom_pair_sparse_counts,
