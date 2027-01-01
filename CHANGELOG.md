@@ -17,7 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   container, best of 15). Results are unchanged.
 - `rdkit_compat`: `rdBase.DisableLog`, `EnableLog` and `BlockLogs`, the
   `Chem.CHI_*` constants, and the `DataStructs.cDataStructs`, `rdGeometry` and
-  `rdChemReactions` import paths.
+  `rdChemReactions` and `Avalon.pyAvalonTools` import paths.
 - Standard InChI from a Mol block as drawn: `standard_inchi_from_mol_block` and
   `inchi_path_report` in Python, `chematic inchi FILE [--compare]` in the CLI,
   and `chematic_mol::drawing_inchi` in Rust. `parse_mol_drawing` also reads
