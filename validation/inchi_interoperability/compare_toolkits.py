@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import re
 
+from run import input_sha256
+
 TOOLS = ("rdkit", "babel", "cdk", "rdkit_raw", "cdk_kekule", "cdk_aromatic",
          "rdkit_direct", "cdk_direct")
 PRIMARY = TOOLS[:3]
@@ -37,17 +39,25 @@ def status(ref, pair):
     return "other"
 
 
+def check_join(name, cases, data):
+    """Reject results that were not produced from exactly these inputs."""
+    if data.keys() != cases.keys() or any(
+        data[k]["record"] != cases[k]["record"] for k in cases
+    ):
+        raise ValueError(f"incomplete or mismatched record IDs in {name}")
+    for k, case in cases.items():
+        if data[k].get("input_sha256") != input_sha256(case["mol"]):
+            raise ValueError(f"stale or missing input_sha256 at {k} in {name}; rerun it")
+
+
 def compare(folder):
     cases = read(folder / "cases.jsonl")
     base = read(folder / "results.jsonl")
     if Counter(k[0] for k in cases) != {"inchi": 2188, "mcule": 2000}:
         raise ValueError("unexpected dataset size")
     runs = {t: read(folder / (t + ".jsonl")) for t in TOOLS}
-    for data in [base, *runs.values()]:
-        if data.keys() != cases.keys() or any(
-            data[k]["record"] != cases[k]["record"] for k in cases
-        ):
-            raise ValueError("incomplete or mismatched record IDs")
+    for name, data in {"results": base, **runs}.items():
+        check_join(name + ".jsonl", cases, data)
     summary = {}
     overlap = Counter()
     rows = []
