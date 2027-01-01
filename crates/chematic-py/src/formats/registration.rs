@@ -25,6 +25,8 @@ fn register_primary_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         normalize_cxsmiles_wavy_checked,
         from_condensed,
         from_mol_block,
+        standard_inchi_from_mol_block,
+        inchi_path_report,
         from_mol_block_with_coords,
         from_mol_block_with_coords_3d,
         from_mol_block_with_diagnostics,

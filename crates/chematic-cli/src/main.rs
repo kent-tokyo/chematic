@@ -19,6 +19,7 @@ mod fract;
 mod gpr;
 mod gromos96;
 mod hub_cli;
+mod inchi_cli;
 mod lpmd;
 mod normalize_table;
 mod sdf_validate_cli;
@@ -100,6 +101,8 @@ enum Command {
 
     /// Generate 3D conformer ensembles from a JSON array of SMILES.
     ConformerBatch(conformer_batch_cli::Options),
+    /// Standard InChI of each record of a Mol or SDF file, as drawn.
+    Inchi(inchi_cli::Args),
     /// Validate every record of an SDF file; exit 1 if any record is rejected.
     Validate(sdf_validate_cli::ValidateArgs),
     /// Inspect or rewrite one bounded format-specific record without graph projection.

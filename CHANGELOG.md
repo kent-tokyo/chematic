@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `chematic.upgrade.profile("1.4.1")`.
 - [SMILES stereochemistry examples](validation/opensmiles_stereo/README.md) with reproducible comparisons of ring closures and triene round trips across five toolkits.
+- Standard InChI from a Mol block as drawn: `standard_inchi_from_mol_block` and
+  `inchi_path_report` in Python, `chematic inchi FILE [--compare]` in the CLI,
+  and `chematic_mol::drawing_inchi` in Rust. `parse_mol_drawing` also reads
+  V3000. On the 4,188 upstream records rewritten as V3000, the InChI equals
+  that of the V2000 original.
 
 ### Changed
 
