@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `chematic-fp`: exact MinMax and dot-product Tanimoto for sparse count
+  fingerprints (`count_minmax_tanimoto`, `count_dot_tanimoto`).
+- `chematic-fp`: `fingerprint_quality` reports Morgan collisions, separating
+  those caused by folding from those of the representation itself.
+- `chematic-fp`: `CountSketchIndex` shortlists neighbours of a count
+  fingerprint with a CountSketch and scores them exactly.
+
 ## [1.4.2] - 2027-01-01
 
 ### Added
