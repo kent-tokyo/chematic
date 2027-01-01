@@ -1,6 +1,6 @@
 {
   "baseline_source_commit": "3742486a049b0e923d86e7dad897e60fdd51e80c",
-  "command": "cargo run --locked --offline -p chematic-chem --example cleanup_rdkit_dump --quiet < CORPUS",
+  "command": "cargo run --locked --release -p chematic-chem --example cleanup_rdkit_dump --quiet < CORPUS",
   "corpora": {
     "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi": {
       "corpus_sha256": "f48777e96f74738336f47f682fbff5af6775a3474fe25daa28b595340feee95f",
@@ -14,7 +14,7 @@
     }
   },
   "schema_version": 1,
-  "source_commit": "b2f1044c92cebe73b4d04884174caf29dff0c536",
+  "source_commit": "15ba9646fd63ad42af9cae8f2effbdecc74a6f9f",
   "source_sha256": {
     "crates/chematic-chem/src/standardize.rs": "b3141bdea53f6d169c2264045428034f571583027a7b5b0e1de26caa3a7c979c",
     "crates/chematic-chem/src/standardize/pipeline.rs": "05487fd30937369ad52200d8c0a7fa963c99b5927cf23185543a48faac73c08b",
@@ -24,7 +24,7 @@
     "crates/chematic-chem/src/hydrogen.rs": "a17ba631670f72ca0a390824cd3b6366653eba5799cd06bea95382f1788a915f",
     "crates/chematic-chem/src/standardize/groups.rs": "d575bd0e2066e1c9f6474a663242fdc03e39fb25ebfa800f9848fe7ac17ab594",
     "crates/chematic-core/src/molecule/builder.rs": "c32debaa4c3d0a467ad024ca40b07531a2c1e7793ab87ff30550cffe26b6f029",
-    "crates/chematic-core/src/molecule/metadata.rs": "831d471610c38b8ed5ccfe607d2addbcacd2c716b735c24b6dd44221b299d8af",
+    "crates/chematic-core/src/molecule/metadata.rs": "d8cbb6c649c31c57f4ad2fd028f730dba90d296e83ee015d4f559934f152e359",
     "crates/chematic-chem/examples/cleanup_rdkit_dump.rs": "8194ab3a575fa95e6ceaa53ff9ea52f9c91c8c3e0641bbb4d58662157e1d3032",
     "crates/chematic-smiles/src/lib.rs": "3732014730024837874781d6692d23017b9d12897e519f05bf8a28e6a555c2eb",
     "crates/chematic-smiles/src/rdkit/mod.rs": "27269770ddb8b3ad0220607db8e53da943583fa30ab88918353d0b9ef0e9aa96",
