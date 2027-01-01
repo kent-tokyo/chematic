@@ -40,16 +40,6 @@ fn last_part(tree: &Tree, word: NodeId) -> Result<NodeId> {
 }
 
 impl BuildState {
-    /// Constructions whose port is still to come; refuse rather than build
-    /// something else.
-    fn refuse_unported(&self, sub: NodeId) -> Result<()> {
-        let tree = &self.mol.tree;
-        if tree.first_child_named(sub, "phaneLocants").is_some() {
-            return Err(Error::new("Phane nomenclature is not yet ported"));
-        }
-        Ok(())
-    }
-
     pub(crate) fn process_parse(&mut self) -> Result<()> {
         let words = self.mol.tree.descendants_named(NodeId::ROOT, "word");
         let word_count = words.len();
@@ -193,9 +183,9 @@ impl BuildState {
     fn build_ring_systems(&mut self, parts_of_word: &[NodeId]) -> Result<()> {
         for &sub in parts_of_word {
             self.process_hantzsch_widman(sub)?;
-            self.refuse_unported(sub)?;
             self.process_fused_rings(sub)?;
             self.process_ring_bridges(sub)?;
+            self.amplify_phane(sub)?;
             self.assign_element_symbol_locants(sub)?;
             self.process_ring_assemblies(sub)?;
             self.process_spiro(sub)?;

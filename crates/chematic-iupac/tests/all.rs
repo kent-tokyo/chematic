@@ -15,3 +15,5 @@ mod parse_name;
 mod public_api_stress;
 #[path = "systematic_names.rs"]
 mod systematic_names;
+#[path = "phanes.rs"]
+mod phanes;

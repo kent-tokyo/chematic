@@ -50,7 +50,9 @@ error with its position; no structure is guessed.
 The built-in systematic grammar is tried first. A name outside it is read
 with a Rust port of the rules and vocabulary of OPSIN 2.10.0 (MIT, see
 `THIRD_PARTY_NOTICES.md`), and accepted only when the reading has no warning.
-Phane nomenclature is not ported.
+The port also handles phane skeletons such as `1,4(1,4)-dibenzenacyclohexaphane`.
+Use explicit superscripts such as `1^2` when the inline form `12` could
+also refer to a skeleton atom.
 
 ```rust
 let mol = chematic_iupac::parse_name("ethyl 4-aminobenzoate").unwrap();
