@@ -230,6 +230,7 @@ impl FragAccum {
         let atom_ids = inner.atoms.iter().map(|atom| atom.id.clone()).collect();
         self.abbreviations.push((node_id, label, atom_ids));
         self.abbreviations.append(&mut inner.abbreviations);
+        self.bond_orderings.extend(inner.bond_orderings.drain());
         self.atoms.append(&mut inner.atoms);
         self.bonds.append(&mut inner.bonds);
         Ok(())

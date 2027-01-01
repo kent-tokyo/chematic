@@ -17,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `chematic-fp`: `CountSketchIndex` shortlists neighbours of a count
   fingerprint with a CountSketch and scores them exactly.
 - `chematic.upgrade.profile("1.4.1")`.
+- CDXML reading takes a tetrahedral centre from `Geometry="Tetrahedral"` and
+  `BondOrdering` when the wedges do not state it, and reports
+  `bond_ordering_wedge_conflict` when the two disagree (#2677).
 - [SMILES stereochemistry examples](validation/opensmiles_stereo/README.md) with reproducible comparisons of ring closures and triene round trips across five toolkits.
 - `Molecule::remove_bonds`. `fragment_single_bonds_checked` uses it: on a
   4,096-atom chain, 1,024 cuts take 0.19 ms instead of 13.7 ms (one Linux
