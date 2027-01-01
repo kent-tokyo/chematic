@@ -102,9 +102,9 @@ conda install -c conda-forge chematic
 
 只需要 SMILES、SMARTS、指纹、常用描述符和 2D SVG 的网页可以使用更小的 `@kent-tokyo/chematic-lite` 包（1.3.17 的 WebAssembly 经 gzip 压缩后为 0.8 MB，完整包为 6.9 MB，结果与完整包相同；[README](crates/chematic-wasm-lite/README.md)）。
 
-### v1.4.1 范围
+### v1.4.2 范围
 
-当前版本为 **v1.4.1**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.1)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
+当前版本为 **v1.4.2**。参见[更新记录](https://github.com/kent-tokyo/chematic/releases/tag/v1.4.2)和[发布验证](docs/reference/validation.md)。下一版本的变更见[未发布条目](CHANGELOG.md#unreleased)。
 
 ## 分子搜索与分析
 

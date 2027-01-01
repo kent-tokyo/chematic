@@ -3,7 +3,7 @@
 Generated from checked-in manifests by `python3 scripts/generators/generate_compatibility_dashboard.py`.
 This is a compatibility-contract dashboard, not a universal RDKit parity or speed claim.
 
-- Target version: `1.4.1`
+- Target version: `1.4.2`
 - Regeneration: deterministic, offline, clean-checkout compatible
 - Contract manifest: `validation/cross_binding_contract.json` (SHA-256 `0b5811ad42e8cf40c51c3acfc7d36a3103f44095f4ad1263d67de95d323eb2ed`)
 - Streaming matrix: `validation/results/cross-engine-matrix-v1.0.13.json` (SHA-256 `84870b6ee1b402327fec33df7fc76cb0f36301f595758d575467066818405330`)

@@ -37,23 +37,23 @@ tempfile = "3"
 rayon = "1"
 rustc-hash = "2"
 ndarray = { version = "0.17", default-features = false }
-chematic-core       = { path = "../chematic-core",       version = "1.4.1" }
-chematic-elements    = { path = "../chematic-elements",    version = "1.4.1" }
+chematic-core       = { path = "../chematic-core",       version = "1.4.2" }
+chematic-elements    = { path = "../chematic-elements",    version = "1.4.2" }
 
-chematic-nuclear-data = { path = "../chematic-nuclear-data", version = "1.4.1" }
-chematic-smiles     = { path = "../chematic-smiles",     version = "1.4.1", features = ["batch-json"] }
-chematic-perception = { path = "../chematic-perception", version = "1.4.1" }
-chematic-chem       = { path = "../chematic-chem",       version = "1.4.1", features = ["rdkit-sa-score-table"] }
-chematic-fp         = { path = "../chematic-fp",         version = "1.4.1", default-features = false, features = ["snapshot"] }
-chematic-depict     = { path = "../chematic-depict",     version = "1.4.1", features = ["pdf"] }
-chematic-mol        = { path = "../chematic-mol",        version = "1.4.1", features = ["crystal"] }
-chematic-surface    = { path = "../chematic-surface",    version = "1.4.1", optional = true }
-chematic-smarts     = { path = "../chematic-smarts",     version = "1.4.1" }
-chematic-inchi      = { path = "../chematic-inchi",      version = "1.4.1" }
-chematic-iupac      = { path = "../chematic-iupac",      version = "1.4.1" }
-chematic-resolver   = { path = "../chematic-resolver",   version = "1.4.1", features = ["en-names"] }
-chematic-rxn        = { path = "../chematic-rxn",        version = "1.4.1" }
-chematic-trajectory = { path = "../chematic-trajectory", version = "1.4.1", optional = true }
-chematic-3d         = { path = "../chematic-3d",         version = "1.4.1" }
-chematic-ff         = { path = "../chematic-ff",         version = "1.4.1" }
-chematic-crystal    = { path = "../chematic-crystal",    version = "1.4.1" }
+chematic-nuclear-data = { path = "../chematic-nuclear-data", version = "1.4.2" }
+chematic-smiles     = { path = "../chematic-smiles",     version = "1.4.2", features = ["batch-json"] }
+chematic-perception = { path = "../chematic-perception", version = "1.4.2" }
+chematic-chem       = { path = "../chematic-chem",       version = "1.4.2", features = ["rdkit-sa-score-table"] }
+chematic-fp         = { path = "../chematic-fp",         version = "1.4.2", default-features = false, features = ["snapshot"] }
+chematic-depict     = { path = "../chematic-depict",     version = "1.4.2", features = ["pdf"] }
+chematic-mol        = { path = "../chematic-mol",        version = "1.4.2", features = ["crystal"] }
+chematic-surface    = { path = "../chematic-surface",    version = "1.4.2", optional = true }
+chematic-smarts     = { path = "../chematic-smarts",     version = "1.4.2" }
+chematic-inchi      = { path = "../chematic-inchi",      version = "1.4.2" }
+chematic-iupac      = { path = "../chematic-iupac",      version = "1.4.2" }
+chematic-resolver   = { path = "../chematic-resolver",   version = "1.4.2", features = ["en-names"] }
+chematic-rxn        = { path = "../chematic-rxn",        version = "1.4.2" }
+chematic-trajectory = { path = "../chematic-trajectory", version = "1.4.2", optional = true }
+chematic-3d         = { path = "../chematic-3d",         version = "1.4.2" }
+chematic-ff         = { path = "../chematic-ff",         version = "1.4.2" }
+chematic-crystal    = { path = "../chematic-crystal",    version = "1.4.2" }
