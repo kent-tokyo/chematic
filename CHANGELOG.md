@@ -12,6 +12,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - `chematic.upgrade.profile("1.4.1")`.
 - [SMILES stereochemistry examples](validation/opensmiles_stereo/README.md) with reproducible comparisons of ring closures and triene round trips across five toolkits.
+- `Molecule::remove_bonds`. `fragment_single_bonds_checked` uses it: on a
+  4,096-atom chain, 1,024 cuts take 0.19 ms instead of 13.7 ms (one Linux
+  container, best of 15). Results are unchanged.
+- `rdkit_compat`: `rdBase.DisableLog`, `EnableLog` and `BlockLogs`, the
+  `Chem.CHI_*` constants, and the `DataStructs.cDataStructs`, `rdGeometry` and
+  `rdChemReactions` and `Avalon.pyAvalonTools` import paths.
+- Standard InChI from a Mol block as drawn: `standard_inchi_from_mol_block` and
+  `inchi_path_report` in Python, `chematic inchi FILE [--compare]` in the CLI,
+  and `chematic_mol::drawing_inchi` in Rust. `parse_mol_drawing` also reads
+  V3000. On the 4,188 upstream records rewritten as V3000, the InChI equals
+  that of the V2000 original.
 
 ### Changed
 

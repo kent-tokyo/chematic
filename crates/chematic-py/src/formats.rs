@@ -351,6 +351,70 @@ fn from_mol_block(#[pyo3(from_py_with = serialized_text)] block: &str) -> PyResu
         .map_err(|e| crate::errors::malformed("mol_block", e.to_string()))
 }
 
+/// Standard InChI of a V2000 or V3000 Mol block as drawn: its coordinates,
+/// wedges, radicals and explicit valences go to the InChI library as they are.
+///
+/// Raises ``ValueError`` if the block cannot be read or converted.
+///
+/// Example::
+///
+///     inchi = chematic.standard_inchi_from_mol_block(block)
+#[pyfunction]
+fn standard_inchi_from_mol_block(
+    #[pyo3(from_py_with = serialized_text)] block: &str,
+) -> PyResult<String> {
+    #[cfg(feature = "native-inchi")]
+    return chematic_mol::drawing_inchi::standard_inchi_from_mol_block(block)
+        .map_err(pyo3::exceptions::PyValueError::new_err);
+    #[cfg(not(feature = "native-inchi"))]
+    {
+        let _ = block;
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "standard_inchi_from_mol_block requires the native-inchi feature",
+        ))
+    }
+}
+
+/// The Standard InChI of one Mol block by each path: ``"drawing"`` (as
+/// :func:`standard_inchi_from_mol_block`), ``"graph"`` (the molecule without
+/// coordinates) and ``"positions"`` (the molecule with them).
+///
+/// Each value is the InChI, or ``None`` with the reason under
+/// ``"<path>_error"``. ``"differs"`` is true if any two paths disagree.
+#[pyfunction]
+fn inchi_path_report<'py>(
+    py: Python<'py>,
+    #[pyo3(from_py_with = serialized_text)] block: &str,
+) -> PyResult<Bound<'py, PyDict>> {
+    #[cfg(feature = "native-inchi")]
+    {
+        let report = chematic_mol::drawing_inchi::inchi_path_report(block);
+        let out = PyDict::new(py);
+        out.set_item("differs", report.differs())?;
+        for (name, result) in [
+            ("drawing", report.drawing),
+            ("graph", report.graph),
+            ("positions", report.positions),
+        ] {
+            match result {
+                Ok(inchi) => out.set_item(name, inchi)?,
+                Err(error) => {
+                    out.set_item(name, py.None())?;
+                    out.set_item(format!("{name}_error"), error)?;
+                }
+            }
+        }
+        Ok(out)
+    }
+    #[cfg(not(feature = "native-inchi"))]
+    {
+        let _ = (py, block);
+        Err(pyo3::exceptions::PyRuntimeError::new_err(
+            "inchi_path_report requires the native-inchi feature",
+        ))
+    }
+}
+
 /// Parse a MDL MOL V2000 block and return the molecule with its 2D layout coordinates.
 ///
 /// Returns a 3-tuple ``(mol, name, coords_2d)`` where:

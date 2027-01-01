@@ -18,3 +18,40 @@ The Release workflow of the tag (run 53065586129) already ran the published
 wheel runtime and chemistry gates on Linux, macOS and Windows.
 
 Not checked here: macOS and Windows for the rows above, and the npm package.
+
+## The 11 `generate_3d` failures
+
+Every one of them also fails with RDKit's ETKDG in the same run: seven with the
+same problem and four with no coordinates at all.
+
+| Molecules | Problem | RDKit |
+| --- | --- | --- |
+| 3 fullerene derivatives | bond length | no coordinates |
+| 1 nickel complex | bond length, clash | no coordinates |
+| 2 zinc dithiocarbamates, 1 zinc oxalate, 1 cadmium complex | clash | clash |
+| 1 cerium and 1 thorium complex | bond length | bond length |
+| 1 caged amine | chirality | chirality |
+
+Other ETKDG seeds (tried 1, 7, 3 and 11, without the three fullerene
+derivatives) give a geometry that passes for the three zinc compounds with some
+seeds, and for none of the other five. No default was changed for them.
+
+So 3 of the 11 could pass by changing the seed or retry order, which would
+change default coordinates. For the other 8 (3 fullerenes, the nickel, cadmium,
+cerium and thorium complexes and the caged amine) no seed or retry tried here
+gives a passing geometry, including RDKit with the retry below.
+
+## RDKit with the same kind of retry
+
+The 57 RDKit failures above include 50 molecules for which the default
+ETKDGv3 call returned no coordinates. chematic retries such molecules with
+random starting coordinates, so those 50 were embedded again with RDKit
+2026.9.3 using `useRandomCoords=True`, `maxIterations=3`, `randomSeed=42` and
+`timeout=60`, and checked with the same geometry and stereo tests.
+
+- 33 of the 50 give coordinates with no problem found.
+- 17 still give none (2 of them raise `Invariant Violation`).
+
+With that retry RDKit has 24 failing molecules (7 as before, 17 without
+coordinates) against 11 for chematic 1.4.2. The 11-to-57 figure overstates
+the difference. The two retries are similar but not identical algorithms.

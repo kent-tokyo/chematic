@@ -2679,4 +2679,53 @@ for _name in (*__all__, "MolToInchi", "MolToInchiKey", "MolFromInchi",
         _value = globals()[_name]
         setattr(AllChem, _name, _value if isinstance(_value, type) else staticmethod(_value))
 AllChem.ReactionFromSmarts = staticmethod(_modules.ReactionFromSmarts)
+AllChem.RDKFingerprint = staticmethod(RDKFingerprint)
+AllChem.SDMolSupplier = SDMolSupplier
+
+#: ``rdkit.Chem.CHI_*``, the constants of ``ChiralType``.
+CHI_UNSPECIFIED = ChiralType.CHI_UNSPECIFIED
+CHI_TETRAHEDRAL_CW = ChiralType.CHI_TETRAHEDRAL_CW
+CHI_TETRAHEDRAL_CCW = ChiralType.CHI_TETRAHEDRAL_CCW
+
+
+class rdBase:
+    """``rdkit.rdBase`` log switches. chematic writes no log, so they do nothing."""
+
+    class BlockLogs:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc) -> None:
+            return None
+
+    @staticmethod
+    def DisableLog(spec: str) -> None:
+        return None
+
+    @staticmethod
+    def EnableLog(spec: str) -> None:
+        return None
+
+
+# Other module paths under which RDKit offers names that are already here.
+rdchem.Conformer = Conformer
+rdGeometry = _namespace("rdGeometry", {"Point3D": Point3D})
+Geometry.rdGeometry = rdGeometry
+cDataStructs = _namespace("cDataStructs", {})
+cDataStructs.ExplicitBitVect = ExplicitBitVect
+for _name in ("TanimotoSimilarity", "BulkTanimotoSimilarity"):
+    setattr(cDataStructs, _name, staticmethod(getattr(DataStructs, _name)))
+DataStructs.cDataStructs = cDataStructs
+rdChemReactions = _namespace("rdChemReactions", {})
+rdChemReactions.ReactionFromSmarts = staticmethod(_modules.ReactionFromSmarts)
+Avalon = _namespace("Avalon", {"pyAvalonTools": pyAvalonTools})
+for _name, _module in (
+    ("Avalon", Avalon), ("Avalon.pyAvalonTools", pyAvalonTools),
+    ("rdBase", rdBase), ("rdGeometry", rdGeometry), ("Geometry.rdGeometry", rdGeometry),
+    ("DataStructs.cDataStructs", cDataStructs), ("rdChemReactions", rdChemReactions),
+    ("Chem.rdGeometry", rdGeometry), ("Chem.rdChemReactions", rdChemReactions),
+):
+    sys.modules[f"{__name__}.{_name}"] = _module
+__all__ += ["CHI_UNSPECIFIED", "CHI_TETRAHEDRAL_CW", "CHI_TETRAHEDRAL_CCW",
+            "rdBase", "rdGeometry", "rdChemReactions", "Avalon"]
 del _name, _path, _module, _value

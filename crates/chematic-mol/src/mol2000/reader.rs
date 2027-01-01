@@ -957,11 +957,18 @@ pub struct MolDrawing {
     pub radicals: Vec<u8>,
 }
 
-/// Parse a V2000 drawing for coordinate-based InChI generation. Missing
+/// Parse a V2000 or V3000 drawing for coordinate-based InChI generation. Missing
 /// hydrogen counts are left for the downstream valence model. The original
 /// bond directions are retained, with no conversion to SMILES directions.
 /// Atom parity alone is not interpreted.
 pub fn parse_mol_drawing(input: &str) -> Result<MolDrawing, MolParseError> {
+    if input
+        .lines()
+        .nth(3)
+        .is_some_and(|counts| counts.trim_end().ends_with("V3000"))
+    {
+        return crate::mol3000::parse_v3000_drawing(input);
+    }
     let coords = super::coordinates::source_coordinates(input)?;
     let mut lines = input.lines().enumerate();
     parse_header(&mut lines)?;

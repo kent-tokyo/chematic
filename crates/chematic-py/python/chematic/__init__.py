@@ -48,6 +48,8 @@ from .chematic import (
     from_smiles_lone_pair_as_hydrogen,
     from_mol_block,
     from_inchi,
+    standard_inchi_from_mol_block,
+    inchi_path_report,
     from_iupac_name,
     predict_nmr_shifts,
     predict_h1_splitting,

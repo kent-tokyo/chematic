@@ -1093,10 +1093,46 @@ pub fn read_mol_v3000_with_diagnostics(input: &str) -> Result<MolReadReport, Mol
     read_v3000_with_source_z(input).map(|(report, _)| report)
 }
 
-fn read_v3000_with_source_z(input: &str) -> Result<(MolReadReport, Vec<f64>), MolParseError> {
+/// Source-order V3000 graph before stereo perception, for
+/// [`crate::mol2000::parse_mol_drawing`]. Wedges, `CFG=2` marks, `VAL=` and
+/// `RAD=` are kept as drawn; query `HCOUNT` and enhanced stereo groups are
+/// not part of a drawing.
+pub(crate) fn parse_v3000_drawing(
+    input: &str,
+) -> Result<crate::mol2000::MolDrawing, MolParseError> {
     let lines = validate_v3000_physical_lines(input)?;
-    let (metadata, line2) = v3000_metadata(&lines)?;
-    let logical_lines = collect_v30_lines(&lines);
+    let parser = run_v3000_parser(&lines)?;
+    validate_v3000_terminal(&parser)?;
+    let mut mol = parser.builder.build();
+    for i in 0..mol.atom_count() {
+        mol.set_hydrogen_count(AtomIdx(i as u32), None);
+    }
+    apply_v3000_valence_overrides(&mut mol, &parser.atom_properties);
+    for &bond in &parser.unspecified_ez {
+        mol.set_bond_stereo_unspecified(bond);
+    }
+    let mut radicals = vec![0u8; mol.atom_count()];
+    for (atom_id, attributes) in &parser.atom_properties {
+        let tokens: Vec<_> = attributes.split_whitespace().collect();
+        if let Some(code) = parse_kv(&tokens, "RAD").and_then(|v| v.parse().ok()) {
+            radicals[*atom_id as usize - 1] = code;
+        }
+    }
+    let positions = parser
+        .coords
+        .iter()
+        .zip(&parser.raw_z)
+        .map(|(&(x, y), &z)| [x, y, z])
+        .collect();
+    Ok(crate::mol2000::MolDrawing {
+        mol,
+        positions,
+        radicals,
+    })
+}
+
+fn run_v3000_parser(lines: &[(usize, &str)]) -> Result<V3000Parser, MolParseError> {
+    let logical_lines = collect_v30_lines(lines);
     let mut parser = V3000Parser::new();
     parser.allocation_limit = logical_lines.len();
     // Logical payloads live until the entire parse ends, including owned
@@ -1108,6 +1144,13 @@ fn read_v3000_with_source_z(input: &str) -> Result<(MolReadReport, Vec<f64>), Mo
         tokens.extend(line.payload.split_whitespace());
         parser.consume(line, &tokens)?;
     }
+    Ok(parser)
+}
+
+fn read_v3000_with_source_z(input: &str) -> Result<(MolReadReport, Vec<f64>), MolParseError> {
+    let lines = validate_v3000_physical_lines(input)?;
+    let (metadata, line2) = v3000_metadata(&lines)?;
+    let parser = run_v3000_parser(&lines)?;
     finish_v3000_report(parser, metadata, line2)
 }
 

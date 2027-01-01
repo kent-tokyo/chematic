@@ -367,69 +367,59 @@ impl Molecule {
     /// Remove bond `idx`.  Atom indices are unchanged; bond indices of
     /// surviving bonds shift down past the removed slot.
     pub fn remove_bond(&mut self, idx: BondIdx) {
-        let removed = idx.0 as usize;
-        if removed >= self.bonds.len() {
+        self.remove_bonds(&[idx]);
+    }
+
+    /// Remove several bonds in one pass, as [`Self::remove_bond`] would one at
+    /// a time from the highest index down. Indices out of range and repeats
+    /// are ignored. Atom indices are unchanged; surviving bonds keep their
+    /// order and are renumbered.
+    pub fn remove_bonds(&mut self, indices: &[BondIdx]) {
+        // `new_index[old]` is the index a surviving bond moves to.
+        let mut new_index: Vec<Option<u32>> = vec![Some(0); self.bonds.len()];
+        let mut any = false;
+        for idx in indices {
+            if let Some(slot) = new_index.get_mut(idx.0 as usize) {
+                *slot = None;
+                any = true;
+            }
+        }
+        if !any {
             return;
         }
+        for (next, slot) in new_index.iter_mut().filter(|s| s.is_some()).enumerate() {
+            *slot = Some(next as u32);
+        }
+        let moved = |old: u32| new_index.get(old as usize).copied().flatten();
         self.invalidate_derived();
         self.normalize_smiles_nitrogen_before_ring_provenance_clear();
         self.smiles_ring_closure_keys.clear();
-        self.bonds.remove(removed);
-        // Remap `bond_directions` (keyed by bond index) for the same index
-        // shift the bond list itself just underwent: entries below `removed`
-        // are unchanged, the removed bond's own entry (if any) is dropped,
-        // and entries above `removed` shift down by 1. A prior version of
-        // this method left `bond_directions` untouched, which silently
-        // MISATTRIBUTED a direction to whichever bond happened to shift into
-        // the vacated slot -- worse than losing it, since it looks like valid
-        // data pointing at the wrong physical bond.
-        let old_bond_directions = std::mem::take(&mut self.bond_directions);
-        for (old_key, direction) in old_bond_directions {
-            let old = old_key as usize;
-            match old.cmp(&removed) {
-                std::cmp::Ordering::Less => {
-                    self.bond_directions.insert(old_key, direction);
-                }
-                std::cmp::Ordering::Equal => {} // this bond itself was removed
-                std::cmp::Ordering::Greater => {
-                    self.bond_directions.insert(old_key - 1, direction);
-                }
+        let mut old = 0;
+        self.bonds.retain(|_| {
+            old += 1;
+            new_index[old - 1].is_some()
+        });
+        // Every table keyed by bond index moves with the bond list, so that an
+        // entry is never attributed to the bond that took its slot.
+        for (key, direction) in std::mem::take(&mut self.bond_directions) {
+            if let Some(key) = moved(key) {
+                self.bond_directions.insert(key, direction);
             }
         }
-        let old_atropisomers = std::mem::take(&mut self.atropisomers);
-        for (old_key, atrop) in old_atropisomers {
-            match (old_key as usize).cmp(&removed) {
-                std::cmp::Ordering::Less => {
-                    self.atropisomers.insert(old_key, atrop);
-                }
-                std::cmp::Ordering::Equal => {}
-                std::cmp::Ordering::Greater => {
-                    self.atropisomers.insert(old_key - 1, atrop);
-                }
+        for (key, atrop) in std::mem::take(&mut self.atropisomers) {
+            if let Some(key) = moved(key) {
+                self.atropisomers.insert(key, atrop);
             }
         }
-        let old_unspecified = std::mem::take(&mut self.unspecified_bond_stereo);
-        for old_key in old_unspecified {
-            let old = old_key as usize;
-            match old.cmp(&removed) {
-                std::cmp::Ordering::Less => {
-                    self.unspecified_bond_stereo.insert(old_key);
-                }
-                std::cmp::Ordering::Equal => {}
-                std::cmp::Ordering::Greater => {
-                    self.unspecified_bond_stereo.insert(old_key - 1);
-                }
+        for key in std::mem::take(&mut self.unspecified_bond_stereo) {
+            if let Some(key) = moved(key) {
+                self.unspecified_bond_stereo.insert(key);
             }
         }
-        let old_bond_anchors = std::mem::take(&mut self.bond_direction_anchors);
-        for (old_key, atom) in old_bond_anchors {
-            let old = old_key as usize;
-            let new_key = match old.cmp(&removed) {
-                std::cmp::Ordering::Less => old_key,
-                std::cmp::Ordering::Equal => continue,
-                std::cmp::Ordering::Greater => old_key - 1,
-            };
-            self.bond_direction_anchors.insert(new_key, atom);
+        for (key, atom) in std::mem::take(&mut self.bond_direction_anchors) {
+            if let Some(key) = moved(key) {
+                self.bond_direction_anchors.insert(key, atom);
+            }
         }
         let old_groups = std::mem::take(&mut self.stereo_groups);
         let old_group_bonds = std::mem::take(&mut self.stereo_group_bonds);
@@ -439,11 +429,7 @@ impl Molecule {
             .filter_map(|(group, group_bonds)| {
                 let bonds = group_bonds
                     .into_iter()
-                    .filter_map(|bond| match (bond.0 as usize).cmp(&removed) {
-                        std::cmp::Ordering::Less => Some(bond),
-                        std::cmp::Ordering::Equal => None,
-                        std::cmp::Ordering::Greater => Some(BondIdx(bond.0 - 1)),
-                    })
+                    .filter_map(|bond| moved(bond.0).map(BondIdx))
                     .collect::<Vec<_>>();
                 (!group.atom_indices.is_empty() || !bonds.is_empty())
                     .then(|| (StereoGroup::new(group.kind, group.atom_indices), bonds))

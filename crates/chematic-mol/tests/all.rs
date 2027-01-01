@@ -139,6 +139,8 @@ mod dlpoly_config_contract;
 mod dlpoly_history;
 #[path = "dmol3_contract.rs"]
 mod dmol3_contract;
+#[path = "drawing_inchi_contract.rs"]
+mod drawing_inchi_contract;
 #[path = "editable_records_validate_contract.rs"]
 mod editable_records_validate_contract;
 #[path = "edited_record_validation_contract.rs"]

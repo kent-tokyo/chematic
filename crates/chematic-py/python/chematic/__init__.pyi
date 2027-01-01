@@ -5153,6 +5153,26 @@ def from_pdbqt_with_data(
     """
     ...
 
+def standard_inchi_from_mol_block(block: str | bytes) -> str:
+    """Standard InChI of a V2000 or V3000 Mol block as drawn.
+
+    The coordinates, wedges, radicals and explicit valences go to the InChI
+    library as they are.
+
+    Raises:
+        ValueError: if the block cannot be read or converted.
+    """
+    ...
+
+def inchi_path_report(block: str | bytes) -> dict:
+    """The Standard InChI of one Mol block by each path.
+
+    Keys ``"drawing"``, ``"graph"`` and ``"positions"`` hold the InChI or
+    ``None`` (with ``"<path>_error"``); ``"differs"`` is true if any two
+    paths disagree.
+    """
+    ...
+
 def from_inchi(inchi: str) -> Mol:
     """Parse an InChI string and return a :class:`Mol`.
 
