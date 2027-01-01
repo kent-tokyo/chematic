@@ -1,0 +1,15 @@
+{
+  "rdkit": "2026.09.3",
+  "chematic": "1.4.2",
+  "input": "raw",
+  "input_rows": 10000,
+  "rdkit_parse_skipped": 0,
+  "rows": 10000,
+  "chematic_failures": {
+    "rows": 0,
+    "first": []
+  },
+  "rows_with_any_difference": 0,
+  "names_all_equal": 217,
+  "differences": {}
+}

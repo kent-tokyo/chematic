@@ -1,0 +1,436 @@
+{
+ "molecules": 9999,
+ "rdkit_version": "2026.09.3",
+ "failing_molecules": {
+  "chematic": 11,
+  "rdkit": 57
+ },
+ "problems": {
+  "chematic": {
+   "chirality": 1,
+   "bond length": 6,
+   "clash": 5
+  },
+  "rdkit": {
+   "no coordinates": 50,
+   "chirality": 1,
+   "clash": 4,
+   "bond length": 2
+  }
+ },
+ "failing": {
+  "chematic": [
+   [
+    "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21",
+    [
+     "chirality"
+    ]
+   ],
+   [
+    "COCCOCCOCCN1CC23C4=C5C6=C7c8c9c%10c%11c%12c%13c%14c(c2c2c%15c%16c%17c%18c%19c(c5c5c%20c%21c%22c%23c(c8C%22C65)c%10c5c%11c6c%13c8c(c%15%14)c%16c%10c%18c%11c(c%20%19)c%21c%13c%23c5c5c%13c%11c%10c8c65)C%17C42)C%12C9C73C1COCCOCCOC",
+    [
+     "bond length"
+    ]
+   ],
+   [
+    "COCCOCCOCC1N(C)CC23C4=C5C6=C7c8c9c%10c%11c%12c%13c%14c(c2c2c%15c%16c%17c%18c%19c(c5c5c%20c%21c%22c%23c(c8C%22C65)c%10c5c%11c6c%13c8c(c%15%14)c%16c%10c%18c%11c(c%20%19)c%21c%13c%23c5c5c%13c%11c%10c8c65)C%17C42)C%12C9C713",
+    [
+     "bond length"
+    ]
+   ],
+   [
+    "COCCOCCOCCN1CC23C4=C5C6=C7c8c9c%10c%11c%12c%13c%14c(c2c2c%15c%16c%17c%18c%19c(c5c5c%20c%21c%22c%23c(c8C%22C65)c%10c5c%11c6c%13c8c(c%15%14)c%16c%10c%18c%11c(c%20%19)c%21c%13c%23c5c5c%13c%11c%10c8c65)C%17C42)C%12C9C73C1",
+    [
+     "bond length"
+    ]
+   ],
+   [
+    "CN(C)C1=[S+][Zn]2(S1)SC(=[S+]2)N(C)C",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "N[Zn]1(O)OC(=O)C(=O)O1",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "C[N+]12CCCC1C3=CC=C[N+](=C3)[Ni++]245([N+]6=CC(=CC=C6)C7CCC[N+]47C)[N+]8=CC(=CC=C8)C9CCC[N+]59C.SC#N",
+    [
+     "bond length",
+     "clash"
+    ]
+   ],
+   [
+    "O1N(N=[O+][Cd]12ON(N=[O+]2)C3=CC=CC=C3)C4=CC=CC=C4",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "CCCCN(CCCC)C1=[S+][Zn]2(S1)SC(=[S+]2)N(CCCC)CCCC",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "[O-][N+](=O)O[Ce](O[N+]([O-])=O)(O[N+]([O-])=O)(O[N+]([O-])=O)(O[N+]([O-])=O)O[N+]([O-])=O",
+    [
+     "bond length"
+    ]
+   ],
+   [
+    "CC1=[O+][Th]234([O+]=C(C)C1)([O+]=C(C)CC(=[O+]2)C)([O+]=C(C)CC(=[O+]3)C)[O+]=C(C)CC(=[O+]4)C",
+    [
+     "bond length"
+    ]
+   ]
+  ],
+  "rdkit": [
+   [
+    "CCCCCN(CCCCC)C(=O)OCC1CN(C(=O)c2cc(OC)c(OC)c(OC)c2)CCN1C(=O)c1cc(OC)c(OC)c(OC)c1",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CC(C)[C@H](NC(=O)[C@H](CS)NC(=O)[C@@H](NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@H](CCCCN)NC(=O)CNC(=O)[C@H](CC(N)=O)NC(=O)[C@H](CS)NC(=O)[C@H](Cc1ccc(O)cc1)NC(=O)[C@H](Cc1ccccc1)NC(=O)[C@@H](N)CCCCN)C(C)C)C(=O)N[C@@H](CS)C(=O)N[C@@H](CCCN=C(N)N)C(N)=O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)N[C@@H](CO)C(=O)N[C@@H](CCSC)C(=O)N[C@@H](CO)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@H](C(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)N[C@H](C(=O)NCC(=O)N[C@@H](CCCCN)C(=O)O)[C@@H](C)O)[C@@H](C)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@@H](N)CC(=O)O)[C@@H](C)O)C(C)C)C(C)C)C(=O)N[C@@H](CO)C(=O)N[C@@H](CCSC)C(=O)N[C@@H](CO)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@H](C(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)N[C@H](C(=O)NCC(=O)N[C@@H](CCCCN)C(=O)O)[C@@H](C)O)[C@@H](C)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCN(NC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(C)=O)C(C)C)C(C)C)C(=O)N[C@@H](CO)C(=O)N[C@@H](CCSC)C(=O)N[C@@H](CO)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@H](C(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)N[C@H](C(=O)NCC(=O)N[C@@H](CCCCN)C(=O)O)[C@@H](C)O)[C@@H](C)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CSCC[C@H](NC(=O)[C@H](CO)NC(=O)NNC(=O)[C@H]1CCCN1C(=O)[C@@H](NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(=O)[C@H](CCC(=O)O)NC(=O)[C@@H](NC(=O)[C@H](CC(=O)O)NC(C)=O)[C@@H](C)O)C(C)C)C(C)C)C(=O)N[C@@H](CO)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@H](C(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)N[C@H](C(=O)NCC(=O)N[C@@H](CCCCN)C(=O)O)[C@@H](C)O)[C@@H](C)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CC[C@H](C)[C@H](NC(=O)CNC(=O)[C@H](C)NC(=O)[C@H](C)NC(=O)[C@H](Cc1c[nH]cn1)NC(=O)[C@H](CC(N)=O)NC(=O)CNC(=O)[C@H](CO)NC(=O)[C@H](C)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)CNC(=O)[C@H](C)NC(=O)[C@H](CC(C)C)NC(=O)CN)C(=O)N[C@@H](CC(C)C)C(=O)N[C@H](C(=O)N[C@@H](CCSC)C(=O)O)[C@@H](C)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CC[C@H](C)[C@H](NC(=O)CNC(=O)[C@H](C)NC(=O)[C@H](C)NC(=O)[C@H](Cc1c[nH]cn1)NC(=O)[C@H](CC(N)=O)NC(=O)CNC(=O)[C@H](CO)NC(=O)[C@H](C)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)CNC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)CN)C(=O)N[C@@H](CC(C)C)C(=O)N[C@H](C(=O)N[C@@H](CCSC)C(=O)O)[C@@H](C)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CSCC[C@H](NC(=O)[C@@H](NC(=O)[C@H](CC(C)C)NC(=O)[C@H](C)NC(=O)CNC(=O)[C@H](C)NC(=O)[C@H](C)NC(=O)[C@H](Cc1c[nH]cn1)NC(=O)[C@H](CC(N)=O)NC(=O)CNC(=O)[C@H](CO)NC(=O)[C@H](C)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)[C@H](CCCN=C(N)N)NC(=O)CNC(=O)[C@H](CCC(N)=O)NC(=O)[C@H](CC(C)C)NC(=O)CN)[C@@H](C)O)C(=O)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CC[C@H](C)[C@H](NC(=O)[C@H](Cc1ccc(O)cc1)NC(=O)[C@H](Cc1c[nH]cn1)NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@@H](N)CC(C)C)C(=O)N[C@@H](CC(N)=O)C(=O)N[C@@H](CC(C)C)C(=O)N[C@H](C(=O)N[C@H](C(=O)N[C@@H](CCCN=C(N)N)C(=O)N[C@@H](CCC(N)=O)C(=O)N[C@@H](CCCN=C(N)N)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)O)[C@@H](C)O)[C@@H](C)CC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "Cn1cc(C2=NC[C@@]3(C[N@@]4CC[C@@H]3C4)O2)c2ccccc21",
+    [
+     "chirality"
+    ]
+   ],
+   [
+    "COCCOCCOCCN1CC23C4=C5C6=C7c8c9c%10c%11c%12c%13c%14c(c2c2c%15c%16c%17c%18c%19c(c5c5c%20c%21c%22c%23c(c8C%22C65)c%10c5c%11c6c%13c8c(c%15%14)c%16c%10c%18c%11c(c%20%19)c%21c%13c%23c5c5c%13c%11c%10c8c65)C%17C42)C%12C9C73C1COCCOCCOC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "COCCOCCOCC1N(C)CC23C4=C5C6=C7c8c9c%10c%11c%12c%13c%14c(c2c2c%15c%16c%17c%18c%19c(c5c5c%20c%21c%22c%23c(c8C%22C65)c%10c5c%11c6c%13c8c(c%15%14)c%16c%10c%18c%11c(c%20%19)c%21c%13c%23c5c5c%13c%11c%10c8c65)C%17C42)C%12C9C713",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "COCCOCCOCCN1CC23C4=C5C6=C7c8c9c%10c%11c%12c%13c%14c(c2c2c%15c%16c%17c%18c%19c(c5c5c%20c%21c%22c%23c(c8C%22C65)c%10c5c%11c6c%13c8c(c%15%14)c%16c%10c%18c%11c(c%20%19)c%21c%13c%23c5c5c%13c%11c%10c8c65)C%17C42)C%12C9C73C1",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CC(C)CN(Cc1ccccc1-c1ccccc1)[C@@H]1C[C@@H](CNC(=O)/C=C/c2ccc(/C=C3\\SC(=O)NC3=O)cc2)N(C(=O)c2ccccc2C(=O)c2ccc(F)cc2F)C1",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CC(C)C[C@H](NC(=O)[C@H](CCCN=C(N)N)NC(=O)[C@@H](N)CS)C(=O)N[C@@H](C)C(=O)N[C@@H](CCC(N)=O)C(=O)N[C@@H](CC(=O)O)C(=O)N[C@@H](CCC(=O)O)C(=O)N[C@@H](C)C(=O)N[C@@H](CC(=O)O)C(=O)N[C@H](C(=O)N[C@H](C(=O)N[C@@H](CCC(=O)O)C(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)N[C@@H](CS)C(=O)O)[C@@H](C)O)C(C)C",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCCCCCC(=O)OCC(COP(=O)(O)OC1C(O)C(O)C(O)C(F)C1O)OC(=O)CCCCCCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCNc1c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c2nc3c(C(=O)N[C@@H]4C(=O)N[C@H](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)ccc(C)c3oc-2c(C)c1=O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCCNP(=S)(NCCCCCCCCCCCC)NCCCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CN(C)C1=[S+][Zn]2(S1)SC(=[S+]2)N(C)C",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCCOB(OCCCCCCCCCCCC)OCCCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCCCCCCCCOB(OCCCCCCCCCCCCCCCCCC)OCCCCCCCCCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCC=CCCCCCCCCOB(OCCCCCCCCC=CCCCCCCCC)OCCCCCCCCC=CCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCCSC(SCCCCCCCCCCCC)SCCCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "C1C[N+]2=CC3=CC=CC=C3O[Zn]24OC5=CC=CC=C5C=[N+]14",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "N[Co+3](N)(N)(N)(N)N.[O-][N+]([O-])=O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "N[Co+3](N)(N)(N)(N)N.Cl[Cd](Cl)(Cl)(Cl)Cl",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "N[Zn]1(O)OC(=O)C(=O)O1",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "C[CH](OC(=O)C1=CC=CC=C1)[CH](OC(=O)C2=CC=CC=C2)[CH](OC(=O)C3=CC=CC=C3)[CH](COC(=O)C4=CC=CC=C4)OC(=O)C5=CC=CC=C5",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "O=C(O[CH]1CO[CH](O[CH]1[CH](OC(=O)C2=CC=CC=C2)[CH]3O[CH](OC[CH]3OC(=O)C4=CC=CC=C4)C5=CC=CC=C5)C6=CC=CC=C6)C7=CC=CC=C7",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "N[Co+3](N)(N)(N)(N)N.Cl[Hg](Cl)Cl",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "N[Cr](N)(N)(N)(N)N",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "C12C3=C4C5=C1[Fe]23456789C%10C6=C7C8=C9%10",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCC[CH](O)CCCCCCCCCCC(=O)OCC(COC(=O)CCCCCCCCCC[CH](O)CCCCCC)OC(=O)CCCCCCCCCC[CH](O)CCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "SC#N.Cl[Co++]12(NCCN1)(NCCN2)[SH+]C#N",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCN(CC)C1=CC=C2C=C3C=CC(C=C3OC2=C1)=[N+](CC)CC.Cl[Fe](Cl)(Cl)Cl",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "O=C(NC1=CC=CC=C1)OCC2OC(OC(=O)NC3=CC=CC=C3)C(OC(=O)NC4=CC=CC=C4)C(OC(=O)NC5=CC=CC=C5)C2OC(=O)NC6=CC=CC=C6.O=C(NC7=CC=CC=C7)OCC8OC(OC(=O)NC9=CC=CC=C9)C(OC(=O)NC%10=CC=CC=C%10)C(OC(=O)NC%11=CC=CC=C%11)C8OC(=O)NC%12=CC=CC=C%12",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCC(=O)OCCN(CCOC(=O)CCCCCCCCCCC)C(=O)[CH](C)OC(=O)CCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "C[N+]12CCCC1C3=CC=C[N+](=C3)[Zn++]24OC(=O)C(=O)O4.O=C5[OH+][Zn++]6([OH+]C5=O)[OH+]C(=O)C(=O)[OH+]6",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "C[N+]12CCCC1C3=CC=C[N+](=C3)[Ni++]245([N+]6=CC(=CC=C6)C7CCC[N+]47C)[N+]8=CC(=CC=C8)C9CCC[N+]59C.SC#N",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CN(C)C[C-]12C3=C4C5=C1[Fe++]23456789[C-]%10C6=C7C8=C9%10",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "O1N(N=[O+][Cd]12ON(N=[O+]2)C3=CC=CC=C3)C4=CC=CC=C4",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "CCCCN(CCCC)C1=[S+][Zn]2(S1)SC(=[S+]2)N(CCCC)CCCC",
+    [
+     "clash"
+    ]
+   ],
+   [
+    "O1N(N=[O+][Hg]12ON(N=[O+]2)C3=CC=CC=C3)C4=CC=CC=C4",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCC(=O)OCC(COC(=O)CCCCCCC)OC(=O)CCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCC(=O)OCC(COC(=O)CCCCCCCCCCC)OC(=O)CCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCCCCCCC(=O)OCC(COC(=O)CCCCCCCCCCCCC)OC(=O)CCCCCCCCCCCCC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCN(CC)C(=S)S[Se](SC(=S)N(CC)CC)(SC(=S)N(CC)CC)SC(=S)N(CC)CC",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "O1C2=CC=CC3=CC=C[N+](=C23)[Hg]14OC5=CC=CC6=CC=C[N+]4=C56",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "[O-][N+](=O)O[Ce](O[N+]([O-])=O)(O[N+]([O-])=O)(O[N+]([O-])=O)(O[N+]([O-])=O)O[N+]([O-])=O",
+    [
+     "bond length"
+    ]
+   ],
+   [
+    "N#C[Co](C#N)(C#N)(C#N)(C#N)C#N",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CC1=[O+][Th]234([O+]=C(C)C1)([O+]=C(C)CC(=[O+]2)C)([O+]=C(C)CC(=[O+]3)C)[O+]=C(C)CC(=[O+]4)C",
+    [
+     "bond length"
+    ]
+   ],
+   [
+    "N[Cr](N)(SC#N)(SC#N)(SC#N)SC#N",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "OC1=C(O)C(=CC(=C1)C(=O)OC2=CC(=CC(=C2O)O)C(=O)OC[CH]3O[CH](OC(=O)C4=CC(=C(O)C(=C4)OC(=O)C5=CC(=C(O)C(=C5)O)O)O)[CH](OC(=O)C6=CC(=C(O)C(=C6)OC(=O)C7=CC(=C(O)C(=C7)O)O)O)[CH](OC(=O)C8=CC(=C(O)C(=C8)OC(=O)C9=CC(=C(O)C(=C9)O)O)O)[CH]3OC(=O)C%10=CC(=C(O)C(=C%10)OC(=O)C%11=CC(=C(O)C(=C%11)O)O)O)O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "Cc1c2oc3c(C)ccc(C(=O)N[C@@H]4C(=O)N[C@H](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(NCCCCCCCCCCN)c1=O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "Cc1c2oc3c(C)ccc(C(=O)N[C@@H]4C(=O)N[C@H](C(C)C)C(=O)N5CCC[C@@H]5C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]4C)c3nc-2c(C(=O)N[C@H]2C(=O)N[C@@H](C(C)C)C(=O)N3CCC[C@H]3C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]2C)c(NCCCCCCCCN)c1=O",
+    [
+     "no coordinates"
+    ]
+   ],
+   [
+    "CCCCCCCCC/N=c1/cc(C(=O)N[C@@H]2C(=O)N[C@H](C(C)C)C(=O)N3CCC[C@@H]3C(=O)N(C)CC(=O)N(C)[C@@H](C(C)C)C(=O)O[C@@H]2C)c2nc3c(C(=O)N[C@H]4C(=O)N[C@@H](C(C)C)C(=O)N5CCC[C@H]5C(=O)N(C)CC(=O)N(C)[C@H](C(C)C)C(=O)O[C@H]4C)c(N)c(O)c(C)c3oc-2c1C",
+    [
+     "no coordinates"
+    ]
+   ]
+  ]
+ }
+}

@@ -1,0 +1,20 @@
+# chematic 1.4.2 published artifacts, checked 2027-01-01
+
+Host: Linux x86-64 cloud container, CPython 3.13. RDKit 2026.9.3. Nothing was
+built from the repository except the scripts and fixtures.
+
+| Check | Artifact | Result |
+| --- | --- | --- |
+| Standard InChI from V2000 drawings (drawing path) | crates.io `chematic-mol` and `chematic-inchi` 1.4.2, full native build | 4,188 of 4,188 equal to the InChI library's Molfile conversion ([summary](inchi-summary.json)) |
+| 217 descriptors, 10,000 molecules | PyPI wheel | no differing row ([output](descriptor-parity.json)) |
+| Substructure and tautomer search | PyPI wheel | 0 mismatches in 30 queries x 3,000 and 93,000 tautomer comparisons ([output](search-parity.txt)) |
+| CIP Validation Suite | PyPI wheel | 6,366 of 6,378 correct, 12 lost, 0 flipped, 0 invented ([summary](stereo-summary.md)) |
+| `generate_3d`, 9,999 molecules | PyPI wheel | 11 failing molecules, RDKit 57 ([report](structure-3d.json)) |
+
+The InChI check is `validation/inchi_interoperability` with its two path
+dependencies replaced by `=1.4.2` from crates.io.
+
+The Release workflow of the tag (run 53065586129) already ran the published
+wheel runtime and chemistry gates on Linux, macOS and Windows.
+
+Not checked here: macOS and Windows for the rows above, and the npm package.

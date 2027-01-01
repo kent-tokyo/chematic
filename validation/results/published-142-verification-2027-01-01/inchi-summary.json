@@ -1,0 +1,30 @@
+{
+  "inchi": {
+    "drawing": {
+      "match": 2188
+    },
+    "graph": {
+      "generation_error": 4,
+      "inchi_difference": 368,
+      "match": 1816
+    },
+    "positions": {
+      "generation_error": 4,
+      "inchi_difference": 296,
+      "match": 1888
+    }
+  },
+  "mcule": {
+    "drawing": {
+      "match": 2000
+    },
+    "graph": {
+      "inchi_difference": 4,
+      "match": 1996
+    },
+    "positions": {
+      "inchi_difference": 2,
+      "match": 1998
+    }
+  }
+}
