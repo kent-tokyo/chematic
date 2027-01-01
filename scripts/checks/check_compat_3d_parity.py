@@ -18,13 +18,7 @@ import multiprocessing
 from pathlib import Path
 
 import numpy
-from rdkit import Chem, RDLogger
-from rdkit.Chem import AllChem, rdMolAlign, rdShapeAlign
-from rdkit.Chem.Scaffolds import MurckoScaffold
 
-from chematic import rdkit_compat as compat
-
-RDLogger.DisableLog("rdApp.*")
 CORPUS = Path(__file__).resolve().parents[2] / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
 SEED = 42
 #: Ångström, kcal/mol (relative for energies) and shape scores.
@@ -92,17 +86,33 @@ def difference(a, b) -> float:
 
 
 def compare(task):
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem import AllChem, rdMolAlign, rdShapeAlign
+    from chematic import rdkit_compat as compat
+
+    RDLogger.DisableLog("rdApp.*")
     smiles = task[0]
     expected = program(Chem, AllChem, rdMolAlign, rdShapeAlign, *task)
     try:
         got = program(compat, compat.AllChem, compat.rdMolAlign, compat.rdShapeAlign, *task)
     except Exception as error:
         return smiles, {"program": f"{type(error).__name__}: {error}"}
-    return smiles, {step: difference(value, got[step]) if step in got else "missing"
-                    for step, value in expected.items()}
+    return smiles, compare_steps(expected, got)
+
+
+def compare_steps(expected, got):
+    """Count a step as missing if only one toolkit ran it."""
+    return {
+        step: difference(expected[step], got[step]) if step in expected and step in got else "missing"
+        for step in expected | got
+    }
 
 
 def tasks(limit: int):
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem.Scaffolds import MurckoScaffold
+
+    RDLogger.DisableLog("rdApp.*")
     smiles = []
     for line in CORPUS.read_text().splitlines():
         mol = Chem.MolFromSmiles(line.split()[0]) if line.strip() else None
