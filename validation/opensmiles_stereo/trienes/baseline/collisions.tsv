@@ -1,0 +1,29 @@
+writer	output	input_ids	states
+openbabel	F/C=C(\C=C/C(=C\I)/Br)/Cl	chain-EUE-outside chain-EUE-left chain-EUE-right chain-EZE-both	EUE EZE
+indigo	F/C=C(/Cl)\C=C/C(/Br)=C\I	chain-EUE-outside chain-EUE-left chain-EUE-right chain-EZE-both	EUE EZE
+openbabel	F/C=C(\C=C/C(=C/I)/Br)/Cl	chain-EUZ-outside chain-EUZ-left chain-EUZ-right chain-EZZ-both	EUZ EZZ
+indigo	F/C=C(/Cl)\C=C/C(/Br)=C/I	chain-EUZ-outside chain-EUZ-left chain-EUZ-right chain-EZZ-both	EUZ EZZ
+openbabel	F/C=C(/C=C/C(=C\I)/Br)\Cl	chain-ZUE-outside chain-ZUE-left chain-ZUE-right chain-ZEE-both	ZEE ZUE
+indigo	F/C=C(\Cl)/C=C/C(/Br)=C\I	chain-ZUE-outside chain-ZUE-left chain-ZUE-right chain-ZEE-both	ZEE ZUE
+openbabel	F/C=C(/C=C/C(=C/I)/Br)\Cl	chain-ZUZ-outside chain-ZUZ-left chain-ZUZ-right chain-ZEZ-both	ZEZ ZUZ
+indigo	F/C=C(\Cl)/C=C/C(/Br)=C/I	chain-ZUZ-outside chain-ZUZ-left chain-ZUZ-right chain-ZEZ-both	ZEZ ZUZ
+openbabel	C/C=C(\C=C/C(=C\C)/Cl)/F	alkyl-EUE-outside alkyl-EUE-left alkyl-EUE-right alkyl-EZE-both	EUE EZE
+indigo	C/C=C(/F)\C=C/C(/Cl)=C\C	alkyl-EUE-outside alkyl-EUE-left alkyl-EUE-right alkyl-EZE-both	EUE EZE
+openbabel	C/C=C(\C=C/C(=C/C)/Cl)/F	alkyl-EUZ-outside alkyl-EUZ-left alkyl-EUZ-right alkyl-EZZ-both	EUZ EZZ
+indigo	C/C=C(/F)\C=C/C(/Cl)=C/C	alkyl-EUZ-outside alkyl-EUZ-left alkyl-EUZ-right alkyl-EZZ-both	EUZ EZZ
+openbabel	C/C=C(/C=C/C(=C\C)/Cl)\F	alkyl-ZUE-outside alkyl-ZUE-left alkyl-ZUE-right alkyl-ZEE-both	ZEE ZUE
+indigo	C/C=C(\F)/C=C/C(/Cl)=C\C	alkyl-ZUE-outside alkyl-ZUE-left alkyl-ZUE-right alkyl-ZEE-both	ZEE ZUE
+openbabel	C/C=C(/C=C/C(=C/C)/Cl)\F	alkyl-ZUZ-outside alkyl-ZUZ-left alkyl-ZUZ-right alkyl-ZEZ-both	ZEZ ZUZ
+indigo	C/C=C(\F)/C=C/C(/Cl)=C/C	alkyl-ZUZ-outside alkyl-ZUZ-left alkyl-ZUZ-right alkyl-ZEZ-both	ZEZ ZUZ
+openbabel	C/C=C/C=C/C(=C\C)/F	short_R-EEE-both short_R-EUE-one	EEE EUE
+openbabel	C/C=C/C=C/C(=C/C)/F	short_R-EEZ-both short_R-EUZ-one	EEZ EUZ
+indigo	C/C=C(/F)\C=CC=CC	short_R-EUE-one short_R-ZUE-one short_R-UUE-partial	EUE UUE ZUE
+indigo	C/C=C(\F)/C=CC=CC	short_R-EUZ-one short_R-ZUZ-one short_R-UUZ-partial	EUZ UUZ ZUZ
+openbabel	C/C=C\C=C/C(=C\C)/F	short_R-ZZE-both short_R-ZUE-one	ZUE ZZE
+openbabel	C/C=C\C=C/C(=C/C)/F	short_R-ZZZ-both short_R-ZUZ-one	ZUZ ZZZ
+openbabel	C/C=C/C=C/C(=C\F)/Cl	short_L-EEE-both short_L-EUE-one	EEE EUE
+openbabel	C/C=C\C=C/C(=C\F)/Cl	short_L-EZZ-both short_L-EUZ-one	EUZ EZZ
+indigo	CC=CC=C/C(/Cl)=C\F	short_L-EUE-one short_L-EUZ-one short_L-EUU-partial	EUE EUU EUZ
+openbabel	C/C=C/C=C/C(=C/F)/Cl	short_L-ZEE-both short_L-ZUE-one	ZEE ZUE
+openbabel	C/C=C\C=C/C(=C/F)/Cl	short_L-ZZZ-both short_L-ZUZ-one	ZUZ ZZZ
+indigo	CC=CC=C/C(/Cl)=C/F	short_L-ZUE-one short_L-ZUZ-one short_L-ZUU-partial	ZUE ZUU ZUZ

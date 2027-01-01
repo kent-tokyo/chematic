@@ -57,6 +57,11 @@ def cases(folder):
             yield dict(dataset=name, record=number, id=ident, mol=mol)
 
 
+def input_sha256(mol):
+    """Digest of the exact Molfile text supplied to a converter, as UTF-8."""
+    return hashlib.sha256(mol.encode("utf8")).hexdigest()
+
+
 def compare(ref, actual):
     if ref[0] == "ERROR":
         return "reference_error"
@@ -69,6 +74,7 @@ def compare(ref, actual):
 
 def evaluate(binary, case):
     result = {k: v for k, v in case.items() if k != "mol"}
+    result["input_sha256"] = input_sha256(case["mol"])
     try:
         run = subprocess.run([binary], input=case["mol"], capture_output=True,
                              encoding="utf8", timeout=30, check=True)

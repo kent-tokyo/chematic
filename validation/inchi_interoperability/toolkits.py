@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 import sys
 
+from run import input_sha256
+
 
 def rdkit(direct=False, raw=False):
     from rdkit import Chem, rdBase
@@ -101,6 +103,13 @@ def convert(text, parse, generate):
         return ["ERROR", f"{stage}: {str(exc)[:300]}"]
 
 
+def evaluate(case, parse, generate):
+    result = {k: v for k, v in case.items() if k != "mol"}
+    result["input_sha256"] = input_sha256(case["mol"])
+    result["pair"] = convert(case["mol"], parse, generate)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tool", choices=("rdkit", "babel", "cdk", "rdkit_direct", "cdk_direct", "cdk_kekule", "cdk_aromatic", "rdkit_raw"))
@@ -119,9 +128,7 @@ def main():
         args.out / (args.tool + ".jsonl")
     ).open("w", encoding="utf8") as dst:
         for line in src:
-            case = json.loads(line)
-            result = convert(case.pop("mol"), *adapter)
-            print(json.dumps(dict(case, pair=result)), file=dst, flush=True)
+            print(json.dumps(evaluate(json.loads(line), *adapter)), file=dst, flush=True)
 
 
 if __name__ == "__main__":

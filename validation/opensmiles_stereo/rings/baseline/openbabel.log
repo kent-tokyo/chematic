@@ -1,0 +1,178 @@
+[issue14-01]
+[issue14-02]
+[issue14-03]
+[issue14-04]
+[issue14-05]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[issue14-06]
+[issue14-07]
+[issue14-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[pr15-01]
+[pr15-02]
+[pr15-03]
+[pr15-04]
+[pr15-05]
+[pr15-06]
+[pr15-07]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[pr15-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[exoN-01]
+[exoN-02]
+[exoN-03]
+[exoN-04]
+[exoN-05]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[exoN-06]
+[exoN-07]
+[exoN-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[exoO-01]
+[exoO-02]
+[exoO-03]
+[exoO-04]
+[exoO-05]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[exoO-06]
+[exoO-07]
+[exoO-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[splitR-01]
+[splitR-02]
+[splitR-03]
+[splitR-04]
+[splitR-05]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[splitR-06]
+[splitR-07]
+[splitR-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[splitL-01]
+[splitL-02]
+[splitL-03]
+[splitL-04]
+[splitL-05]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[splitL-06]
+[splitL-07]
+[splitL-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[numeric-01]
+[numeric-02]
+[numeric-03]
+[numeric-04]
+[numeric-05]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[numeric-06]
+[numeric-07]
+[numeric-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[both-01]
+[both-02]
+[both-03]
+[both-04]
+[both-05]
+[both-06]
+[both-07]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[both-08]
+==============================
+*** Open Babel Warning  in SetRingClosureStereo
+  Ignoring the cis/trans stereochemistry specified for the ring closure
+  as it is inconsistent.
+[control-01]
+[control-02]
+[control-03]
+[control-04]
+[control-05]
+[control-06]
+[control-07]
+==============================
+*** Open Babel Warning  in CreateCisTrans
+  Error in cis/trans stereochemistry specified for the double bond
+
+[control-08]
+==============================
+*** Open Babel Warning  in CreateCisTrans
+  Error in cis/trans stereochemistry specified for the double bond
+
+[ring-01]
+[ring-02]
+[ring-03]
+[ring-04]
+[ring-05]
+[ring-06]
+[ring-07]
+[ring-08]
+[ring-09]
+[ring-10]
+[ring-11]
+[ring-12]
+[ring-13]
+[ring-14]
+[ring-15]
+[ring-16]
+[ring-17]
+[ring-18]
+[ring-19]
+==============================
+*** Open Babel Warning  in ParseSmiles
+  Invalid SMILES string: 1 unmatched ring bonds.
+
+[ring-20]
+[ring-21]
+[ring-22]
+==============================
+*** Open Babel Warning  in ParseRingBond
+  Invalid SMILES: Ring closures imply atom bonded to itself.
+[ring-23]
+[ring-24]
+==============================
+*** Open Babel Warning  in ParseSmiles
+  Invalid SMILES string: 2 unmatched ring bonds.
