@@ -1,4 +1,5 @@
 use super::*;
+use pyo3::intern;
 
 #[pymethods]
 impl Mol {
@@ -838,30 +839,63 @@ fn set_primary_descriptors(
 ) -> PyResult<()> {
     let m = parts.molecule;
     let rings = &parts.rings;
-    d.set_item("mw", parts.mw)?;
-    d.set_item("exact_mass", chematic_chem::exact_mass(m))?;
-    d.set_item("tpsa", parts.tpsa)?;
-    d.set_item("logp", parts.logp)?;
-    d.set_item("molar_refractivity", parts.mr)?;
-    d.set_item("hbd", parts.hbd)?;
-    d.set_item("hba", rings.hba_count)?;
-    d.set_item("rotatable_bonds", rings.rotatable_bond_count)?;
-    d.set_item("heavy_atoms", chematic_chem::heavy_atom_count(m))?;
-    d.set_item("ring_count", rings.ring_count)?;
-    d.set_item("ring_system_count", rings.ring_system_count)?;
-    d.set_item("aromatic_ring_count", rings.aromatic_ring_count)?;
-    d.set_item("hba_lipinski", chematic_chem::hba_count_lipinski(m))?;
-    d.set_item("fraction_rotatable_bonds", rings.fraction_rotatable_bonds)?;
-    d.set_item("num_heteroatoms", chematic_chem::num_heteroatoms(m))?;
-    d.set_item("num_stereocenters", chematic_chem::num_stereocenters(m))?;
-    d.set_item("num_spiro_atoms", rings.num_spiro_atoms)?;
-    d.set_item("num_bridgehead_atoms", rings.num_bridgehead_atoms)?;
-    d.set_item("fsp3", chematic_chem::fsp3(m))?;
-    d.set_item("qed", chematic_chem::qed_with_bundle(m, rings))?;
-    d.set_item("sa_score", crate::rdkit_sa_or_nan(m))?;
-    d.set_item("formal_charge", chematic_chem::formal_charge_sum(m))?;
-    d.set_item("labute_asa", chematic_chem::labute_asa(m))?;
-    d.set_item("bertz_ct", chematic_chem::bertz_ct(m))?;
+    d.set_item(intern!(d.py(), "mw"), parts.mw)?;
+    d.set_item(intern!(d.py(), "exact_mass"), chematic_chem::exact_mass(m))?;
+    d.set_item(intern!(d.py(), "tpsa"), parts.tpsa)?;
+    d.set_item(intern!(d.py(), "logp"), parts.logp)?;
+    d.set_item(intern!(d.py(), "molar_refractivity"), parts.mr)?;
+    d.set_item(intern!(d.py(), "hbd"), parts.hbd)?;
+    d.set_item(intern!(d.py(), "hba"), rings.hba_count)?;
+    d.set_item(
+        intern!(d.py(), "rotatable_bonds"),
+        rings.rotatable_bond_count,
+    )?;
+    d.set_item(
+        intern!(d.py(), "heavy_atoms"),
+        chematic_chem::heavy_atom_count(m),
+    )?;
+    d.set_item(intern!(d.py(), "ring_count"), rings.ring_count)?;
+    d.set_item(
+        intern!(d.py(), "ring_system_count"),
+        rings.ring_system_count,
+    )?;
+    d.set_item(
+        intern!(d.py(), "aromatic_ring_count"),
+        rings.aromatic_ring_count,
+    )?;
+    d.set_item(
+        intern!(d.py(), "hba_lipinski"),
+        chematic_chem::hba_count_lipinski(m),
+    )?;
+    d.set_item(
+        intern!(d.py(), "fraction_rotatable_bonds"),
+        rings.fraction_rotatable_bonds,
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_heteroatoms"),
+        chematic_chem::num_heteroatoms(m),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_stereocenters"),
+        chematic_chem::num_stereocenters(m),
+    )?;
+    d.set_item(intern!(d.py(), "num_spiro_atoms"), rings.num_spiro_atoms)?;
+    d.set_item(
+        intern!(d.py(), "num_bridgehead_atoms"),
+        rings.num_bridgehead_atoms,
+    )?;
+    d.set_item(intern!(d.py(), "fsp3"), chematic_chem::fsp3(m))?;
+    d.set_item(
+        intern!(d.py(), "qed"),
+        chematic_chem::qed_with_bundle(m, rings),
+    )?;
+    d.set_item(intern!(d.py(), "sa_score"), crate::rdkit_sa_or_nan(m))?;
+    d.set_item(
+        intern!(d.py(), "formal_charge"),
+        chematic_chem::formal_charge_sum(m),
+    )?;
+    d.set_item(intern!(d.py(), "labute_asa"), chematic_chem::labute_asa(m))?;
+    d.set_item(intern!(d.py(), "bertz_ct"), chematic_chem::bertz_ct(m))?;
     Ok(())
 }
 
@@ -871,15 +905,27 @@ fn set_topology_descriptors(
 ) -> PyResult<()> {
     let m = parts.molecule;
     let rings = &parts.rings;
-    d.set_item("wiener_index", chematic_chem::wiener_index(m))?;
-    d.set_item("schultz_mti", chematic_chem::schultz_mti(m))?;
-    d.set_item("gutman_mti", chematic_chem::gutman_mti(m))?;
-    d.set_item("vabc", chematic_chem::vabc(m))?;
-    d.set_item("gravitational_index", chematic_chem::gravitational_index(m))?;
-    d.set_item("zagreb_m2", chematic_chem::zagreb_index_m2(m))?;
-    d.set_item("kappa1", chematic_chem::kappa1(m))?;
-    d.set_item("kappa2", chematic_chem::kappa2(m))?;
-    d.set_item("kappa3", chematic_chem::kappa3(m))?;
+    d.set_item(
+        intern!(d.py(), "wiener_index"),
+        chematic_chem::wiener_index(m),
+    )?;
+    d.set_item(
+        intern!(d.py(), "schultz_mti"),
+        chematic_chem::schultz_mti(m),
+    )?;
+    d.set_item(intern!(d.py(), "gutman_mti"), chematic_chem::gutman_mti(m))?;
+    d.set_item(intern!(d.py(), "vabc"), chematic_chem::vabc(m))?;
+    d.set_item(
+        intern!(d.py(), "gravitational_index"),
+        chematic_chem::gravitational_index(m),
+    )?;
+    d.set_item(
+        intern!(d.py(), "zagreb_m2"),
+        chematic_chem::zagreb_index_m2(m),
+    )?;
+    d.set_item(intern!(d.py(), "kappa1"), chematic_chem::kappa1(m))?;
+    d.set_item(intern!(d.py(), "kappa2"), chematic_chem::kappa2(m))?;
+    d.set_item(intern!(d.py(), "kappa3"), chematic_chem::kappa3(m))?;
     let chi = chematic_chem::chi_all(m);
     for (name, value) in [
         ("chi0", chi.0),
@@ -895,25 +941,34 @@ fn set_topology_descriptors(
     ] {
         d.set_item(name, value)?;
     }
-    d.set_item("num_aromatic_heterocycles", rings.num_aromatic_heterocycles)?;
     d.set_item(
-        "num_aliphatic_heterocycles",
+        intern!(d.py(), "num_aromatic_heterocycles"),
+        rings.num_aromatic_heterocycles,
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_aliphatic_heterocycles"),
         rings.num_aliphatic_heterocycles,
     )?;
     d.set_item(
-        "num_saturated_heterocycles",
+        intern!(d.py(), "num_saturated_heterocycles"),
         rings.num_saturated_heterocycles,
     )?;
-    d.set_item("num_saturated_rings", rings.num_saturated_rings)?;
-    d.set_item("num_aliphatic_rings", rings.num_aliphatic_rings)?;
     d.set_item(
-        "num_unspecified_stereocenters",
+        intern!(d.py(), "num_saturated_rings"),
+        rings.num_saturated_rings,
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_aliphatic_rings"),
+        rings.num_aliphatic_rings,
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_unspecified_stereocenters"),
         chematic_chem::num_unspecified_stereocenters(m),
     )?;
     let estate = chematic_chem::estate_all(m);
-    d.set_item("sum_estate", estate.0)?;
-    d.set_item("max_estate", estate.1)?;
-    d.set_item("min_estate", estate.2)?;
+    d.set_item(intern!(d.py(), "sum_estate"), estate.0)?;
+    d.set_item(intern!(d.py(), "max_estate"), estate.1)?;
+    d.set_item(intern!(d.py(), "min_estate"), estate.2)?;
     Ok(())
 }
 
@@ -932,26 +987,44 @@ fn set_drug_filter_descriptors(
     let m = parts.molecule;
     let rings = &parts.rings;
     d.set_item(
-        "lipinski_passes",
+        intern!(d.py(), "lipinski_passes"),
         parts.mw <= 500.0 && parts.hbd <= 5 && rings.hba_count <= 10 && parts.logp <= 5.0,
     )?;
     d.set_item(
-        "veber_passes",
+        intern!(d.py(), "veber_passes"),
         rings.rotatable_bond_count <= 10 && parts.tpsa <= 140.0,
     )?;
-    d.set_item("egan_passes", parts.tpsa <= 131.6 && parts.logp <= 5.88)?;
-    d.set_item("ghose_passes", chematic_chem::ghose_passes(m))?;
-    d.set_item("reos_passes", chematic_chem::reos_passes(m))?;
-    d.set_item("pains_passes", chematic_chem::pains_passes(m))?;
-    d.set_item("ro3_passes", chematic_chem::ro3_passes(m))?;
-    d.set_item("lead_like_passes", chematic_chem::lead_like_passes(m))?;
-    d.set_item("pfizer_3_75_passes", chematic_chem::pfizer_3_75_passes(m))?;
+    d.set_item(
+        intern!(d.py(), "egan_passes"),
+        parts.tpsa <= 131.6 && parts.logp <= 5.88,
+    )?;
+    d.set_item(
+        intern!(d.py(), "ghose_passes"),
+        chematic_chem::ghose_passes(m),
+    )?;
+    d.set_item(
+        intern!(d.py(), "reos_passes"),
+        chematic_chem::reos_passes(m),
+    )?;
+    d.set_item(
+        intern!(d.py(), "pains_passes"),
+        chematic_chem::pains_passes(m),
+    )?;
+    d.set_item(intern!(d.py(), "ro3_passes"), chematic_chem::ro3_passes(m))?;
+    d.set_item(
+        intern!(d.py(), "lead_like_passes"),
+        chematic_chem::lead_like_passes(m),
+    )?;
+    d.set_item(
+        intern!(d.py(), "pfizer_3_75_passes"),
+        chematic_chem::pfizer_3_75_passes(m),
+    )?;
     let pka_base = chematic_chem::pka_base(m).unwrap_or(0.0);
     d.set_item(
-        "cns_mpo_score",
+        intern!(d.py(), "cns_mpo_score"),
         chematic_chem::cns_mpo_from_parts(m, parts.logp, parts.tpsa, parts.mw, parts.hbd, pka_base),
     )?;
-    d.set_item("mcf_passes", chematic_chem::mcf_passes(m))?;
+    d.set_item(intern!(d.py(), "mcf_passes"), chematic_chem::mcf_passes(m))?;
     Ok(())
 }
 
@@ -962,23 +1035,23 @@ fn set_admet_descriptors(
     let m = parts.molecule;
     let rings = &parts.rings;
     d.set_item(
-        "bbb_score",
+        intern!(d.py(), "bbb_score"),
         chematic_chem::bbb_score_from_parts(parts.tpsa, parts.logp),
     )?;
     d.set_item(
-        "bbb_passes",
+        intern!(d.py(), "bbb_passes"),
         parts.tpsa < 90.0 && parts.mw < 400.0 && parts.hbd <= 3,
     )?;
     d.set_item(
-        "caco2",
+        intern!(d.py(), "caco2"),
         chematic_chem::caco2_precomputed(parts.tpsa, parts.logp),
     )?;
     d.set_item(
-        "herg_risk",
+        intern!(d.py(), "herg_risk"),
         chematic_chem::herg_risk_precomputed(m, parts.logp, parts.mw),
     )?;
     d.set_item(
-        "cyp3a4_risk",
+        intern!(d.py(), "cyp3a4_risk"),
         chematic_chem::cyp3a4_precomputed(
             parts.mw,
             parts.logp,
@@ -987,10 +1060,10 @@ fn set_admet_descriptors(
         ),
     )?;
     let egg = chematic_chem::boiled_egg_from(parts.logp, parts.tpsa);
-    d.set_item("gi_absorbed", egg.gi_absorbed)?;
-    d.set_item("bbb_penetrant", egg.bbb_penetrant)?;
-    d.set_item("pka_acid", chematic_chem::pka_acid(m))?;
-    d.set_item("pka_base", chematic_chem::pka_base(m))?;
+    d.set_item(intern!(d.py(), "gi_absorbed"), egg.gi_absorbed)?;
+    d.set_item(intern!(d.py(), "bbb_penetrant"), egg.bbb_penetrant)?;
+    d.set_item(intern!(d.py(), "pka_acid"), chematic_chem::pka_acid(m))?;
+    d.set_item(intern!(d.py(), "pka_base"), chematic_chem::pka_base(m))?;
     Ok(())
 }
 
@@ -1013,10 +1086,13 @@ fn set_extended_descriptors(
     molecule: &chematic_core::Molecule,
 ) -> PyResult<()> {
     d.set_item(
-        "num_valence_electrons",
+        intern!(d.py(), "num_valence_electrons"),
         chematic_chem::num_valence_electrons(molecule),
     )?;
-    d.set_item("hall_kier_alpha", chematic_chem::hall_kier_alpha(molecule))?;
+    d.set_item(
+        intern!(d.py(), "hall_kier_alpha"),
+        chematic_chem::hall_kier_alpha(molecule),
+    )?;
     let bcut = chematic_chem::bcut2d(molecule);
     for (name, value) in [
         ("bcut2d_chghi", bcut.chghi),
@@ -1043,14 +1119,32 @@ fn set_extended_descriptors(
     ] {
         d.set_item(name, value)?;
     }
-    d.set_item("balaban_j", chematic_chem::balaban_j(molecule))?;
-    d.set_item("num_amide_bonds", chematic_chem::num_amide_bonds(molecule))?;
-    d.set_item("num_ester_bonds", chematic_chem::num_ester_bonds(molecule))?;
+    d.set_item(
+        intern!(d.py(), "balaban_j"),
+        chematic_chem::balaban_j(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_amide_bonds"),
+        chematic_chem::num_amide_bonds(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_ester_bonds"),
+        chematic_chem::num_ester_bonds(molecule),
+    )?;
     set_element_counts(d, molecule)?;
-    d.set_item("esol", chematic_chem::esol_solubility(molecule))?;
-    d.set_item("logd_7_4", chematic_chem::logd_simple(molecule, 7.4))?;
-    d.set_item("xlogp3", chematic_chem::xlogp3(molecule))?;
-    d.set_item("drug_score", chematic_chem::drug_score(molecule))?;
+    d.set_item(
+        intern!(d.py(), "esol"),
+        chematic_chem::esol_solubility(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "logd_7_4"),
+        chematic_chem::logd_simple(molecule, 7.4),
+    )?;
+    d.set_item(intern!(d.py(), "xlogp3"), chematic_chem::xlogp3(molecule))?;
+    d.set_item(
+        intern!(d.py(), "drug_score"),
+        chematic_chem::drug_score(molecule),
+    )?;
     for (index, value) in chematic_chem::mqn(molecule).iter().enumerate() {
         d.set_item(format!("MQN{}", index + 1), value)?;
     }
@@ -1058,14 +1152,41 @@ fn set_extended_descriptors(
 }
 
 fn set_element_counts(d: &Bound<'_, PyDict>, molecule: &chematic_core::Molecule) -> PyResult<()> {
-    d.set_item("num_carbons", chematic_chem::num_carbons(molecule))?;
-    d.set_item("num_nitrogens", chematic_chem::num_nitrogens(molecule))?;
-    d.set_item("num_oxygens", chematic_chem::num_oxygens(molecule))?;
-    d.set_item("num_sulfurs", chematic_chem::num_sulfurs(molecule))?;
-    d.set_item("num_phosphorus", chematic_chem::num_phosphorus(molecule))?;
-    d.set_item("num_fluorines", chematic_chem::num_fluorines(molecule))?;
-    d.set_item("num_chlorines", chematic_chem::num_chlorines(molecule))?;
-    d.set_item("num_bromines", chematic_chem::num_bromines(molecule))?;
-    d.set_item("num_iodines", chematic_chem::num_iodines(molecule))?;
+    d.set_item(
+        intern!(d.py(), "num_carbons"),
+        chematic_chem::num_carbons(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_nitrogens"),
+        chematic_chem::num_nitrogens(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_oxygens"),
+        chematic_chem::num_oxygens(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_sulfurs"),
+        chematic_chem::num_sulfurs(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_phosphorus"),
+        chematic_chem::num_phosphorus(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_fluorines"),
+        chematic_chem::num_fluorines(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_chlorines"),
+        chematic_chem::num_chlorines(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_bromines"),
+        chematic_chem::num_bromines(molecule),
+    )?;
+    d.set_item(
+        intern!(d.py(), "num_iodines"),
+        chematic_chem::num_iodines(molecule),
+    )?;
     Ok(())
 }

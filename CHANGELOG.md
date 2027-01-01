@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Performance
+
+- `pka_acid`, `pka_base` and `pka_both` scan a molecule once and reuse the
+  result, so `Mol.descriptors()`, logD, CNS MPO and hERG no longer repeat the
+  SMARTS scan.
+- Python `Mol.retro_disconnect` scores each distinct precursor once, and
+  `Mol.descriptors()` reuses its dictionary keys. On 200 ChEMBL molecules both
+  methods took about 10% less time in a same-machine source comparison with
+  identical output.
+
 ### Added
 
 - `chematic-fp`: exact MinMax and dot-product Tanimoto for sparse count

@@ -103,9 +103,11 @@ pub enum DerivedSlot {
     /// The molecule with its Kekulé rings flagged aromatic, `None` when there
     /// is nothing to add; `chematic-perception`.
     PerceivedAromatic = 31,
+    /// Most acidic and most basic rule-based pKa; `chematic-chem`.
+    PkaExtremes = 32,
 }
 
-const SLOT_COUNT: usize = 32;
+const SLOT_COUNT: usize = 33;
 
 /// Scalar descriptor slots owned by `chematic-chem`. Keeping their f64
 /// values inline avoids allocation, reference counting and type erasure
