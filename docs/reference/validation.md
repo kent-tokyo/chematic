@@ -23,13 +23,18 @@ page](formal-verification.md) lists the theorems and the size of each check.
 These checks run as non-required `formal-*.yml` workflows on the pull
 requests that touch the covered code, not as part of a release run.
 
-## v1.4.2 release qualification
+## v1.4.2 published release
 
-Source and registry versions are prepared for 1.4.2. Publication has not yet
-been verified. The candidate-wheel, hard-case stereo and Linux riscv64 wheel
-checks are required before tagging; the exact main commit must also pass CI,
-Coverage and Security. Registry and package evidence will be recorded here
-after publication. Previous release evidence below remains tied to its tags.
+The tag points to `2db01cf4224c7e5bca085c617b40542e1a361c39`.
+The tag's [release workflow](https://github.com/kent-tokyo/chematic/actions/runs/53065586129)
+passed on its first attempt. crates.io serves 27 crates, npm serves the full and
+lite packages, and PyPI serves 39 wheels, one source distribution and
+`chematic-names-cjk` 1.4.2. The crates identify the tag commit. The GitHub
+Release also holds the MCP bundle. GitHub Pages displays v1.4.2. The docs.rs
+package reference was not checked.
+
+[Channel record](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-channel-verification-v1.4.2.json)
+· [Artifact verification](https://github.com/kent-tokyo/chematic/blob/main/validation/results/release-artifacts-v1.4.2-verification-2027-01-01.json)
 
 ## v1.4.1 published release
 
