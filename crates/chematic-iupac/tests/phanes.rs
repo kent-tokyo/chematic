@@ -36,6 +36,81 @@ fn amplifies_each_site_and_connects_adjacent_replacements_once() {
     }
 }
 
+/// Replacing skeleton nodes by rings must keep exactly one bond per skeleton bond.
+/// For a skeleton of V atoms and E bonds whose nodes become rings of V_i atoms and
+/// E_i bonds, the result has V - n + sum(V_i) atoms and E + sum(E_i) bonds, so its
+/// cycle rank is the sum of the parts. This does not rely on canonical SMILES.
+#[test]
+fn expansion_keeps_one_bond_per_skeleton_bond() {
+    const SIX_RING: (usize, usize) = (6, 6);
+    const NAPHTHALENE: (usize, usize) = (10, 11);
+    for (name, skeleton, rings) in [
+        // Separate and adjacent replacements in a cyclic skeleton.
+        (
+            "1,4(1,4)-dibenzenacyclohexaphane",
+            (6, 6),
+            &[SIX_RING; 2][..],
+        ),
+        ("1,2(1,4)-dibenzenacyclohexaphane", (6, 6), &[SIX_RING; 2]),
+        // Every node is replaced, so every skeleton bond joins two rings.
+        (
+            "1,2,3,4(1,4)-tetrabenzenacyclotetraphane",
+            (4, 4),
+            &[SIX_RING; 4],
+        ),
+        // Both attachments at the same ring atom.
+        (
+            "1,4(1,1)-dicyclohexanacyclohexaphane",
+            (6, 6),
+            &[SIX_RING; 2],
+        ),
+        // Open-chain skeleton with terminal rings.
+        (
+            "3(2,5)-pyridina-1,7(1),5(1,4)-tribenzenaheptaphane",
+            (7, 6),
+            &[SIX_RING; 4],
+        ),
+        // A fused ring contributes its own cycle rank of two.
+        (
+            "1(2,6)-naphthalena-4(1,4)-benzenacyclohexaphane",
+            (6, 6),
+            &[NAPHTHALENE, SIX_RING],
+        ),
+    ] {
+        let atoms = skeleton.0 - rings.len() + rings.iter().map(|r| r.0).sum::<usize>();
+        let bonds = skeleton.1 + rings.iter().map(|r| r.1).sum::<usize>();
+        let rank =
+            (skeleton.1 + 1 - skeleton.0) + rings.iter().map(|r| r.1 + 1 - r.0).sum::<usize>();
+        for read in [opsin::read, opsin::read_lenient] {
+            let mol = read(name)
+                .unwrap_or_else(|e| panic!("{name}: {e}"))
+                .molecule;
+            assert_eq!(mol.atom_count(), atoms, "{name}: atoms");
+            assert_eq!(mol.bond_count(), bonds, "{name}: bonds");
+            // Merge the two ends of each bond; a bond within one component closes a cycle.
+            let mut component: Vec<usize> = (0..atoms).collect();
+            let mut cycles = 0;
+            for (_, bond) in mol.bonds() {
+                let from = component[bond.atom1.0 as usize];
+                let to = component[bond.atom2.0 as usize];
+                if from == to {
+                    cycles += 1;
+                }
+                for c in &mut component {
+                    if *c == from {
+                        *c = to;
+                    }
+                }
+            }
+            assert!(
+                component.iter().all(|&c| c == component[0]),
+                "{name}: disconnected"
+            );
+            assert_eq!(cycles, rank, "{name}: cycle rank");
+        }
+    }
+}
+
 #[test]
 fn inline_locants_do_not_displace_skeleton_atoms() {
     let short = "1,4(1,4)-dibenzenacyclohexaphane";

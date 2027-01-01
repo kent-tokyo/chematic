@@ -11,9 +11,9 @@ mod generated_sweep;
 mod opsin_readings;
 #[path = "parse_name.rs"]
 mod parse_name;
+#[path = "phanes.rs"]
+mod phanes;
 #[path = "public_api_stress.rs"]
 mod public_api_stress;
 #[path = "systematic_names.rs"]
 mod systematic_names;
-#[path = "phanes.rs"]
-mod phanes;
