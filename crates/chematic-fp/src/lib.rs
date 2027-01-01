@@ -23,6 +23,7 @@ pub mod atom_pair;
 pub mod avalon;
 pub mod bitvec;
 pub mod bulk;
+pub mod count_similarity;
 #[cfg(feature = "snapshot")]
 #[path = "segmented_scan.rs"]
 pub mod disk_segmented;
@@ -79,6 +80,7 @@ pub use avalon::{AvalonConfig, avalon_fp, avalon_fp_with_config, tanimoto_avalon
 pub use bitvec::{BitVec2048, BitVecN};
 pub use bulk::{tanimoto_matrix, tanimoto_matrix_parallel, tanimoto_slice, top_k_similar};
 pub use chematic_smiles::rdkit::RdkitMhfpShinglingParams;
+pub use count_similarity::{count_dot_tanimoto, count_minmax_tanimoto, sorted_counts};
 pub use ecfp::{
     EcfpConfig, EcfpInvariantMode, atom_invariants, ecfp, ecfp_with_bitinfo,
     ecfp_with_bitinfo_and_mode, ecfp_with_bitinfo_rdkit_environment_experimental,
