@@ -35,3 +35,18 @@ same problem and four with no coordinates at all.
 Other ETKDG seeds (tried 1, 7, 3 and 11, without the three fullerene
 derivatives) give a geometry that passes for the three zinc compounds with some
 seeds, and for none of the other five. No default was changed for them.
+
+## RDKit with the same kind of retry
+
+The 57 RDKit failures above include 50 molecules for which the default
+ETKDGv3 call returned no coordinates. chematic retries such molecules with
+random starting coordinates, so those 50 were embedded again with RDKit
+2026.9.3 using `useRandomCoords=True`, `maxIterations=3`, `randomSeed=42` and
+`timeout=60`, and checked with the same geometry and stereo tests.
+
+- 33 of the 50 give coordinates with no problem found.
+- 17 still give none (2 of them raise `Invariant Violation`).
+
+With that retry RDKit has 24 failing molecules (7 as before, 17 without
+coordinates) against 11 for chematic 1.4.2. The 11-to-57 figure overstates
+the difference. The two retries are similar but not identical algorithms.
