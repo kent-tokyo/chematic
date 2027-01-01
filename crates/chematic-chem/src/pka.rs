@@ -28,6 +28,7 @@
 
 use std::sync::OnceLock;
 
+use chematic_core::derived_cache::DerivedSlot;
 use chematic_core::{AtomIdx, Molecule};
 use chematic_perception::find_sssr;
 use chematic_smarts::{
@@ -279,39 +280,33 @@ pub fn predict_pka(mol: &Molecule) -> Vec<PkaSite> {
 /// Return the pKa of the most acidic (lowest pKa) site, or `None` if there
 /// are no acidic sites.
 pub fn pka_acid(mol: &Molecule) -> Option<f64> {
-    predict_pka(mol)
-        .into_iter()
-        .filter(|s| s.site_type == PkaSiteType::Acid)
-        .map(|s| s.pka)
-        .reduce(f64::min)
+    pka_both(mol).0
 }
 
 /// Return the pKa of the most basic (highest pKa) site, or `None` if there
 /// are no basic sites.
 pub fn pka_base(mol: &Molecule) -> Option<f64> {
-    predict_pka(mol)
-        .into_iter()
-        .filter(|s| s.site_type == PkaSiteType::Base)
-        .map(|s| s.pka)
-        .reduce(f64::max)
+    pka_both(mol).1
 }
 
-/// Return `(pka_acid, pka_base)` in a single `predict_pka` call.
+/// Return `(pka_acid, pka_base)` from one [`predict_pka`] call.
 ///
-/// Use when both values are needed to avoid running the 42-rule SMARTS scan twice.
+/// The pair is computed once per molecule: several descriptors need it, and
+/// each would otherwise repeat the SMARTS scan.
 pub fn pka_both(mol: &Molecule) -> (Option<f64>, Option<f64>) {
-    let sites = predict_pka(mol);
-    let acid = sites
-        .iter()
-        .filter(|s| s.site_type == PkaSiteType::Acid)
-        .map(|s| s.pka)
-        .reduce(f64::min);
-    let base = sites
-        .iter()
-        .filter(|s| s.site_type == PkaSiteType::Base)
-        .map(|s| s.pka)
-        .reduce(f64::max);
-    (acid, base)
+    *mol.derived(DerivedSlot::PkaExtremes, || {
+        let sites = predict_pka(mol);
+        let pka_of = |site_type| {
+            sites
+                .iter()
+                .filter(move |s| s.site_type == site_type)
+                .map(|s| s.pka)
+        };
+        (
+            pka_of(PkaSiteType::Acid).reduce(f64::min),
+            pka_of(PkaSiteType::Base).reduce(f64::max),
+        )
+    })
 }
 
 // ── tests ─────────────────────────────────────────────────────────────────────
@@ -523,5 +518,18 @@ mod tests {
         }
         assert!(pka_base(&mol("CCN")).is_some());
         assert!(pka_base(&mol("Nc1ccc([N+](=O)[O-])cc1")).is_some());
+    }
+
+    #[test]
+    fn memoized_extremes_match_the_sites_and_follow_the_molecule() {
+        let m = mol("NCC(=O)O");
+        let sites = predict_pka(&m);
+        let extremes = pka_both(&m);
+        assert_eq!(pka_both(&m), extremes);
+        assert_eq!((pka_acid(&m), pka_base(&m)), extremes);
+        assert_eq!(sites.len(), 2);
+        assert_eq!(extremes, (Some(4.0), Some(10.6)));
+        // Another molecule has its own memo.
+        assert_eq!(pka_both(&mol("CCC")), (None, None));
     }
 }

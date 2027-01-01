@@ -1218,6 +1218,8 @@ impl Mol {
 
         let results = retro_disconnect(&self.inner, &owned, max_results);
 
+        // Disconnections share precursors: score each distinct one once.
+        let mut scores = std::collections::HashMap::<String, f64>::new();
         results
             .into_iter()
             .map(|r| {
@@ -1230,7 +1232,12 @@ impl Mol {
                 let sa_scores: Vec<f64> = r
                     .precursors
                     .iter()
-                    .map(chematic_chem::approximate_sa_score)
+                    .zip(&r.precursor_smiles)
+                    .map(|(precursor, smiles)| {
+                        *scores
+                            .entry(smiles.clone())
+                            .or_insert_with(|| chematic_chem::approximate_sa_score(precursor))
+                    })
                     .collect();
                 let max_sa = sa_scores.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
                 d.set_item("sa_scores", sa_scores)?;
