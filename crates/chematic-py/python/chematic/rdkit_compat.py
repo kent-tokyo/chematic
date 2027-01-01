@@ -2718,12 +2718,14 @@ for _name in ("TanimotoSimilarity", "BulkTanimotoSimilarity"):
 DataStructs.cDataStructs = cDataStructs
 rdChemReactions = _namespace("rdChemReactions", {})
 rdChemReactions.ReactionFromSmarts = staticmethod(_modules.ReactionFromSmarts)
+Avalon = _namespace("Avalon", {"pyAvalonTools": pyAvalonTools})
 for _name, _module in (
+    ("Avalon", Avalon), ("Avalon.pyAvalonTools", pyAvalonTools),
     ("rdBase", rdBase), ("rdGeometry", rdGeometry), ("Geometry.rdGeometry", rdGeometry),
     ("DataStructs.cDataStructs", cDataStructs), ("rdChemReactions", rdChemReactions),
     ("Chem.rdGeometry", rdGeometry), ("Chem.rdChemReactions", rdChemReactions),
 ):
     sys.modules[f"{__name__}.{_name}"] = _module
 __all__ += ["CHI_UNSPECIFIED", "CHI_TETRAHEDRAL_CW", "CHI_TETRAHEDRAL_CCW",
-            "rdBase", "rdGeometry", "rdChemReactions"]
+            "rdBase", "rdGeometry", "rdChemReactions", "Avalon"]
 del _name, _path, _module, _value

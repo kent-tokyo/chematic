@@ -22,3 +22,9 @@ def test_other_module_paths_name_the_same_objects():
 def test_chiral_tag_constants():
     atom = Chem.MolFromSmiles("CCO").GetAtomWithIdx(0)
     assert atom.GetChiralTag() == Chem.CHI_UNSPECIFIED
+
+
+def test_avalon_module_path():
+    from chematic.rdkit_compat.Avalon import pyAvalonTools
+
+    assert pyAvalonTools.GetAvalonFP(Chem.MolFromSmiles("CCO")).GetNumBits() == 512

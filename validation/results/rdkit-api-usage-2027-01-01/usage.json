@@ -35,13 +35,12 @@
  ],
  "apis_used": 588,
  "apis_used_by_two_or_more": 302,
- "covered_of_those": 174,
- "coverage_percent": 57.6,
+ "covered_of_those": 175,
+ "coverage_percent": 57.9,
  "missing": {
   "rdkit.Chem.AssignStereochemistry": 9,
   "rdkit.Chem.Draw.MolsToGridImage": 7,
   "rdkit.Chem.Draw.rdMolDraw2D.MolDraw2DSVG": 7,
-  "rdkit.Avalon.pyAvalonTools.GetAvalonFP": 6,
   "rdkit.Chem.Pharm2D.Generate.Gen2DFingerprint": 6,
   "rdkit.Chem.rdFingerprintGenerator.GetMorganFeatureAtomInvGen": 6,
   "rdkit.__version__": 6,
@@ -341,6 +340,7 @@
   "rdkit.Chem.rdmolops.GetDistanceMatrix": 2,
   "rdkit.Chem.rdmolops.SanitizeMol": 2,
   "rdkit.DataStructs.TanimotoSimilarity": 2,
-  "rdkit.RDLogger.ERROR": 2
+  "rdkit.RDLogger.ERROR": 2,
+  "rdkit.Avalon.pyAvalonTools.GetAvalonFP": 6
  }
 }
