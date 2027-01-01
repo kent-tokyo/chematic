@@ -189,11 +189,7 @@ pub fn fragment_single_bonds_checked(
 ) -> Result<SingleBondFragmentation, BondFragmentError> {
     validate_cuts(mol, cuts, labels)?;
     let mut output = mol.clone();
-    let mut descending = cuts.to_vec();
-    descending.sort_unstable_by_key(|cut| std::cmp::Reverse(cut.0));
-    for cut in descending {
-        output.remove_bond(cut);
-    }
+    output.remove_bonds(cuts);
     let mut counts = vec![0; mol.atom_count()];
     let mut attachments = Vec::with_capacity(2 * cuts.len());
     for (i, &cut) in cuts.iter().enumerate() {
