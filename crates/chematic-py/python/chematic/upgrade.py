@@ -51,26 +51,31 @@ _PROFILE_140: dict[str, Callable] = {
     "generate_3d": lambda m: m.generate_3d_dreiding(),
 }
 
-#: 1.4.1 results that no call reproduces.
+#: Results of each release that no call reproduces today.
 NOT_REPRODUCIBLE = {
     "1.4.0": (
         "mw of isotope-labelled molecules",
         "fingerprints of SDF, Mol block and Kekulé SMILES input",
         "canonical SMILES of some partly specified dienes",
     ),
+    "1.4.1": ("generate_3d of molecules that ETKDG embeds only from random coordinates",),
 }
+
+#: Calls that differ from the current ones, per release.
+_PROFILES: dict[str, dict[str, Callable]] = {"1.4.0": _PROFILE_140, "1.4.1": {}}
 
 
 def profile(version: str) -> dict[str, Callable]:
     """Functions of a ``chematic.Mol`` giving the defaults of ``version``.
 
-    Only ``"1.4.0"`` is known. :data:`NOT_REPRODUCIBLE` lists what it cannot
-    give. A SMARTS query of that release is the current one with
-    ``use_chirality=False``.
+    ``"1.4.0"`` and ``"1.4.1"`` are known. :data:`NOT_REPRODUCIBLE` lists what
+    they cannot give. A SMARTS query of 1.4.0 is the current one with
+    ``use_chirality=False``. 1.4.1 has the current defaults, so its profile is
+    empty.
     """
-    if version != "1.4.0":
-        raise ValueError(f"unknown profile {version!r}; known: '1.4.0'")
-    return dict(_PROFILE_140)
+    if version not in _PROFILES:
+        raise ValueError(f"unknown profile {version!r}; known: {', '.join(_PROFILES)}")
+    return dict(_PROFILES[version])
 
 
 def _equal(kind: str, stored: str, value, tolerance: float) -> bool:

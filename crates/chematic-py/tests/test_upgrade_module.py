@@ -70,6 +70,8 @@ def test_profile_reproduces_previous_defaults():
     mol = chematic.from_smiles(SULFONAMIDE)
     assert old["tpsa"](mol) == mol.tpsa_including_s_and_p
     assert old["canonical_tautomer"](mol).smiles == mol.native_canonical_tautomer().smiles
+    assert upgrade.profile("1.4.1") == {}
+    assert upgrade.NOT_REPRODUCIBLE["1.4.1"]
     with pytest.raises(ValueError):
         upgrade.profile("0.1.0")
 
