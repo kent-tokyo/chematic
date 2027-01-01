@@ -12,13 +12,9 @@ use std::cmp::Ordering;
 
 use rustc_hash::FxHashMap;
 
-/// Sums over two count vectors from which both coefficients follow.
+/// Sums over two count vectors from which the dot-product coefficient follows.
 #[derive(Default)]
 struct Sums {
-    /// `Σ min(a, b)`
-    min: u64,
-    /// `Σ max(a, b)`
-    max: u64,
     /// `Σ a·b`
     dot: u128,
     /// `Σ a²`
@@ -29,19 +25,9 @@ struct Sums {
 
 impl Sums {
     fn add(&mut self, a: u32, b: u32) {
-        self.min += u64::from(a.min(b));
-        self.max += u64::from(a.max(b));
         self.dot += u128::from(a) * u128::from(b);
         self.a_sq += u128::from(a) * u128::from(a);
         self.b_sq += u128::from(b) * u128::from(b);
-    }
-
-    fn minmax(&self) -> f64 {
-        if self.max == 0 {
-            1.0
-        } else {
-            self.min as f64 / self.max as f64
-        }
     }
 
     fn dot_tanimoto(&self) -> f64 {
@@ -93,7 +79,30 @@ fn merge<K: Ord>(a: &[(K, u32)], b: &[(K, u32)]) -> Sums {
 ///
 /// Each slice must be sorted by id with no id repeated.
 pub fn count_minmax_tanimoto<K: Ord>(a: &[(K, u32)], b: &[(K, u32)]) -> f64 {
-    merge(a, b).minmax()
+    debug_assert!(a.windows(2).all(|w| w[0].0 < w[1].0));
+    debug_assert!(b.windows(2).all(|w| w[0].0 < w[1].0));
+
+    // Only the shared ids need comparing: Σ max = Σ a + Σ b − Σ min.
+    let total = |counts: &[(K, u32)]| -> u64 { counts.iter().map(|&(_, n)| u64::from(n)).sum() };
+    let mut shared = 0u64;
+    let (mut i, mut j) = (0, 0);
+    while i < a.len() && j < b.len() {
+        match a[i].0.cmp(&b[j].0) {
+            Ordering::Less => i += 1,
+            Ordering::Greater => j += 1,
+            Ordering::Equal => {
+                shared += u64::from(a[i].1.min(b[j].1));
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    let union = total(a) + total(b) - shared;
+    if union == 0 {
+        1.0
+    } else {
+        shared as f64 / union as f64
+    }
 }
 
 /// Dot-product (continuous) Tanimoto, `a·b / (|a|² + |b|² − a·b)`.
