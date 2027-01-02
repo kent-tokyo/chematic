@@ -159,7 +159,10 @@ pub use drug_score::drug_score;
 pub use esol::esol_solubility;
 pub use estate::{estate_all, estate_indices, max_estate, min_estate, sum_estate};
 pub use formula::{FormulaParseError, parse_formula};
-pub use gasteiger::gasteiger_charges;
+pub use gasteiger::{
+    ChargeExtrema, GasteigerError, GasteigerOptions, GasteigerResult, MAX_GASTEIGER_ITERATIONS,
+    gasteiger_charges, gasteiger_charges_with,
+};
 pub use genotox::{
     GenotoxApplicability, GenotoxConfidence, GenotoxFinding, GenotoxMotifKind,
     GenotoxReactivityReport, genotox_reactivity,

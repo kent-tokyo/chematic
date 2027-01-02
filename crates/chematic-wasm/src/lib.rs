@@ -71,6 +71,8 @@ mod ccd;
 pub use ccd::*;
 mod resonance;
 pub use resonance::*;
+mod gasteiger;
+pub use gasteiger::*;
 mod checked_matrices;
 mod chemdraw;
 mod dlpoly;

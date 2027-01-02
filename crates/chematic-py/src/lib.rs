@@ -52,6 +52,7 @@ mod fingerprint_similarity;
 mod fold_density;
 mod force_field;
 mod formats;
+mod gasteiger;
 mod graph_features;
 mod lammps;
 mod misc;
@@ -355,7 +356,8 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 fn register_lookup_modules(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    resolver::register(m)
+    resolver::register(m)?;
+    gasteiger::register(m)
 }
 
 fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {
