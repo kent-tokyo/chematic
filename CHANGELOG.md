@@ -25,6 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and as `chematic.bulk` matrices.
 - The Gobbi-Poppinger 2D pharmacophore fingerprint (`gobbi_pharm2d`), with the
   same bits as RDKit's `Gobbi_Pharm2D.factory`.
+- The 1613 Mordred 2D descriptors (`chematic_chem::mordred`, `Mol.mordred()`),
+  following mordredcommunity 2.1.0, and the 213 3D ones from coordinates
+  (`Mol.mordred_3d(coords)`).
 - `chematic-fp`: exact MinMax and dot-product Tanimoto for sparse count
   fingerprints (`count_minmax_tanimoto`, `count_dot_tanimoto`).
 - `chematic-fp`: `fingerprint_quality` reports Morgan collisions, separating

@@ -39,6 +39,7 @@ pub mod isotope_distribution;
 mod isotope_formula;
 mod isotope_grouped;
 mod isotope_sort;
+pub mod mordred;
 pub mod rdkit_sa_score;
 pub use bridgeheads::{Bridgehead, bridgehead_atoms, find_bridgeheads, num_bridgehead_atoms_v3};
 pub use isotope_formula::calc_mol_formula_with_isotopes;

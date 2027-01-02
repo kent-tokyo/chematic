@@ -2189,6 +2189,14 @@ class Mol:
         """Klekota-Roth 4860 substructure keys as 608 bytes, LSB first."""
         ...
 
+    def mordred(self) -> dict[str, float]:
+        """The 1613 Mordred 2D descriptors by name; a missing value is NaN."""
+        ...
+
+    def mordred_3d(self, coords: list[list[float]]) -> dict[str, float]:
+        """The 213 Mordred 3D descriptors; one coordinate row per atom with H."""
+        ...
+
     def gobbi_pharm2d(self) -> list[int]:
         """Set bits (of 39972) of the Gobbi-Poppinger 2D pharmacophore fingerprint."""
         ...

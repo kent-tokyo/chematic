@@ -11,7 +11,7 @@ const ESTATE_BINS: [f64; 10] = [
 const VSA_ESTATE_BINS: [f64; 9] = [4.78, 5.00, 5.410, 5.740, 6.00, 6.07, 6.45, 7.00, 11.0];
 
 /// RDKit's atomic number: 0 for a dummy atom.
-pub(super) fn rdkit_atomic_number(mol: &Molecule, idx: AtomIdx) -> u32 {
+pub(crate) fn rdkit_atomic_number(mol: &Molecule, idx: AtomIdx) -> u32 {
     let atom = mol.atom(idx);
     if atom.wildcard {
         0
@@ -21,7 +21,7 @@ pub(super) fn rdkit_atomic_number(mol: &Molecule, idx: AtomIdx) -> u32 {
 }
 
 /// `PeriodicTable::getNouterElecs` (0 for a dummy atom).
-pub(super) fn n_outer_elecs(anum: u32) -> i32 {
+pub(crate) fn n_outer_elecs(anum: u32) -> i32 {
     match anum {
         1..=118 => i32::from(RDKIT_N_OUTER_ELECS[anum as usize - 1]),
         _ => 0,
@@ -29,7 +29,7 @@ pub(super) fn n_outer_elecs(anum: u32) -> i32 {
 }
 
 /// `Atom::getTotalNumHs()`.
-pub(super) fn total_hs(mol: &Molecule, idx: AtomIdx) -> i32 {
+pub(crate) fn total_hs(mol: &Molecule, idx: AtomIdx) -> i32 {
     let atom = mol.atom(idx);
     if atom.wildcard {
         i32::from(atom.hydrogen_count.unwrap_or(0))
@@ -72,7 +72,7 @@ fn distances(mol: &Molecule) -> Vec<Vec<u32>> {
 }
 
 /// `calcEStateIndices`.
-pub(super) fn estate_indices(mol: &Molecule) -> Vec<f64> {
+pub(crate) fn estate_indices(mol: &Molecule) -> Vec<f64> {
     let n = mol.atom_count();
     let mut is = vec![0.0f64; n];
     for (idx, _) in mol.atoms() {

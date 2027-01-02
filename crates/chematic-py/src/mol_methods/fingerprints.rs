@@ -692,6 +692,35 @@ impl Mol {
         chematic_fp::gobbi_pharm2d(&self.inner)
     }
 
+    /// The 1613 Mordred 2D descriptors by name; a missing value is NaN.
+    fn mordred<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+        let out = pyo3::types::PyDict::new(py);
+        for (name, value) in chematic_chem::mordred::mordred_descriptors(&self.inner) {
+            out.set_item(name, value)?;
+        }
+        Ok(out)
+    }
+
+    /// The 213 Mordred 3D descriptors by name. ``coords`` has one
+    /// ``[x, y, z]`` row (Å) per atom of the molecule with explicit hydrogens.
+    fn mordred_3d<'py>(
+        &self,
+        py: Python<'py>,
+        coords: Vec<[f64; 3]>,
+    ) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+        let values = chematic_chem::mordred::mordred_3d_descriptors(&self.inner, &coords)
+            .ok_or_else(|| {
+                pyo3::exceptions::PyValueError::new_err(
+                    "coords needs one row per atom, hydrogens included",
+                )
+            })?;
+        let out = pyo3::types::PyDict::new(py);
+        for (name, value) in values {
+            out.set_item(name, value)?;
+        }
+        Ok(out)
+    }
+
     /// PubChem keys as a numpy array of shape ``(881,)``, ``dtype=uint8`` (0/1).
     fn pubchem_fp_numpy<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<u8>> {
         let fp = chematic_fp::pubchem_fp(&self.inner);
