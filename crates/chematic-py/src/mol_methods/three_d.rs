@@ -358,6 +358,28 @@ impl Mol {
         chematic_chem::gasteiger_charges(&self.inner)
     }
 
+    /// Gasteiger charges with chosen inputs, plus diagnostics and extrema.
+    ///
+    /// ``parameters`` has one ``(a, b, c)`` or ``None`` (standard) per atom;
+    /// ``initial_charges`` one float per atom. Returns ``charges``,
+    /// ``hydrogen_charges``, ``unparameterized_atoms``, ``non_finite_atoms``,
+    /// ``max``, ``min``, ``max_abs`` and ``min_abs`` (``None`` when a charge
+    /// is not finite). Bad inputs raise ValueError.
+    #[pyo3(signature = (*, iterations=12, parameters=None, initial_charges=None, strict=false))]
+    fn gasteiger_report<'py>(
+        &self,
+        py: Python<'py>,
+        iterations: usize,
+        parameters: Option<Vec<Option<(f64, f64, f64)>>>,
+        initial_charges: Option<Vec<f64>>,
+        strict: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let options = crate::gasteiger::options(iterations, parameters, initial_charges, strict);
+        let result = chematic_chem::gasteiger_charges_with(&self.inner, &options)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        crate::gasteiger::report(py, &result)
+    }
+
     /// CIP stereochemistry assignments — list of ``{"atom_idx": int, "descriptor": str}`` dicts.
     ///
     /// Double-bond descriptors are ``"E"``, ``"Z"``, ``"seqCis"`` or ``"seqTrans"``.

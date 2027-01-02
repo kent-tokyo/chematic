@@ -89,20 +89,197 @@ fn atomic_number(mol: &Molecule, idx: AtomIdx) -> u8 {
 /// Atoms without parameters use RDKit's all-zero fallback, which can make
 /// charges non-finite exactly as in RDKit.
 pub fn gasteiger_charges(mol: &Molecule) -> Vec<f64> {
-    gasteiger_charges_impl(mol, false).unwrap_or_default()
+    gasteiger_charges_with(mol, &GasteigerOptions::default())
+        .map(|r| r.charges)
+        .unwrap_or_default()
 }
 
 /// [`gasteiger_charges`] with RDKit's `throwOnParamFailure=true`: `None`
 /// when an atom has no parameters for its element and hybridization.
 /// Non-finite results must still be checked by the caller.
 pub fn gasteiger_charges_strict(mol: &Molecule) -> Option<Vec<f64>> {
-    gasteiger_charges_impl(mol, true)
+    let options = GasteigerOptions {
+        strict: true,
+        ..GasteigerOptions::default()
+    };
+    gasteiger_charges_with(mol, &options)
+        .ok()
+        .map(|r| r.charges)
 }
 
-fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
+/// Inputs of [`gasteiger_charges_with`]. The default reproduces
+/// [`gasteiger_charges`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct GasteigerOptions {
+    /// Charge-equalization iterations (at most [`MAX_GASTEIGER_ITERATIONS`]).
+    pub iterations: usize,
+    /// `(a, b, c)` of χ(q) = a + b·q + c·q² for each atom, in atom order.
+    /// `None` takes the standard parameters for that atom; an empty list
+    /// takes them for every atom.
+    pub parameters: Vec<Option<(f64, f64, f64)>>,
+    /// Starting charge of each atom, in atom order. `None` starts from the
+    /// formal charges, shared over conjugated atoms as RDKit does.
+    pub initial_charges: Option<Vec<f64>>,
+    /// Fail on an atom that has no parameters instead of using zeros.
+    pub strict: bool,
+}
+
+impl Default for GasteigerOptions {
+    fn default() -> Self {
+        Self {
+            iterations: N_ITER,
+            parameters: Vec::new(),
+            initial_charges: None,
+            strict: false,
+        }
+    }
+}
+
+/// Largest accepted [`GasteigerOptions::iterations`].
+pub const MAX_GASTEIGER_ITERATIONS: usize = 10_000;
+
+/// Charges and diagnostics of one molecule.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GasteigerResult {
+    /// Partial charge of each atom, in atom order.
+    pub charges: Vec<f64>,
+    /// Pooled charge of the implicit hydrogens of each atom.
+    pub hydrogen_charges: Vec<f64>,
+    /// Atoms without parameters, which used zeros.
+    pub unparameterized_atoms: Vec<AtomIdx>,
+    /// Atoms whose charge or hydrogen charge is not finite.
+    pub non_finite_atoms: Vec<AtomIdx>,
+}
+
+/// The four extreme partial charges, as RDKit's `MaxPartialCharge`,
+/// `MinPartialCharge`, `MaxAbsPartialCharge` and `MinAbsPartialCharge`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChargeExtrema {
+    pub max: f64,
+    pub min: f64,
+    /// The larger of `|max|` and `|min|`.
+    pub max_abs: f64,
+    /// The smaller of `|max|` and `|min|`.
+    pub min_abs: f64,
+}
+
+impl GasteigerResult {
+    /// `None` for an empty molecule or when a charge is not finite.
+    pub fn extrema(&self) -> Option<ChargeExtrema> {
+        if self.charges.is_empty() || self.charges.iter().any(|q| !q.is_finite()) {
+            return None;
+        }
+        let max = self.charges.iter().copied().fold(f64::MIN, f64::max);
+        let min = self.charges.iter().copied().fold(f64::MAX, f64::min);
+        Some(ChargeExtrema {
+            max,
+            min,
+            max_abs: max.abs().max(min.abs()),
+            min_abs: max.abs().min(min.abs()),
+        })
+    }
+}
+
+/// An input that [`gasteiger_charges_with`] cannot use.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum GasteigerError {
+    InvalidIterations {
+        value: usize,
+    },
+    /// A per-atom list does not have one entry per atom.
+    Length {
+        field: &'static str,
+        expected: usize,
+        found: usize,
+    },
+    /// A supplied parameter or initial charge is NaN or infinite.
+    NotFinite {
+        field: &'static str,
+        atom: AtomIdx,
+    },
+    /// `strict` was set and an atom has no parameters.
+    MissingParameters {
+        atom: AtomIdx,
+    },
+}
+
+impl std::fmt::Display for GasteigerError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidIterations { value } => write!(f, "invalid iterations: {value}"),
+            Self::Length {
+                field,
+                expected,
+                found,
+            } => write!(f, "{field} needs {expected} entries, found {found}"),
+            Self::NotFinite { field, atom } => {
+                write!(f, "{field} of atom {} is not finite", atom.0)
+            }
+            Self::MissingParameters { atom } => {
+                write!(f, "atom {} has no Gasteiger parameters", atom.0)
+            }
+        }
+    }
+}
+
+impl std::error::Error for GasteigerError {}
+
+fn check_options(n: usize, options: &GasteigerOptions) -> Result<(), GasteigerError> {
+    if options.iterations > MAX_GASTEIGER_ITERATIONS {
+        return Err(GasteigerError::InvalidIterations {
+            value: options.iterations,
+        });
+    }
+    let length = |field, found| {
+        Err(GasteigerError::Length {
+            field,
+            expected: n,
+            found,
+        })
+    };
+    let not_finite = |field, i| {
+        Err(GasteigerError::NotFinite {
+            field,
+            atom: AtomIdx(i as u32),
+        })
+    };
+    let parameters = &options.parameters;
+    if !parameters.is_empty() && parameters.len() != n {
+        return length("parameters", parameters.len());
+    }
+    if let Some(i) = parameters
+        .iter()
+        .position(|p| p.is_some_and(|(a, b, c)| !(a.is_finite() && b.is_finite() && c.is_finite())))
+    {
+        return not_finite("parameters", i);
+    }
+    if let Some(initial) = &options.initial_charges {
+        if initial.len() != n {
+            return length("initial_charges", initial.len());
+        }
+        if let Some(i) = initial.iter().position(|q| !q.is_finite()) {
+            return not_finite("initial_charges", i);
+        }
+    }
+    Ok(())
+}
+
+/// [`gasteiger_charges`] with chosen parameters, starting charges and
+/// iteration count, and a report of what could not be parameterized.
+pub fn gasteiger_charges_with(
+    mol: &Molecule,
+    options: &GasteigerOptions,
+) -> Result<GasteigerResult, GasteigerError> {
     let n = mol.atom_count();
+    check_options(n, options)?;
     if n == 0 {
-        return Some(Vec::new());
+        return Ok(GasteigerResult {
+            charges: Vec::new(),
+            hydrogen_charges: Vec::new(),
+            unparameterized_atoms: Vec::new(),
+            non_finite_atoms: Vec::new(),
+        });
     }
     let view = crate::descriptors::descriptor_aromaticity(mol);
     let view: &Molecule = &view;
@@ -119,9 +296,57 @@ fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
         .map(|i| atomic_number(view, AtomIdx(i as u32)))
         .collect();
 
-    let mut charges = vec![0.0f64; n];
-    split_charge_conjugated(view, &atom_bonds, &z, &mut charges);
+    let charges_in = options.initial_charges.clone();
+    let mut charges = charges_in.unwrap_or_else(|| {
+        let mut split = vec![0.0f64; n];
+        split_charge_conjugated(view, &atom_bonds, &z, &mut split);
+        split
+    });
 
+    let AtomParameters {
+        atm_ps,
+        ion_x,
+        unparameterized_atoms,
+    } = atom_parameters(mol, view, &atom_bonds, &z, options)?;
+    let n_hs: Vec<u32> = (0..n)
+        .map(|i| u32::from(implicit_hcount(view, AtomIdx(i as u32))))
+        .collect();
+    let h_chrg = equalize(
+        &atom_bonds,
+        &atm_ps,
+        &ion_x,
+        &n_hs,
+        options.iterations,
+        &mut charges,
+    );
+    let non_finite_atoms = (0..n)
+        .filter(|&i| !(charges[i].is_finite() && h_chrg[i].is_finite()))
+        .map(|i| AtomIdx(i as u32))
+        .collect();
+    Ok(GasteigerResult {
+        charges,
+        hydrogen_charges: h_chrg,
+        unparameterized_atoms,
+        non_finite_atoms,
+    })
+}
+
+struct AtomParameters {
+    atm_ps: Vec<AbC>,
+    ion_x: Vec<f64>,
+    unparameterized_atoms: Vec<AtomIdx>,
+}
+
+/// χ(q) parameters of every atom: supplied ones, else RDKit's table.
+fn atom_parameters(
+    mol: &Molecule,
+    view: &Molecule,
+    atom_bonds: &[Vec<(usize, BondIdx)>],
+    z: &[u8],
+    options: &GasteigerOptions,
+) -> Result<AtomParameters, GasteigerError> {
+    let n = mol.atom_count();
+    let mut unparameterized_atoms = Vec::new();
     let mut atm_ps: Vec<AbC> = Vec::with_capacity(n);
     let mut ion_x = vec![0.0f64; n];
     for i in 0..n {
@@ -153,23 +378,44 @@ fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
             }
             _ => Mode::Unknown,
         };
-        let p = match params(z[i], mode) {
+        let supplied = options.parameters.get(i).copied().flatten();
+        let p = match supplied.or_else(|| params(z[i], mode)) {
             Some(p) => p,
-            None if strict => return None,
-            None => (0.0, 0.0, 0.0),
+            None if options.strict => {
+                return Err(GasteigerError::MissingParameters { atom: idx });
+            }
+            None => {
+                unparameterized_atoms.push(idx);
+                (0.0, 0.0, 0.0)
+            }
         };
         atm_ps.push(p);
         ion_x[i] = if z[i] == 1 { IONXH } else { p.0 + p.1 + p.2 };
     }
+    Ok(AtomParameters {
+        atm_ps,
+        ion_x,
+        unparameterized_atoms,
+    })
+}
+
+/// The PEOE iterations. Updates `charges` and returns each atom's pooled
+/// hydrogen charge.
+fn equalize(
+    atom_bonds: &[Vec<(usize, BondIdx)>],
+    atm_ps: &[AbC],
+    ion_x: &[f64],
+    n_hs: &[u32],
+    iterations: usize,
+    charges: &mut [f64],
+) -> Vec<f64> {
+    let n = charges.len();
     let h_params = params(1, Mode::Star).expect("hydrogen has parameters");
-    let n_hs: Vec<u32> = (0..n)
-        .map(|i| u32::from(implicit_hcount(view, AtomIdx(i as u32))))
-        .collect();
 
     let mut h_chrg = vec![0.0f64; n];
     let mut energ = vec![0.0f64; n];
     let mut damp = DAMP;
-    for _ in 0..N_ITER {
+    for _ in 0..iterations {
         for aix in 0..n {
             let p = atm_ps[aix];
             energ[aix] = p.0 + charges[aix] * (p.1 + p.2 * charges[aix]);
@@ -196,7 +442,7 @@ fn gasteiger_charges_impl(mol: &Molecule, strict: bool) -> Option<Vec<f64>> {
         }
         damp *= DAMP_SCALE;
     }
-    Some(charges)
+    h_chrg
 }
 
 /// RDKit `setHybridization` as Gasteiger reads it: a square-planar,

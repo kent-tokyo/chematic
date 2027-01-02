@@ -63,6 +63,8 @@ mod error_display_contract;
 mod formula_error_display_contract;
 #[path = "formula_overflow_contract.rs"]
 mod formula_overflow_contract;
+#[path = "gasteiger_inputs_contract.rs"]
+mod gasteiger_inputs_contract;
 #[path = "gasteiger_light_metal_parameters_contract.rs"]
 mod gasteiger_light_metal_parameters_contract;
 #[path = "generated_library_sweep.rs"]

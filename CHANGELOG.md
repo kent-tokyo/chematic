@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Gasteiger charges with inputs: per-atom `(a, b, c)` parameters, initial
+  charges and iteration count, with unparameterized and non-finite atoms and
+  the four charge extrema (`gasteiger_charges_with`, Python
+  `Mol.gasteiger_report` and `gasteiger_reports`, WASM
+  `gasteiger_report_json`). The default charges are unchanged.
 - General resonance enumeration over conjugated systems, ported from RDKit's
   `ResonanceMolSupplier` (BSD-3-Clause): Rust `enumerate_resonance`, Python
   `Mol.resonance_structures` and WASM `resonance_structures_json`, with the

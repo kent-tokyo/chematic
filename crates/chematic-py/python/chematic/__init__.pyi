@@ -3618,6 +3618,17 @@ class Mol:
 
     # -- Sprint 3: charges, structure analysis, 3D shape, conformer tools ----
 
+    def gasteiger_report(
+        self,
+        *,
+        iterations: int = 12,
+        parameters: list[tuple[float, float, float] | None] | None = None,
+        initial_charges: list[float] | None = None,
+        strict: bool = False,
+    ) -> dict:
+        """Gasteiger charges with chosen inputs, diagnostics and extrema."""
+        ...
+
     def gasteiger_charges(self) -> list[float]:
         """Gasteiger–Marsili partial charges, one float per atom of this
         molecule, bit-identical to RDKit's ``ComputeGasteigerCharges``.
@@ -8825,6 +8836,13 @@ def write_dmol3(elements: Sequence[str], positions_bohr: Sequence[Sequence[float
 
 def select_pdb_atoms(text: str, atom_indices: Optional[Sequence[int]] = None, *, allow_metadata_loss: bool = False, max_input_bytes: Optional[int] = None, max_atoms: Optional[int] = None, max_line_len: Optional[int] = None, max_records: Optional[int] = None) -> dict[str, Any]:
     """Select source atom rows without identity perception; None keeps all, [] keeps none."""
+    ...
+
+
+def gasteiger_reports(
+    mols: list[Mol], *, iterations: int = 12, strict: bool = False
+) -> list[dict]:
+    """``Mol.gasteiger_report`` for many molecules, without the GIL."""
     ...
 
 
