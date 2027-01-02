@@ -86,3 +86,25 @@ fn bad_inputs_are_errors() {
         Some(GasteigerError::InvalidIterations { .. })
     ));
 }
+
+#[test]
+fn each_component_keeps_its_supplied_charge() {
+    let mol = parse("CO.CO");
+    for iterations in [0, 1, 12] {
+        let options = GasteigerOptions {
+            iterations,
+            initial_charges: Some(vec![0.5, 0.25, -0.5, -0.25]),
+            ..GasteigerOptions::default()
+        };
+        let result = gasteiger_charges_with(&mol, &options).unwrap();
+        assert!(result.non_finite_atoms.is_empty());
+        let total = |atoms: [usize; 2]| -> f64 {
+            atoms
+                .iter()
+                .map(|&i| result.charges[i] + result.hydrogen_charges[i])
+                .sum()
+        };
+        assert!((total([0, 1]) - 0.75).abs() < 1e-12, "{iterations}");
+        assert!((total([2, 3]) + 0.75).abs() < 1e-12, "{iterations}");
+    }
+}
