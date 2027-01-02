@@ -27,6 +27,8 @@ mod caller_coordinates_unspecified_ez;
 mod canonical_smiles_reaction_product_order;
 #[path = "ccd_contract.rs"]
 mod ccd_contract;
+#[path = "ccd_stereo_modes.rs"]
+mod ccd_stereo_modes;
 #[path = "ccd_token_and_element_refusal_contract.rs"]
 mod ccd_token_and_element_refusal_contract;
 #[path = "cdjson_contract.rs"]

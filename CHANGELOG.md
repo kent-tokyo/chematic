@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- CCD templates with stereochemistry, in four modes: coordinates, coordinates
+  checked against `pdbx_stereo_config`, declared labels, and strict consensus
+  that refuses any declared label the coordinates do not confirm
+  (`CcdComponent::to_molecule_with_stereo`,
+  Python `from_ccd_stereo`, WASM `ccd_stereo_json`). `to_molecule` and
+  `from_ccd` are unchanged.
 - Gasteiger charges with inputs: per-atom `(a, b, c)` parameters, initial
   charges and iteration count, with unparameterized and non-finite atoms and
   the four charge extrema (`gasteiger_charges_with`, Python
