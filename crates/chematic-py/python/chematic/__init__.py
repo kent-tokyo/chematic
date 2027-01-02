@@ -49,6 +49,7 @@ from .chematic import (
     from_mol_block,
     from_inchi,
     gasteiger_reports,
+    resonance_structures_batch,
     standard_inchi_from_mol_block,
     inchi_path_report,
     from_iupac_name,

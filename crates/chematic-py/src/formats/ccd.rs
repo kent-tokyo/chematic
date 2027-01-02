@@ -81,9 +81,10 @@ pub(super) fn from_ccd_stereo<'py>(
 ) -> PyResult<Bound<'py, PyDict>> {
     let mode: CcdStereoMode = mode.parse().map_err(error)?;
     let coordinates: CcdCoordinates = coordinates.parse().map_err(error)?;
-    let record = chematic_mol::parse_ccd_component(text).map_err(error)?;
-    let result = record
-        .to_molecule_with_stereo(mode, coordinates)
+    let result = py
+        .detach(|| {
+            chematic_mol::parse_ccd_component(text)?.to_molecule_with_stereo(mode, coordinates)
+        })
         .map_err(error)?;
     let checks = PyList::empty(py);
     for check in result.checks {

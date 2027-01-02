@@ -207,3 +207,92 @@ fn shared_super_parent_report_contract_matches() {
         }
     }
 }
+
+#[test]
+fn shared_resonance_contract_matches() {
+    let document: Value = serde_json::from_str(FIXTURE).expect("fixture JSON must parse");
+    let contract = &document["resonance_contract"];
+    assert_eq!(contract["schema_version"], 1);
+    for case in contract["cases"].as_array().unwrap() {
+        let smiles = case["smiles"].as_str().unwrap();
+        let flags = case["flags"].as_u64().unwrap();
+        let options = chematic_chem::ResonanceOptions {
+            allow_charge_separation: flags & 2 != 0,
+            kekule_all: flags & 4 != 0,
+            ..Default::default()
+        };
+        let molecule = chematic_smiles::parse(smiles).expect("fixture SMILES must parse");
+        let result = chematic_chem::enumerate_resonance(&molecule, &options).unwrap();
+        let charges: Vec<Vec<i8>> = result
+            .iter()
+            .map(|m| m.atoms().map(|(_, a)| a.charge).collect())
+            .collect();
+        let bond_orders: Vec<Vec<u8>> = result
+            .iter()
+            .map(|m| {
+                m.bonds()
+                    .map(|(_, b)| match b.order {
+                        chematic_core::BondOrder::Double => 2,
+                        chematic_core::BondOrder::Triple => 3,
+                        _ => 1,
+                    })
+                    .collect()
+            })
+            .collect();
+        assert_eq!(
+            serde_json::json!(charges),
+            case["charges"],
+            "charges for {smiles}"
+        );
+        assert_eq!(
+            serde_json::json!(bond_orders),
+            case["bond_orders"],
+            "bond orders for {smiles}"
+        );
+    }
+}
+
+#[test]
+fn shared_gasteiger_report_contract_matches() {
+    let document: Value = serde_json::from_str(FIXTURE).expect("fixture JSON must parse");
+    let contract = &document["gasteiger_report_contract"];
+    assert_eq!(contract["schema_version"], 1);
+    let tolerance = contract["tolerance"].as_f64().unwrap();
+    for case in contract["cases"].as_array().unwrap() {
+        let smiles = case["smiles"].as_str().unwrap();
+        let mut options = chematic_chem::GasteigerOptions::default();
+        if let Some(iterations) = case["options"]["iterations"].as_u64() {
+            options.iterations = iterations as usize;
+        }
+        if let Some(initial) = case["options"]["initial_charges"].as_array() {
+            options.initial_charges = Some(initial.iter().map(|v| v.as_f64().unwrap()).collect());
+        }
+        let molecule = chematic_smiles::parse(smiles).expect("fixture SMILES must parse");
+        let result = chematic_chem::gasteiger_charges_with(&molecule, &options).unwrap();
+        for (key, values) in [
+            ("charges", &result.charges),
+            ("hydrogen_charges", &result.hydrogen_charges),
+        ] {
+            let expected = case[key].as_array().unwrap();
+            assert_eq!(values.len(), expected.len(), "{smiles} {key}");
+            for (a, b) in values.iter().zip(expected) {
+                assert!(
+                    (a - b.as_f64().unwrap()).abs() < tolerance,
+                    "{smiles} {key}"
+                );
+            }
+        }
+        let extrema = result.extrema().unwrap();
+        for (key, value) in [
+            ("max", extrema.max),
+            ("min", extrema.min),
+            ("max_abs", extrema.max_abs),
+            ("min_abs", extrema.min_abs),
+        ] {
+            assert!(
+                (value - case[key].as_f64().unwrap()).abs() < tolerance,
+                "{smiles} {key}"
+            );
+        }
+    }
+}

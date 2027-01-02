@@ -62,7 +62,10 @@
       {"id": "parse_pdb_strict", "contract": "pdb_strict_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-3d/src/pdb.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/source_only_contract.test.mjs"]},
       {"id": "parse_pdbqt", "contract": "pdbqt_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-mol/src/pdbqt.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/source_only_contract.test.mjs"]},
       {"id": "smarts_validity", "contract": "smarts_validity_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-smarts/tests/cross_binding_contract.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/source_only_contract.test.mjs"]},
-      {"id": "reaction_smarts_match", "contract": "reaction_smarts_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-rxn/tests/cross_binding_contract.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/source_only_contract.test.mjs"]}
+      {"id": "reaction_smarts_match", "contract": "reaction_smarts_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-rxn/tests/cross_binding_contract.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/source_only_contract.test.mjs"]},
+      {"id": "enumerate_resonance", "contract": "resonance_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-chem/tests/cross_binding_contract.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/cross_binding_contract.test.mjs"]},
+      {"id": "gasteiger_report", "contract": "gasteiger_report_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-chem/tests/cross_binding_contract.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/cross_binding_contract.test.mjs"]},
+      {"id": "ccd_stereo", "contract": "ccd_stereo_contract", "bindings": ["rust", "python", "node", "wasm"], "test_anchors": ["crates/chematic-mol/tests/cross_binding_adversarial.rs", "crates/chematic-py/tests/test_cross_binding_contract.py", "crates/chematic-wasm/tests/cross_binding_contract.test.mjs"]}
     ]
   },
   "source_only_operations": [],
@@ -752,5 +755,34 @@
     {"id": "cjson-truncated", "format": "cjson", "input": "{\"atoms\":"},
     {"id": "moljson-truncated", "format": "moljson", "input": "{\"atoms\":"},
     {"id": "cdxml-unknown-atomic-number", "format": "cdxml", "input": "<CDXML>\n<fragment>\n<n id=\"1\" Element=\"999\" p=\"0 0\"/>\n</fragment>\n</CDXML>"}
-  ]
+  ],
+  "resonance_contract": {
+    "schema_version": 1,
+    "cases": [
+      {"smiles": "CC(=O)[O-]", "flags": 0, "status": "complete", "structure_count": 2, "charges": [[0, 0, -1, 0], [0, 0, 0, -1]], "bond_orders": [[1, 1, 2], [1, 2, 1]]},
+      {"smiles": "c1ccccc1", "flags": 4, "status": "complete", "structure_count": 2, "charges": [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]], "bond_orders": [[2, 1, 2, 1, 2, 1], [1, 2, 1, 2, 1, 2]]},
+      {"smiles": "NC(N)=[NH2+]", "flags": 0, "status": "complete", "structure_count": 3, "charges": [[1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], "bond_orders": [[2, 1, 1], [1, 2, 1], [1, 1, 2]]},
+      {"smiles": "[CH2+]C=O", "flags": 2, "status": "complete", "structure_count": 1, "charges": [[1, 0, 0]], "bond_orders": [[1, 2]]},
+      {"smiles": "CCO", "flags": 0, "status": "complete", "structure_count": 1, "charges": [[0, 0, 0]], "bond_orders": [[1, 1]]}
+    ]
+  },
+  "gasteiger_report_contract": {
+    "schema_version": 1,
+    "tolerance": 1e-8,
+    "cases": [
+      {"smiles": "CCO", "options": {}, "charges": [-0.041838486, 0.040220582, -0.396663715], "hydrogen_charges": [0.076119875, 0.112139438, 0.210022307], "max": 0.040220582, "min": -0.396663715, "max_abs": 0.396663715, "min_abs": 0.040220582},
+      {"smiles": "CC(=O)[O-]", "options": {"iterations": 6}, "charges": [-0.025174548, 0.038668188, -0.550106058, -0.550106058], "hydrogen_charges": [0.086718476, 0.0, 0.0, 0.0], "max": 0.038668188, "min": -0.550106058, "max_abs": 0.550106058, "min_abs": 0.038668188},
+      {"smiles": "CO.CO", "options": {"iterations": 1, "initial_charges": [0.5, 0.25, -0.5, -0.25]}, "charges": [0.177229595, -0.124953746, -0.050764837, -0.535043656], "hydrogen_charges": [0.43981019, 0.257913961, -0.260766807, 0.0965753], "max": 0.177229595, "min": -0.535043656, "max_abs": 0.535043656, "min_abs": 0.177229595}
+    ]
+  },
+  "ccd_stereo_contract": {
+    "schema_version": 1,
+    "source": "scripts/validation/isomer_truth/tests/fixtures/mini_components.cif",
+    "cases": [
+      {"mode": "coordinates", "coordinates": "ideal", "canonical_smiles": "O=C([C@@](C([H])([H])[H])([H])N([H])[H])O[H]", "checks": [{"atom_ids": ["C2"], "declared": "S", "assigned": "S", "status": "taken"}]},
+      {"mode": "coordinates_checked", "coordinates": "ideal", "canonical_smiles": "O=C([C@@](C([H])([H])[H])([H])N([H])[H])O[H]", "checks": [{"atom_ids": ["C2"], "declared": "S", "assigned": "S", "status": "agree"}]},
+      {"mode": "declared", "coordinates": "ideal", "canonical_smiles": "O=C([C@@](C([H])([H])[H])([H])N([H])[H])O[H]", "checks": [{"atom_ids": ["C2"], "declared": "S", "assigned": "S", "status": "agree"}]},
+      {"mode": "strict_consensus", "coordinates": "ideal", "canonical_smiles": "O=C([C@@](C([H])([H])[H])([H])N([H])[H])O[H]", "checks": [{"atom_ids": ["C2"], "declared": "S", "assigned": "S", "status": "agree"}]}
+    ]
+  }
 }

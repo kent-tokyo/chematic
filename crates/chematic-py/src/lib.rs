@@ -73,6 +73,7 @@ mod reaction_template_set;
 mod reactions;
 mod reports;
 mod resolver;
+mod resonance;
 mod rwmol;
 mod salt_remover;
 mod scaffold_split;
@@ -357,7 +358,8 @@ fn chematic(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
 fn register_lookup_modules(m: &Bound<'_, PyModule>) -> PyResult<()> {
     resolver::register(m)?;
-    gasteiger::register(m)
+    gasteiger::register(m)?;
+    resonance::register(m)
 }
 
 fn register_formats_and_isotopes(m: &Bound<'_, PyModule>) -> PyResult<()> {

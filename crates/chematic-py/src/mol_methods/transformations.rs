@@ -425,7 +425,6 @@ impl Mol {
         max_structures: usize,
         max_steps: usize,
     ) -> PyResult<Bound<'py, PyDict>> {
-        use chematic_chem::ResonanceStatus;
         let options = chematic_chem::ResonanceOptions {
             allow_incomplete_octets,
             allow_charge_separation,
@@ -438,23 +437,7 @@ impl Mol {
         let result = py
             .detach(|| chematic_chem::enumerate_resonance(&self.inner, &options))
             .map_err(|err| PyValueError::new_err(err.to_string()))?;
-        let status = match result.status() {
-            ResonanceStatus::Complete => "complete",
-            ResonanceStatus::StructureLimit => "structure_limit",
-            ResonanceStatus::StepLimit => "step_limit",
-        };
-        let structures = PyList::empty(py);
-        let changes = PyList::empty(py);
-        for (index, structure) in result.iter().enumerate() {
-            structures.append(Mol::bare(structure))?;
-            changes.append(result.changes_stereo_bond(index))?;
-        }
-        let report = PyDict::new(py);
-        report.set_item("structures", structures)?;
-        report.set_item("status", status)?;
-        report.set_item("conjugated_systems", result.conjugated_system_count())?;
-        report.set_item("changes_stereo_bond", changes)?;
-        Ok(report)
+        crate::resonance::report(py, &result)
     }
 
     /// Return the unique stereoisomers of the unspecified centres (C, N, P, S)

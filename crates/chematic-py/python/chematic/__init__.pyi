@@ -8890,6 +8890,21 @@ def gasteiger_reports(
     ...
 
 
+def resonance_structures_batch(
+    mols: list[Mol],
+    *,
+    allow_incomplete_octets: bool = False,
+    allow_charge_separation: bool = False,
+    kekule_all: bool = False,
+    unconstrained_cations: bool = False,
+    unconstrained_anions: bool = False,
+    max_structures: int = 1000,
+    max_steps: int = 20_000_000,
+) -> list[dict]:
+    """``Mol.resonance_structures`` for many molecules, without the GIL."""
+    ...
+
+
 def parse_ccd_json(text: str, *, max_input_bytes: int | None = None, max_atoms: int | None = None, max_bonds: int | None = None) -> str:
     """Single-component CCD record with explicit topology and stereo annotations."""
     ...

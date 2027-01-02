@@ -16,7 +16,7 @@ def test_shared_fixture_schema_is_stable():
     assert _DOCUMENT["schema_version"] == 1
     assert len(_DOCUMENT["fixtures"]) == 4
     operations = _DOCUMENT["operation_manifest"]["operations"]
-    assert len(operations) == 58
+    assert len(operations) == 61
     assert len({operation["id"] for operation in operations}) == len(operations)
     assert all(len(operation["bindings"]) == 4 for operation in operations)
     assert all(operation["test_anchors"] for operation in operations)
@@ -755,3 +755,44 @@ def test_python_rxn_document_contract_is_loss_aware():
     document["steps"][0]["components"][0]["smiles"] = "C>C"
     with pytest.raises(ValueError, match="invalid component"):
         chematic.to_rxn_document_json(json.dumps(document))
+
+
+def test_python_resonance_contract():
+    for case in _DOCUMENT["resonance_contract"]["cases"]:
+        report = chematic.from_smiles(case["smiles"]).resonance_structures(
+            allow_charge_separation=bool(case["flags"] & 2),
+            kekule_all=bool(case["flags"] & 4),
+        )
+        orders = {"Single": 1, "Double": 2, "Triple": 3}
+        assert report["status"] == case["status"]
+        assert [list(m.formal_charge_per_atom()) for m in report["structures"]] == case["charges"]
+        assert [
+            [orders[b["kind"]] for b in m.depict_data()["bonds"]] for m in report["structures"]
+        ] == case["bond_orders"]
+
+
+def test_python_gasteiger_report_contract():
+    contract = _DOCUMENT["gasteiger_report_contract"]
+    tolerance = contract["tolerance"]
+    for case in contract["cases"]:
+        report = chematic.from_smiles(case["smiles"]).gasteiger_report(**case["options"])
+        for key in ("charges", "hydrogen_charges"):
+            assert report[key] == pytest.approx(case[key], abs=tolerance)
+        for key in ("max", "min", "max_abs", "min_abs"):
+            assert report[key] == pytest.approx(case[key], abs=tolerance)
+
+
+def test_python_ccd_stereo_contract():
+    contract = _DOCUMENT["ccd_stereo_contract"]
+    source = Path(__file__).parents[3] / contract["source"]
+    block = source.read_text(encoding="utf-8").split("\ndata_")[0]
+    for case in contract["cases"]:
+        report = chematic.from_ccd_stereo(
+            block, mode=case["mode"], coordinates=case["coordinates"]
+        )
+        assert report["mol"].smiles == case["canonical_smiles"]
+        checks = [
+            {k: c[k] for k in ("atom_ids", "declared", "assigned", "status")}
+            for c in report["checks"]
+        ]
+        assert checks == case["checks"]
