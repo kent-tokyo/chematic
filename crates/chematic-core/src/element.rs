@@ -434,7 +434,7 @@ static ATOMIC_MASSES: [f64; 118] = [
     // Lu       Hf       Ta       W        Re       Os       Ir       Pt       Au       Hg
     174.940768, 179.946549, 180.947885, 183.950931, 186.955751, 191.961479, 192.960837, 194.964791, 196.966569, 201.972326,
     // Tl       Pb       Bi       Po       At       Rn       Fr       Ra       Ac       Th
-    202.972329, 207.982019, 208.980384, 209.000000, 210.000000, 222.000000, 223.000000, 226.000000, 227.000000, 232.038054,
+    204.9744275, 207.982019, 208.980384, 209.000000, 210.000000, 222.000000, 223.000000, 226.000000, 227.000000, 232.038054,
     // Pa       U        Np       Pu       Am       Cm       Bk       Cf       Es       Fm
     231.035884, 238.028915, 237.000000, 244.000000, 243.000000, 247.000000, 247.000000, 251.000000, 252.000000, 257.000000,
     // Md       No       Lr       Rf       Db       Sg       Bh       Hs       Mt       Ds
@@ -446,6 +446,17 @@ static ATOMIC_MASSES: [f64; 118] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn monoisotopic_mass_tracks_the_most_abundant_natural_isotope() {
+        for z in 1..=118 {
+            let element = Element::from_atomic_number(z).unwrap();
+            let abundances = crate::atomic_weight::natural_isotope_abundances(element);
+            if let Some(&(mass, _)) = abundances.iter().max_by(|a, b| a.1.total_cmp(&b.1)) {
+                assert_eq!(element.atomic_mass().round() as u16, mass, "{element:?}");
+            }
+        }
+    }
 
     #[test]
     fn test_roundtrip_symbol() {
