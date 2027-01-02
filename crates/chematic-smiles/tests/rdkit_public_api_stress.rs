@@ -19,7 +19,7 @@ use chematic_smiles::{
     rdkit_tautomer_score,
 };
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 const BROWSER_10K: &str =
     include_str!("../../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi");
 

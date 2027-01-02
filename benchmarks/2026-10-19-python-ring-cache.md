@@ -28,7 +28,7 @@ External non-wins and ineligible comparisons:
 | `num_rings/repeated_use` | cosmolkit | unranked: unequal outputs | — | — |
 | `num_rings/parse_inclusive` | cosmolkit | unranked: unequal outputs | — | — |
 
-COSMolKit ring counts differ on six normal-corpus rows, so its ring lanes are unranked. Selected-operation results cannot establish toolkit-wide superiority. The [published v1.1.8 ASA result](2026-10-19-v118-published-labute-asa-cosmolkit.md) separately retains a COSMolKit first-use tie; a source wheel cannot supersede that package result.
+COSMolKit ring counts differ on six normal-corpus rows, so its ring lanes are unranked. Selected-operation results cannot establish toolkit-wide superiority. The published v1.1.8 ASA result (record removed) separately retains a COSMolKit first-use tie; a source wheel cannot supersede that package result.
 
 ## Source controls
 

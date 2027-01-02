@@ -95,7 +95,7 @@ fn whole_classifier_matches_frozen_code_on_all_corpora() {
     let mut count = 0;
     for path in [
         "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
-        "validation/cosmolkit_comparison/corpora/stress-v1.smi",
+        "validation/stress_corpus/stress-v1.smi",
     ] {
         for (index, line) in std::fs::read_to_string(root.join(path))
             .unwrap()

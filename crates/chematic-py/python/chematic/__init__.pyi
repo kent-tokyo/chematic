@@ -2842,6 +2842,24 @@ class Mol:
         """
         ...
 
+    def resonance_structures(
+        self,
+        *,
+        allow_incomplete_octets: bool = False,
+        allow_charge_separation: bool = False,
+        kekule_all: bool = False,
+        unconstrained_cations: bool = False,
+        unconstrained_anions: bool = False,
+        max_structures: int = 1000,
+        max_steps: int = 20_000_000,
+    ) -> dict:
+        """Enumerate resonance structures as RDKit's ResonanceMolSupplier does.
+
+        Returns structures (Kekulé Mols, most important first), status,
+        conjugated_systems and changes_stereo_bond. Hydrogens never move.
+        """
+        ...
+
     def enumerate_stereoisomers(self) -> list[Mol]:
         """Return the unique stereoisomers of unspecified centres and double
         bonds (C, N, P, S) as Mol objects.

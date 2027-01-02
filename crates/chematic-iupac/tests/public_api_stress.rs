@@ -3,7 +3,7 @@
 use chematic_iupac::{IupacError, name};
 use chematic_smiles::parse;
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 
 #[test]
 fn local_namer_classifies_the_special_chemistry_corpus_without_panicking() {

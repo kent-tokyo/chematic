@@ -79,7 +79,7 @@ CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo build -p chematic-cli --offl
 python3 scripts/compare_openbabel_stereo_formats.py \
   --output /private/tmp/chematic-openbabel-cip-2d.json
 python3 scripts/compare_openbabel_stereo_formats.py \
-  --corpus validation/cosmolkit_comparison/corpora/stress-v1.smi \
+  --corpus validation/stress_corpus/stress-v1.smi \
   --stress-first-unique 300 \
   --output /private/tmp/chematic-openbabel-stress-2d.json
 ```

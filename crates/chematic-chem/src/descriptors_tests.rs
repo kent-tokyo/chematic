@@ -59,7 +59,7 @@ mod tests {
         // smaller 11- and 12-member ring systems.
         let corpus = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../validation/cosmolkit_comparison/corpora/stress-v1.smi"
+            "/../../validation/stress_corpus/stress-v1.smi"
         ));
         let rows: Vec<&str> = corpus.lines().collect();
         assert_eq!(rows.len(), 4072);

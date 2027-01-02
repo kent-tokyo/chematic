@@ -35,7 +35,7 @@ All output TSVs had one million rows, and each arm's whole-output hash was
 `cace2af36f68a6039bf5ab9d4fc5c72a553f57f2485ab7fe7728e7fd9a51313f` in
 all five blocks. The separate row comparators report
 [RDKit vs chematic](rdkit-vs-chematic.json) and
-[RDKit vs COSMolKit](rdkit-vs-cosmolkit.json). A matching SHA-256 is not
+RDKit vs COSMolKit (record removed). A matching SHA-256 is not
 mathematical proof that the underlying bit vectors are identical.
 
 An earlier single run against locally installed RDKit 2025.09.3 yielded one

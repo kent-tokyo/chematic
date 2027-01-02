@@ -68,7 +68,6 @@ scripts/mmff94_provenance/
 
 # internal validation notes and generated diagnostics
 validation/cip_m4a0_traces/
-validation/cosmolkit_comparison/README.md
 validation/platinum/FEASIBILITY.md
 validation/rdkit/README.md
 validation/rdkit_issues/README.md
@@ -89,3 +88,6 @@ crates/chematic-wasm-lite/pkg-node/
 
 # Stray target directories from builds run inside crates/.
 /crates/target/
+
+# Descriptor name lists compiled into chematic-chem.
+!crates/chematic-chem/src/mordred/*.txt

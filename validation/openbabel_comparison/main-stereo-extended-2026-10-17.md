@@ -36,7 +36,7 @@ classifications, tool versions, source revision, binary hashes, and script hash.
 
 ### Disjoint unmarked 3D SDF holdout
 
-The [generator](../cosmolkit_comparison/check_unmarked_3d_stereo.py) selected
+The an earlier development run selected
 70 tetrahedral and 70 alkene identities from the browser 10k corpus with
 seed `20261021`. Its 140 source indices do not overlap the 400 rows in the
 [first](unmarked-3d-browser-holdout-2026-10-17.md) or
@@ -90,7 +90,7 @@ CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo build --offline -j1 \
   -p chematic-cli --bin chematic
 python scripts/compare_openbabel_stereo_formats.py \
   --cli target/debug/chematic \
-  --corpus validation/cosmolkit_comparison/corpora/stress-v1.smi \
+  --corpus validation/stress_corpus/stress-v1.smi \
   --stress-first-unique 1216 --output /tmp/openbabel-2d-1216.json
 python scripts/compare_openbabel_v3000_stereo.py \
   --cli target/debug/chematic \

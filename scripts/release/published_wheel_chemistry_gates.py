@@ -50,7 +50,7 @@ CORPORA = {
     "exposed_10k": ROOT / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
     "chembl_5k": ROOT / "scripts/fixtures/chembl_accuracy_corpus_4999.smi",
 }
-DESCRIPTOR_STRESS = ROOT / "validation/cosmolkit_comparison/corpora/stress-v1.smi"
+DESCRIPTOR_STRESS = ROOT / "validation/stress_corpus/stress-v1.smi"
 REACTANTS_SHA256 = "ac68df7bc3133fa20d39bdf3384a38df0edd09e28032fdc2015322bf9d41119f"
 REQUESTS = ROOT / "validation/biotransformer-requests-400.tsv"
 RULE_FILES = {

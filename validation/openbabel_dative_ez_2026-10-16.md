@@ -49,7 +49,7 @@ measurements.
 
 ## Provenance and checks
 
-- Corpus: `validation/cosmolkit_comparison/corpora/stress-v1.smi`, SHA-256
+- Corpus: `validation/stress_corpus/stress-v1.smi`, SHA-256
   `879166ab5481cac805ecd2d77f37d628383ec124085b90e2ee1659d55ce76277`.
 - Original line 3945 V3000 MOL SHA-256:
   `d3183976cec72f290133b913792a8421184ab005cbd7077c537036396409b734`.
@@ -74,7 +74,7 @@ CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo build --offline \
   -p chematic-cli --bin chematic -j 1
 python3 scripts/compare_openbabel_stereo_formats.py \
   --cli target/debug/chematic \
-  --corpus validation/cosmolkit_comparison/corpora/stress-v1.smi \
+  --corpus validation/stress_corpus/stress-v1.smi \
   --stress-first-unique 1216 \
   --output /private/tmp/chematic-openbabel-stress-all-fixed.json
 ```

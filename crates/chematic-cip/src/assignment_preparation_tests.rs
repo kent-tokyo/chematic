@@ -2,7 +2,7 @@
 use super::*;
 const CORPORA: [&str; 2] = [
     include_str!("../../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"),
-    include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi"),
+    include_str!("../../../validation/stress_corpus/stress-v1.smi"),
 ];
 
 fn eager(mol: &Molecule, budget: CipBudget) -> Result<AccurateCipAssignment, CipCompareError> {

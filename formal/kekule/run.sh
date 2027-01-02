@@ -24,7 +24,7 @@ for corpus in \
   scripts/fixtures/nci_first_5k_smiles_only.smi \
   scripts/fixtures/descriptor_census_corpus.smi \
   validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
-  validation/cosmolkit_comparison/corpora/stress-v1.smi \
+  validation/stress_corpus/stress-v1.smi \
   validation/rdkit_accuracy_split_v2/development.smi \
   validation/rdkit_accuracy_split_v2/exposed_holdout.smi; do
   echo "== $corpus"
@@ -39,7 +39,7 @@ for corpus in \
   scripts/fixtures/nci_first_5k_smiles_only.smi \
   scripts/fixtures/descriptor_census_corpus.smi \
   validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
-  validation/cosmolkit_comparison/corpora/stress-v1.smi \
+  validation/stress_corpus/stress-v1.smi \
   validation/rdkit_accuracy_split_v2/development.smi \
   validation/rdkit_accuracy_split_v2/exposed_holdout.smi; do
   echo "== roundtrip: $corpus"

@@ -69,6 +69,8 @@ mod lpmd;
 pub use lpmd::*;
 mod ccd;
 pub use ccd::*;
+mod resonance;
+pub use resonance::*;
 mod checked_matrices;
 mod chemdraw;
 mod dlpoly;

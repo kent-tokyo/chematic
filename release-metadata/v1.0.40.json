@@ -81,18 +81,6 @@
   "benchmarks": {
     "historical": [
       {
-        "path": "benchmarks/2026-10-09-cosmolkit-parity-2.md",
-        "status": "historical",
-        "versions": [
-          "v1.0.40 source candidate",
-          "RDKit 2026.03.1",
-          "COSMolKit 0.3.0"
-        ],
-        "commit": "fc1df71b",
-        "corpus": "ChEMBL 5k, RDKit.js 10k, generated non-tetrahedral structures and operation-specific parity cohorts",
-        "hardware": "recorded Linux x86-64 source lane"
-      },
-      {
         "path": "benchmarks/2026-10-08-754-734-followups-batch24.md",
         "status": "historical",
         "versions": [

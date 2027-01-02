@@ -51,7 +51,7 @@ With RDKit 2026.09.1 and Open Babel 3.2.1 installed, build the CLI and run:
 cargo build -p chematic-cli
 python3 scripts/compare_openbabel_stereo_formats.py \
   --cli target/debug/chematic --obabel /opt/homebrew/bin/obabel \
-  --corpus validation/cosmolkit_comparison/corpora/stress-v1.smi \
+  --corpus validation/stress_corpus/stress-v1.smi \
   --stress-first-unique 1216 --output /tmp/openbabel-2d-1216.json
 ```
 

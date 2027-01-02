@@ -50,7 +50,7 @@ fn reordered_rotor_predicates_keep_every_pinned_pair() {
         )),
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../validation/cosmolkit_comparison/corpora/stress-v1.smi"
+            "/../../validation/stress_corpus/stress-v1.smi"
         )),
     ];
     let mut rows = 0;

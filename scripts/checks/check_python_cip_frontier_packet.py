@@ -110,7 +110,11 @@ def check(packet, *, verify_current_source=False):
     assert correctness['raw_file_sha256']['baseline'] == correctness['raw_file_sha256']['candidate']
     assert post['cip_output_sha256'] == correctness['raw_file_sha256']['candidate']
     for name, value in correctness['corpus_sha256'].items():
-        assert digest((ROOT / name).read_bytes()) == value
+        # The packet records where a corpus was when it was measured.
+        path = ROOT / name
+        if not path.exists():
+            path = ROOT / 'validation/stress_corpus' / path.name
+        assert digest(path.read_bytes()) == value
     for op in OPS:
         for arm in ('baseline', 'rdkit'):
             gate = report['agreement'][op][arm]

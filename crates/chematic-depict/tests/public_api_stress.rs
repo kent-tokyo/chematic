@@ -7,7 +7,7 @@ use chematic_depict::*;
 use chematic_rxn::parse_reaction;
 use chematic_smiles::parse;
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 
 #[test]
 fn vector_depiction_surface_handles_special_chemistry_and_styles() {

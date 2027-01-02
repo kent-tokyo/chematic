@@ -12,7 +12,7 @@ from rdkit import Chem, RDLogger, rdBase
 
 ROOT = Path(__file__).resolve().parents[2]
 RECORD = ROOT / "validation/results/rdkit-cleanup-v1.2.2-source-stress-2026-11-21.json"
-CORPUS = ROOT / "validation/cosmolkit_comparison/corpora/stress-v1.smi"
+CORPUS = ROOT / "validation/stress_corpus/stress-v1.smi"
 
 
 def digest(path):

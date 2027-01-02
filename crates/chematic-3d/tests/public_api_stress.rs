@@ -17,7 +17,7 @@ use chematic_3d::{
 use chematic_smiles::parse;
 use std::collections::HashSet;
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 
 #[test]
 fn public_3d_surface_is_panic_free_on_diverse_stress_structures() {

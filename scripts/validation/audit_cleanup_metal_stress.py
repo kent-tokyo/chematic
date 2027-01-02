@@ -12,7 +12,7 @@ import chematic
 from rdkit import Chem, RDLogger, rdBase
 
 ROOT = Path(__file__).resolve().parents[2]
-CORPUS = ROOT / 'validation/cosmolkit_comparison/corpora/stress-v1.smi'
+CORPUS = ROOT / 'validation/stress_corpus/stress-v1.smi'
 METALS = {3, 4, 11, 12, 13, *range(19, 32), *range(37, 51), *range(55, 84), *range(87, 117)}
 
 

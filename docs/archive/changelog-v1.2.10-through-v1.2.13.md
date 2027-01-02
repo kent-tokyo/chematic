@@ -190,7 +190,7 @@ Historical release notes moved from the main changelog. Relative links were upda
   score ties prefer retained stereo before SMILES order
   (`N=C1NC(=O)CS1` -> `N=c1[nH]c(O)cs1`). 10k corpus rows 3,501-10,000:
   6,497 -> 6,500 / 6,500.
-- COSMolKit comparison harness supports COSMolKit 0.6.x and no longer lets
+- The comparison harness no longer lets
   RDKit MMFF typing mutate the molecule used for the UFF reference.
 - Accurate CIP on dative-bond molecules matches RDKit 2026.09.3
   `rdCIPLabeler`: a dative bond no longer closes a ring for the small-ring
