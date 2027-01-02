@@ -48,6 +48,7 @@ from .chematic import (
     from_smiles_lone_pair_as_hydrogen,
     from_mol_block,
     from_inchi,
+    gasteiger_reports,
     standard_inchi_from_mol_block,
     inchi_path_report,
     from_iupac_name,
