@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- 2D layout: a macrocycle (a ring of 12 or more atoms) whose drawing still
+  has overlapping atoms, crossing or uneven bonds gets a final relaxation,
+  used only when it has fewer of them and keeps every double bond's sides.
+  Other drawings are unchanged.
 - CCD templates with stereochemistry, in four modes: coordinates, coordinates
   checked against `pdbx_stereo_config`, declared labels, and strict consensus
   that refuses any declared label the coordinates do not confirm
