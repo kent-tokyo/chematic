@@ -10,6 +10,11 @@
 //! anions, charge separation, stereochemistry and energy ranking are outside
 //! the scope. Stereo-bearing inputs are rejected instead of silently altered.
 
+mod conjugated;
+pub use conjugated::{
+    Resonance, ResonanceError, ResonanceOptions, ResonanceStatus, enumerate_resonance,
+};
+
 use std::collections::HashSet;
 
 use chematic_core::{AtomIdx, BondIdx, BondOrder, Chirality, Element, Molecule, implicit_hcount};
