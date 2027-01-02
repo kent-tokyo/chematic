@@ -5,12 +5,12 @@ This is a compatibility-contract dashboard, not a universal RDKit parity or spee
 
 - Target version: `1.4.2`
 - Regeneration: deterministic, offline, clean-checkout compatible
-- Contract manifest: `validation/cross_binding_contract.json` (SHA-256 `0b5811ad42e8cf40c51c3acfc7d36a3103f44095f4ad1263d67de95d323eb2ed`)
+- Contract manifest: `validation/cross_binding_contract.json` (SHA-256 `2bcd8d21a3d6e0f0b570f5f46f9cc71ac19d0933e085ba8a91266a77d040a022`)
 - Streaming matrix: `validation/results/cross-engine-matrix-v1.0.13.json` (SHA-256 `84870b6ee1b402327fec33df7fc76cb0f36301f595758d575467066818405330`)
 
 ## Shared binding contract
 
-Operation inventory: `58` currently shared operations; validate with `python3 scripts/checks/check_cross_binding_manifest.py`.
+Operation inventory: `61` currently shared operations; validate with `python3 scripts/checks/check_cross_binding_manifest.py`.
 
 | Area | Checked-in assertions | Status |
 |---|---:|---|
