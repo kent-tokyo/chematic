@@ -207,12 +207,16 @@ def check_current_record(record: dict) -> None:
         assert replay["source_sha256"] == observed_source
         assert replay["corpora"].keys() == {
             "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
-            "validation/stress_corpus/stress-v1.smi",
+            "validation/cosmolkit_comparison/corpora/stress-v1.smi",
         }
         assert replay["corpora"][corpus] == {
             field: current[field] for field in ("corpus_sha256", "source_rows", "source_dump_sha256")
         }
-    assert digest(ROOT / corpus) == record["corpus_sha256"]
+    # Records name a corpus by where it was when measured.
+    path = ROOT / corpus
+    if not path.exists():
+        path = ROOT / "validation" / "stress_corpus" / path.name
+    assert digest(path) == record["corpus_sha256"]
 
     # Cleanup retains its historical field names for compatibility.
     cleanup = dict(record)

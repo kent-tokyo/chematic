@@ -14,7 +14,7 @@
     }
   },
   "schema_version": 1,
-  "source_commit": "e4204087c4ed2611a25136aa76908e673c9f6666",
+  "source_commit": "a8180b3e0b8c240292972e99f6d991cf2f151505",
   "source_sha256": {
     "crates/chematic-chem/src/standardize.rs": "b3141bdea53f6d169c2264045428034f571583027a7b5b0e1de26caa3a7c979c",
     "crates/chematic-chem/src/standardize/pipeline.rs": "05487fd30937369ad52200d8c0a7fa963c99b5927cf23185543a48faac73c08b",
@@ -29,6 +29,6 @@
     "crates/chematic-smiles/src/lib.rs": "a93ed66b2957528e0a1489e5eceebad748d00f9e68f3099c566084af89ec35f6",
     "crates/chematic-smiles/src/rdkit/mod.rs": "95ade1c36001a0ed4cbc7c1f6945f3676e59661b14955d6488185e14762bf42f",
     "crates/chematic-smiles/src/rdkit/cleanup_write.rs": "ba475b91bbfbd5e7a59b88a76f97e354833a619e37e0616e1df0eb7563249ca3",
-    "scripts/rdkit_cleanup_source_gate.py": "feb13facdce55a4fcb753669d05e232ad37af0dedf21475949a7c6de30a01e96"
+    "scripts/rdkit_cleanup_source_gate.py": "3734e065205a4b3bd567d47c4566d25ac08560565f66d76510851b41827baca8"
   }
 }
