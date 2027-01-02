@@ -9,7 +9,7 @@
 //! reports it. Eigenvalue descriptors (`BCUT2D_*`, `Ipc`, `AvgIpc`) agree to
 //! rounding rather than bit for bit, since RDKit uses Eigen's solver.
 
-mod estate;
+pub(crate) mod estate;
 mod fragments;
 pub(crate) mod spectral;
 pub(crate) use spectral::ipc_and_avg;

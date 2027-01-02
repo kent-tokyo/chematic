@@ -222,3 +222,31 @@ fn strict_consensus_leaves_undeclared_sites_unspecified() {
             .all(|c| c.status == CcdStereoStatus::Undeclared && c.assigned.is_none())
     );
 }
+
+/// Moving the coordinates keeps every label. A mirror image flips R/S, which
+/// strict consensus then reports, and keeps E/Z.
+#[test]
+fn rigid_motions_keep_labels_and_mirrors_flip_only_centres() {
+    for (smiles, mirrored_conflicts) in [("F[C@](Cl)(Br)I", true), ("C/C=C/C", false)] {
+        let (component, expected) = template(smiles);
+        let moved = |sign: f64| {
+            let mut copy = component.clone();
+            for atom in &mut copy.atoms {
+                let [x, y, z] = atom.ideal_coordinates.unwrap();
+                // An axis cycle (a proper rotation), a mirror when `sign` is
+                // -1, and a shift.
+                atom.ideal_coordinates = Some([sign * y + 3.0, z - 2.0, x + 1.0]);
+            }
+            copy.to_molecule_with_stereo(CcdStereoMode::StrictConsensus, CcdCoordinates::Ideal)
+        };
+        assert_eq!(labels(&moved(1.0).unwrap().molecule), expected, "{smiles}");
+        match moved(-1.0) {
+            Err(CcdError::StereoConflict { .. }) => assert!(mirrored_conflicts, "{smiles}"),
+            Ok(result) => {
+                assert!(!mirrored_conflicts, "{smiles}");
+                assert_eq!(labels(&result.molecule), expected, "{smiles}");
+            }
+            Err(other) => panic!("{smiles}: {other}"),
+        }
+    }
+}

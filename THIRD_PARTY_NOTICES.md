@@ -8,6 +8,67 @@ covered by ordinary Cargo license metadata.
 The project's copyright holder is Kentaro Tanabe (kent-tokyo). See `NOTICE` for the
 project attribution notice; the third-party notices below remain separate.
 
+## PubChem and Klekota-Roth substructure key tables
+
+`crates/chematic-fp/src/substructure_keys/klekota_roth.smarts` and
+`pubchem.smarts` are the SMARTS definitions distributed with
+scikit-fingerprints 2.1.0 (MIT License, Copyright (c) 2023-2025 the
+scikit-fingerprints developers), which follow
+the Chemistry Development Kit fingerprinters, the PubChem Substructure
+Fingerprint specification and J. Klekota and F. P. Roth, *Bioinformatics* 24,
+2518 (2008). The `S(-O)(=O)` pattern of `pubchem.smarts` is changed to also
+match a sulfonyl group, as PubChem's fingerprints do.
+Source: https://github.com/scikit-fingerprints/scikit-fingerprints
+
+```
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Mordred descriptor definitions
+
+`crates/chematic-chem/src/mordred.rs` and `mordred/` reimplement the 2D
+descriptors of mordredcommunity 2.1.0 (BSD-3-Clause) and use its descriptor
+names and atomic property tables. The symmetric eigen solver in
+`mordred/eigen.rs` follows the public-domain JAMA `tred2`/`tql2`.
+Source: https://github.com/JacksonBurns/mordred-community
+
+```
+Copyright (c) 2023, Jackson Burns and the mordredcommunity Team
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+## Gobbi-Poppinger pharmacophore definitions
+
+The feature SMARTS and distance bins in `crates/chematic-fp/src/gobbi.rs` follow
+`rdkit/Chem/Pharm2D/Gobbi_Pharm2D.py` of RDKit (BSD-3-Clause).
+Source: https://github.com/rdkit/rdkit
+
 ## scikit-image classic marching-cubes table
 
 `crates/chematic-surface/src/classic_table.rs` is decoded from the

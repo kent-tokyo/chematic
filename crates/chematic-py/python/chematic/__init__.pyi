@@ -2181,6 +2181,34 @@ class Mol:
         """
         ...
 
+    def pubchem_fp(self) -> bytes:
+        """PubChem (CACTVS) 881 substructure keys as 111 bytes, LSB first."""
+        ...
+
+    def klekota_roth(self) -> bytes:
+        """Klekota-Roth 4860 substructure keys as 608 bytes, LSB first."""
+        ...
+
+    def mordred(self) -> dict[str, float]:
+        """The 1613 Mordred 2D descriptors by name; a missing value is NaN."""
+        ...
+
+    def mordred_3d(self, coords: list[list[float]]) -> dict[str, float]:
+        """The 213 Mordred 3D descriptors; one coordinate row per atom with H."""
+        ...
+
+    def gobbi_pharm2d(self) -> list[int]:
+        """Set bits (of 39972) of the Gobbi-Poppinger 2D pharmacophore fingerprint."""
+        ...
+
+    def pubchem_fp_numpy(self) -> ndarray:
+        """PubChem keys as a ``(881,)`` ``uint8`` array of 0/1."""
+        ...
+
+    def klekota_roth_numpy(self) -> ndarray:
+        """Klekota-Roth keys as a ``(4860,)`` ``uint8`` array of 0/1."""
+        ...
+
     def maccs(self) -> bytes:
         """MACCS 166-bit keys as bytes (21 bytes, LSB-first)."""
         ...
@@ -7817,7 +7845,7 @@ class bulk:
         ...
 
     @staticmethod
-    def ecfp4(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+    def ecfp4(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
         """Compute ECFP4 fingerprints in parallel.
 
         Returns:
@@ -7828,7 +7856,7 @@ class bulk:
         ...
 
     @staticmethod
-    def maccs(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+    def maccs(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
         """Compute MACCS 166-bit fingerprints in parallel.
 
         Returns:
@@ -7836,6 +7864,22 @@ class bulk:
             Invalid SMILES are skipped; with ``keep_invalid=True`` there is one
             row per input and an invalid SMILES gives zeros.
         """
+        ...
+
+    @staticmethod
+    def mordred(molecules: list[str | Mol]) -> tuple[list[str], ndarray, list[bool]]:
+        """Mordred 2D descriptors in parallel: names, ``(N, 1613)`` values and a
+        flag per row (a SMILES that does not parse gives NaN)."""
+        ...
+
+    @staticmethod
+    def pubchem_fp(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
+        """PubChem 881 keys in parallel, shape ``(N, 881)``, ``uint8``."""
+        ...
+
+    @staticmethod
+    def klekota_roth(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
+        """Klekota-Roth keys in parallel, shape ``(N, 4860)``, ``uint8``."""
         ...
 
     @staticmethod
