@@ -125,6 +125,8 @@ mod rdkit_tpsa_sign;
 mod renumber_stereo_contract;
 #[path = "replace_substructs_error_display_contract.rs"]
 mod replace_substructs_error_display_contract;
+#[path = "resonance_general_contract.rs"]
+mod resonance_general_contract;
 #[path = "salt_catalog_contract.rs"]
 mod salt_catalog_contract;
 #[path = "scaffold_hetero_hydrogen.rs"]

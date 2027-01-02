@@ -394,6 +394,69 @@ impl Mol {
         Ok(report)
     }
 
+    /// Enumerate resonance structures over all conjugated systems, following
+    /// RDKit's ``ResonanceMolSupplier``.
+    ///
+    /// The keyword flags correspond to RDKit's ``ResonanceFlags``. Returns
+    /// ``structures`` (Kekulé Mol objects, most important first, with the
+    /// input's atom order), ``status`` (``"complete"``, ``"structure_limit"``
+    /// or ``"step_limit"``), ``conjugated_systems`` and
+    /// ``changes_stereo_bond`` (one bool per structure). Hydrogens never
+    /// move. Query atoms or bonds and invalid limits raise ValueError.
+    #[pyo3(signature = (
+        *,
+        allow_incomplete_octets=false,
+        allow_charge_separation=false,
+        kekule_all=false,
+        unconstrained_cations=false,
+        unconstrained_anions=false,
+        max_structures=1000,
+        max_steps=20_000_000,
+    ))]
+    #[allow(clippy::too_many_arguments)]
+    fn resonance_structures<'py>(
+        &self,
+        py: Python<'py>,
+        allow_incomplete_octets: bool,
+        allow_charge_separation: bool,
+        kekule_all: bool,
+        unconstrained_cations: bool,
+        unconstrained_anions: bool,
+        max_structures: usize,
+        max_steps: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        use chematic_chem::ResonanceStatus;
+        let options = chematic_chem::ResonanceOptions {
+            allow_incomplete_octets,
+            allow_charge_separation,
+            kekule_all,
+            unconstrained_cations,
+            unconstrained_anions,
+            max_structures,
+            max_steps,
+        };
+        let result = py
+            .detach(|| chematic_chem::enumerate_resonance(&self.inner, &options))
+            .map_err(|err| PyValueError::new_err(err.to_string()))?;
+        let status = match result.status() {
+            ResonanceStatus::Complete => "complete",
+            ResonanceStatus::StructureLimit => "structure_limit",
+            ResonanceStatus::StepLimit => "step_limit",
+        };
+        let structures = PyList::empty(py);
+        let changes = PyList::empty(py);
+        for (index, structure) in result.iter().enumerate() {
+            structures.append(Mol::bare(structure))?;
+            changes.append(result.changes_stereo_bond(index))?;
+        }
+        let report = PyDict::new(py);
+        report.set_item("structures", structures)?;
+        report.set_item("status", status)?;
+        report.set_item("conjugated_systems", result.conjugated_system_count())?;
+        report.set_item("changes_stereo_bond", changes)?;
+        Ok(report)
+    }
+
     /// Return the unique stereoisomers of the unspecified centres (C, N, P, S)
     /// and double bonds as Mol objects.
     ///

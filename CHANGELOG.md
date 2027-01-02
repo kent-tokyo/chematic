@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- General resonance enumeration over conjugated systems, ported from RDKit's
+  `ResonanceMolSupplier` (BSD-3-Clause): Rust `enumerate_resonance`, Python
+  `Mol.resonance_structures` and WASM `resonance_structures_json`, with the
+  same five flags, structure and step limits, and a status that says when the
+  list is incomplete. Unlike RDKit, output structures never gain or lose
+  hydrogens, so they can differ on atoms left without an octet when incomplete
+  octets or unconstrained cations are requested.
+
 ### Performance
 
 - `pka_acid`, `pka_base` and `pka_both` scan a molecule once and reuse the

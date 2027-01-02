@@ -200,7 +200,8 @@ pub use rdkit_graph::{GraphDescriptorError, ipc_exact, ipc_exact_coefficients};
 pub use recap::{recap_breakable_bond_count, recap_fragment};
 pub use resonance::{
     LocalResonanceError, LocalResonanceLimits, LocalResonanceReport, LocalResonanceStatus,
-    enumerate_local_cation_resonance,
+    Resonance, ResonanceError, ResonanceOptions, ResonanceStatus, enumerate_local_cation_resonance,
+    enumerate_resonance,
 };
 pub use rgroup::{
     LabeledRGroupResult, PreparedRGroupCore, RGroupError, RGroupResult, rgroup_decompose,
