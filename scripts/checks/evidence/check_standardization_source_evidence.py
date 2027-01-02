@@ -207,7 +207,7 @@ def check_current_record(record: dict) -> None:
         assert replay["source_sha256"] == observed_source
         assert replay["corpora"].keys() == {
             "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
-            "validation/cosmolkit_comparison/corpora/stress-v1.smi",
+            "validation/stress_corpus/stress-v1.smi",
         }
         assert replay["corpora"][corpus] == {
             field: current[field] for field in ("corpus_sha256", "source_rows", "source_dump_sha256")

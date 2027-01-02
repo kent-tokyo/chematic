@@ -67,7 +67,7 @@ echo "== canon: real molecules, tetrahedral stereo included (<= 80 atoms)"
 "$harness" canon-smiles 80 \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
   "$root/validation/rdkit_accuracy_split_v2/development.smi" \
-  "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" \
+  "$root/validation/stress_corpus/stress-v1.smi" \
   "$root/validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi" | "$check" canon || status=1
 for seed in 1 2; do
   echo "== orbit: orbit-pruned canonical search against every leaf, seed $seed ($orbit_cases symmetric molecules)"
@@ -77,7 +77,7 @@ echo "== orbit: real molecules (<= 60 atoms)"
 "$harness" orbit-smiles 60 \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
   "$root/validation/rdkit_accuracy_split_v2/development.smi" \
-  "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" \
+  "$root/validation/stress_corpus/stress-v1.smi" \
   "$root/validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi" | "$check" orbit || status=1
 for seed in 1 2; do
   echo "== atom-screen: atom-label bits, seed $seed (fixed cases + $atom_screen_cases random cases)"
@@ -101,7 +101,7 @@ echo "== edit: SMILES corpora"
 "$harness" edit-smiles \
   "$root/scripts/fixtures/chembl_accuracy_corpus_4999.smi" \
   "$root/validation/rdkit_accuracy_split_v2/development.smi" \
-  "$root/validation/cosmolkit_comparison/corpora/stress-v1.smi" | "$check" edit || status=1
+  "$root/validation/stress_corpus/stress-v1.smi" | "$check" edit || status=1
 for seed in 1 2; do
   echo "== mcs: random seed $seed ($mcs_cases cases)"
   "$harness" mcs-random "$seed" "$mcs_cases" | "$check" mcs || status=1

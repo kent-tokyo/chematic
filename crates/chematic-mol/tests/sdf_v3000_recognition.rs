@@ -7,7 +7,7 @@ use chematic_mol::{
 use chematic_smiles::rdkit_canonical_smiles;
 
 const MIXED_SDF: &str =
-    include_str!("../../../validation/cosmolkit_comparison/corpora/mixed-v2000-v3000-v1.sdf");
+    include_str!("../../../validation/stress_corpus/mixed-v2000-v3000-v1.sdf");
 const V3000: &str = "M  END in title\n  chematic\nM  END in comment\n  0  0  0  0  0  0  0  0  0  0999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS 2 1 0 0 0\nM  V30 BEGIN ATOM\nM  V30 1 C 0 0 0 0\nM  V30 2 O 1 0 0 0 CHG=-1\nM  V30 END ATOM\nM  V30 BEGIN BOND\nM  V30 1 1 1 2\nM  V30 END BOND\nM  V30 END CTAB\nM  END\n";
 
 #[test]

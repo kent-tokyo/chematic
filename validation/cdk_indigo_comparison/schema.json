@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/kent-tokyo/chematic/validation/cosmolkit-comparison-v1.json",
+  "$id": "https://github.com/kent-tokyo/chematic/validation/toolkit-comparison-v1.json",
   "title": "chematic direct comparison result",
   "type": "object",
   "required": ["schema_version", "engine", "engine_version", "corpus_sha256", "id", "smiles", "status", "operations"],

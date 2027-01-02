@@ -3,7 +3,7 @@
 ## Input and scoring
 
 The 300 molecules are the two disjoint RDKit 2025.09.3 source-gated sets
-described in [the COSMolKit comparison](../cosmolkit_comparison/unmarked-3d-stereo-2026-10-16.md).
+described in an earlier development run.
 They contain 150 tetrahedral and 150 alkene records. Each embedded molecule
 was written without parity, wedges or CFG and retained only if RDKit reread
 the actual V2000 **and** V3000 blocks with the source's canonical isomeric

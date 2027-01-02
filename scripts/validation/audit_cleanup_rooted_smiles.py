@@ -42,7 +42,7 @@ def main():
     if args.indices:
         if args.all_chemical_differences or args.output is None:
             parser.error("explicit indices require --output and cannot be combined with --all-chemical-differences")
-        corpus = (ROOT / "validation/cosmolkit_comparison/corpora/stress-v1.smi").read_text().splitlines()
+        corpus = (ROOT / "validation/stress_corpus/stress-v1.smi").read_text().splitlines()
         indices = tuple(int(index) for index in args.indices.split(","))
         cases = {index: {"input": corpus[index].split()[0]} for index in indices}
     elif args.all_chemical_differences:

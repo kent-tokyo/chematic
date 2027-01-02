@@ -50,7 +50,7 @@ RDLogger.DisableLog('rdApp.*')
 ROOT = Path(__file__).resolve().parents[2]
 CORPORA = {
     'rdkit-js-10k': ROOT / 'validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi',
-    'stress-v1': ROOT / 'validation/cosmolkit_comparison/corpora/stress-v1.smi',
+    'stress-v1': ROOT / 'validation/stress_corpus/stress-v1.smi',
 }
 LANES = ('cip', 'cip_legacy', 'chiral_centers', 'smiles', 'isomer_count', 'isomers')
 EXAMPLES = 8

@@ -60,7 +60,7 @@ def main() -> None:
     parser.add_argument("--binary", type=Path, default=Path("target/debug/chematic"))
     parser.add_argument(
         "--corpus", type=Path,
-        default=Path("validation/cosmolkit_comparison/corpora/stress-v1.smi"),
+        default=Path("validation/stress_corpus/stress-v1.smi"),
     )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()

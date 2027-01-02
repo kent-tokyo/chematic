@@ -1,5 +1,4 @@
 //! Emit one RDKit-compatible SMILES result per indexed V3000 SDF record.
-//! Used by validation/cosmolkit_comparison/check_sdf_v3000_accuracy.py.
 
 use std::error::Error;
 

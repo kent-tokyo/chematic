@@ -3,7 +3,7 @@ use chematic_mol::{SdfDataset, SdfSelectionError, SdfSelectionLimits};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 const INPUT: &str =
-    include_str!("../../../validation/cosmolkit_comparison/sdf_selections/minimal.sdf");
+    include_str!("../../../validation/sdf_selections/minimal.sdf");
 static NEXT: AtomicU64 = AtomicU64::new(0);
 struct Temp(PathBuf);
 impl Temp {

@@ -16,7 +16,7 @@ import rdkit
 from rdkit import Chem, RDLogger
 
 ROOT = Path(__file__).resolve().parents[2]
-CORPUS = ROOT / "validation/cosmolkit_comparison/corpora/stress-v1.smi"
+CORPUS = ROOT / "validation/stress_corpus/stress-v1.smi"
 
 
 def canonical(mol: Chem.Mol, *, stereo: bool = True) -> str:

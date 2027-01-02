@@ -34,7 +34,7 @@ fn ring_queue_keeps_original_depth_and_membership_on_all_pinned_bonds() {
         )),
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../validation/cosmolkit_comparison/corpora/stress-v1.smi"
+            "/../../validation/stress_corpus/stress-v1.smi"
         )),
     ];
     let sizes = (0..=12).chain([33, 65]).collect::<Vec<_>>();

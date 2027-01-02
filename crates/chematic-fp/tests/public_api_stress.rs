@@ -2,7 +2,7 @@
 
 use chematic_fp::*;
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 
 #[test]
 fn fingerprint_surface_handles_special_chemistry() {

@@ -4,7 +4,7 @@ use chematic_ff::rdkit_mmff::{MmffVariant, RdkitMmffField};
 use chematic_ff::rdkit_uff::RdkitUffField;
 use chematic_ff::*;
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 
 fn linear_coords(atom_count: usize) -> Vec<[f64; 3]> {
     (0..atom_count)

@@ -35,7 +35,7 @@ $PY $ADAPTER --engine chematic --corpus $CORPUS > /tmp/chematic.jsonl
 $PY $ADAPTER --engine indigo --corpus $CORPUS > /tmp/indigo.jsonl
 $JAVA -jar $CDK --corpus $CORPUS > /tmp/cdk.jsonl
 
-$PY validation/cosmolkit_comparison/scorecard.py \
+$PY validation/cdk_indigo_comparison/scorecard.py \
   --result rdkit=/tmp/rdkit.jsonl --result chematic=/tmp/chematic.jsonl \
   --result indigo=/tmp/indigo.jsonl --result cdk=/tmp/cdk.jsonl \
   --reference rdkit --corpus $CORPUS --manifest $MANIFEST \

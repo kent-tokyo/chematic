@@ -112,7 +112,7 @@ fn contiguous_component_facts_match_original() {
         )),
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../validation/cosmolkit_comparison/corpora/stress-v1.smi"
+            "/../../validation/stress_corpus/stress-v1.smi"
         )),
     ];
     let mut rows = 0;

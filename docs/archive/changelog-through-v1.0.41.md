@@ -40,12 +40,6 @@ and public releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.
   `chematic.rdkit_detect_chemistry_problems(smiles)` (DetectChemistryProblems),
   and `chematic.rdkit_reaction_to_smarts` / `rdkit_smarts_to_smarts`
   (ReactionToSmarts, `MolToSmarts(MolFromSmarts(s))`).
-- The COSMolKit comparison harness supports COSMolKit 0.5 alongside 0.3, adds
-  tautomer, reaction, CXSMILES, random/fragment SMILES, chemistry-problem,
-  distance-matrix, gradient and sparse-fingerprint operations, and a generated
-  stress corpus of unusual RDKit-valid SMILES
-  (`validation/cosmolkit_comparison/corpora/stress-v1.smi`). Results:
-  [benchmarks/2026-10-10-cosmolkit-050.md](benchmarks/2026-10-10-cosmolkit-050.md).
 
 ### Changed
 
@@ -109,7 +103,6 @@ and public releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.
   and `Mol.rdkit_bounds_matrix()` (`GetMoleculeBoundsMatrix`). Coordinates are
   bit-identical to `EmbedMolecule(AddHs(m), randomSeed=42)` on the recorded
   Linux x86-64 lane; other platforms may differ by libm last bits.
-- Results: [benchmarks/2026-10-09-cosmolkit-parity-2.md](benchmarks/2026-10-09-cosmolkit-parity-2.md).
 
 ### Changed
 
@@ -201,9 +194,6 @@ and public releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.
   Bit-identical numeric claims are limited to the recorded Linux comparison
   lane; portable tests allow documented last-bit coordinate and minimizer
   differences from the host math library.
-- Added the corpus-scale COSMolKit comparison harness under
-  `validation/cosmolkit_comparison/`; results are recorded in
-  [benchmarks/2026-10-08-cosmolkit-parity.md](benchmarks/2026-10-08-cosmolkit-parity.md).
 
 ### Changed
 

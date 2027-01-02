@@ -81,7 +81,7 @@ fn zero_guard_keeps_exact_cold_and_repeated_tpsa_on_all_pinned_inputs() {
         )),
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../validation/cosmolkit_comparison/corpora/stress-v1.smi"
+            "/../../validation/stress_corpus/stress-v1.smi"
         )),
     ];
     let mut rows = 0;

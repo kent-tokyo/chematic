@@ -2,7 +2,7 @@
 
 use chematic_smarts::*;
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 
 #[test]
 fn matching_surfaces_handle_special_chemistry() {
