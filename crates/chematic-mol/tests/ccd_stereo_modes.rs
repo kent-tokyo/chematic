@@ -203,3 +203,22 @@ fn a_parsed_dictionary_block_agrees_with_its_label() {
     assert_eq!(result.checks[0].atom_ids, ["C2"]);
     assert_eq!(result.checks[0].assigned.as_deref(), Some("S"));
 }
+
+#[test]
+fn strict_consensus_leaves_undeclared_sites_unspecified() {
+    let (mut component, expected) = template("N[C@@H](C)C(=O)O");
+    for atom in &mut component.atoms {
+        atom.stereo_config = Some("N".into());
+    }
+    let strict = component
+        .to_molecule_with_stereo(CcdStereoMode::StrictConsensus, CcdCoordinates::Ideal)
+        .unwrap();
+    assert!(labels(&strict.molecule).is_empty());
+    assert_eq!(strict.checks.len(), expected.len());
+    assert!(
+        strict
+            .checks
+            .iter()
+            .all(|c| c.status == CcdStereoStatus::Undeclared && c.assigned.is_none())
+    );
+}

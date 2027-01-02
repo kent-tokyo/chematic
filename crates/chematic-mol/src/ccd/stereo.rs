@@ -20,8 +20,9 @@ pub enum CcdStereoMode {
     CoordinatesChecked,
     /// Declared labels only; coordinates are not consulted.
     Declared,
-    /// Coordinates and labels must agree everywhere, else
-    /// [`CcdError::StereoConflict`].
+    /// Every declared label must be confirmed by the coordinates, else
+    /// [`CcdError::StereoConflict`]. Sites the coordinates define but nothing
+    /// declares are reported and left unspecified.
     StrictConsensus,
 }
 
@@ -127,14 +128,27 @@ impl CcdComponent {
             let points = self.points(coordinates)?;
             assign_from_points(&mut molecule, &points);
         }
-        let checks = self.checks(&molecule, &declared, mode);
+        let mut checks = self.checks(&molecule, &declared, mode);
         if mode == CcdStereoMode::StrictConsensus {
             let conflicts = checks
                 .iter()
-                .filter(|c| c.status != CcdStereoStatus::Agree)
+                .filter(|c| {
+                    matches!(
+                        c.status,
+                        CcdStereoStatus::Conflict | CcdStereoStatus::Unassigned
+                    )
+                })
                 .count();
             if conflicts != 0 {
                 return Err(CcdError::StereoConflict { conflicts });
+            }
+            // Keep only what both sources state.
+            molecule = self.to_molecule(true)?;
+            assign_declared(&mut molecule, &declared);
+            for check in &mut checks {
+                if check.status == CcdStereoStatus::Undeclared {
+                    check.assigned = None;
+                }
             }
         }
         Ok(CcdStereoMolecule { molecule, checks })
@@ -151,15 +165,18 @@ impl CcdComponent {
             };
             sites.insert(Site::Atom(i as u32), code);
         }
-        // `to_molecule` adds bonds in source order.
+        // `to_molecule` adds bonds in source order. The dictionary also flags
+        // E or Z on some bonds that are not double; those state nothing.
         for (i, bond) in self.bonds.iter().enumerate() {
+            if mol.bond(BondIdx(i as u32)).order != BondOrder::Double {
+                continue;
+            }
             let code = match bond.stereo_config.as_deref() {
                 None | Some("N") => continue,
                 Some("E") => CipCode::E,
                 Some("Z") => CipCode::Z,
                 Some(other) => return Err(unknown_label(other)),
             };
-            debug_assert!(i < mol.bond_count());
             sites.insert(Site::Bond(i as u32), code);
         }
         Ok(sites)
