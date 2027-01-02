@@ -116,6 +116,7 @@ fn register_record_formats(m: &Bound<'_, PyModule>) -> PyResult<()> {
         write_fps_document,
         parse_ccd_json,
         from_ccd,
+        from_ccd_stereo,
         parse_mmcif,
         parse_rdfile,
         write_rdfile,

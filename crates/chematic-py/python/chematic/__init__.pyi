@@ -8855,6 +8855,13 @@ def from_ccd(text: str, *, allow_stereo_loss: bool = False) -> Mol:
     """Explicit CCD graph; unassigned R/S and E/Z require loss consent."""
     ...
 
+def from_ccd_stereo(
+    text: str, *, mode: str = "strict_consensus", coordinates: str = "ideal"
+) -> dict:
+    """CCD molecule with stereochemistry and one check per centre or bond."""
+    ...
+
+
 class FeaturePatternSet:
     """Owned SMARTS feature definitions; maximum 32 patterns.
 

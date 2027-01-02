@@ -8,8 +8,12 @@ use serde::Serialize;
 
 mod fields;
 mod reader;
+mod stereo;
 pub(crate) mod tokens;
 pub use reader::{parse_ccd_component, parse_ccd_component_with_limits};
+pub use stereo::{
+    CcdCoordinates, CcdStereoCheck, CcdStereoMode, CcdStereoMolecule, CcdStereoStatus,
+};
 
 /// Bounds for one CCD data block. The whole dictionary is not a single component.
 #[derive(Debug, Clone, Copy)]
@@ -39,6 +43,14 @@ pub enum CcdError {
     },
     Invalid(String),
     StereoLoss,
+    /// Strict consensus found labels and coordinates that do not agree.
+    StereoConflict {
+        conflicts: usize,
+    },
+    /// A coordinate-based stereo mode met an atom without coordinates.
+    MissingCoordinates {
+        atom_id: String,
+    },
     UnknownCharge {
         atom_id: String,
     },
@@ -48,6 +60,13 @@ impl std::fmt::Display for CcdError {
         match self {
             Self::ResourceLimit { resource, limit } => {
                 write!(f, "CCD {resource} exceeds limit {limit}")
+            }
+            Self::StereoConflict { conflicts } => write!(
+                f,
+                "CCD coordinates and stereo labels disagree at {conflicts} site(s)"
+            ),
+            Self::MissingCoordinates { atom_id } => {
+                write!(f, "CCD atom {atom_id} has no usable coordinates")
             }
             Self::Invalid(message) => write!(f, "invalid CCD: {message}"),
             Self::UnknownCharge { atom_id } => write!(
