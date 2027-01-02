@@ -7816,7 +7816,7 @@ class bulk:
         ...
 
     @staticmethod
-    def ecfp4(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+    def ecfp4(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
         """Compute ECFP4 fingerprints in parallel.
 
         Returns:
@@ -7827,7 +7827,7 @@ class bulk:
         ...
 
     @staticmethod
-    def maccs(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+    def maccs(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
         """Compute MACCS 166-bit fingerprints in parallel.
 
         Returns:
@@ -7838,12 +7838,18 @@ class bulk:
         ...
 
     @staticmethod
-    def pubchem_fp(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+    def mordred(molecules: list[str | Mol]) -> tuple[list[str], ndarray, list[bool]]:
+        """Mordred 2D descriptors in parallel: names, ``(N, 1613)`` values and a
+        flag per row (a SMILES that does not parse gives NaN)."""
+        ...
+
+    @staticmethod
+    def pubchem_fp(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
         """PubChem 881 keys in parallel, shape ``(N, 881)``, ``uint8``."""
         ...
 
     @staticmethod
-    def klekota_roth(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+    def klekota_roth(smiles: list[str | Mol], keep_invalid: bool = False) -> ndarray:
         """Klekota-Roth keys in parallel, shape ``(N, 4860)``, ``uint8``."""
         ...
 

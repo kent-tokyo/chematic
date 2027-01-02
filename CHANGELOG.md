@@ -27,7 +27,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same bits as RDKit's `Gobbi_Pharm2D.factory`.
 - The 1613 Mordred 2D descriptors (`chematic_chem::mordred`, `Mol.mordred()`),
   following mordredcommunity 2.1.0, and the 213 3D ones from coordinates
-  (`Mol.mordred_3d(coords)`).
+  (`Mol.mordred_3d(coords)`). `chematic.bulk.mordred` computes the 2D set
+  in parallel.
+- `chematic.bulk.ecfp4`, `maccs`, `pubchem_fp` and `klekota_roth` also take
+  `Mol` objects, and build their matrices faster.
 - `chematic-fp`: exact MinMax and dot-product Tanimoto for sparse count
   fingerprints (`count_minmax_tanimoto`, `count_dot_tanimoto`).
 - `chematic-fp`: `fingerprint_quality` reports Morgan collisions, separating

@@ -34,10 +34,6 @@ fn parse_parallel(smiles: &[String]) -> Vec<Option<chematic_core::Molecule>> {
         .collect()
 }
 
-fn bitvec2048_to_bits(fp: &chematic_fp::bitvec::BitVec2048) -> Vec<u8> {
-    (0..2048usize).map(|i| u8::from(fp.get(i))).collect()
-}
-
 /// Parse a list of SMILES strings in parallel.
 ///
 /// Returns a list of ``Mol`` objects (or ``None`` for invalid SMILES).
@@ -53,34 +49,123 @@ pub fn parse(smiles: Vec<String>) -> Vec<Option<Mol>> {
         .collect()
 }
 
-/// One row of `width` bytes per SMILES. An invalid SMILES is dropped, or
-/// written as zeros when `keep_invalid` is set.
-fn fingerprint_matrix<'py>(
-    py: Python<'py>,
-    smiles: &[String],
-    keep_invalid: bool,
-    width: usize,
-    bits: impl Fn(&chematic_core::Molecule) -> Vec<u8> + Sync,
-) -> Bound<'py, PyArray2<u8>> {
-    let rows: Vec<Vec<u8>> = smiles
-        .par_iter()
-        .filter_map(|s| match chematic_smiles::parse(s) {
-            Ok(mol) => Some(bits(&mol)),
-            Err(_) => keep_invalid.then(|| vec![0; width]),
+/// A batch input: a SMILES string, or a molecule already read.
+enum Source<'py> {
+    Smiles(String),
+    Molecule(PyRef<'py, Mol>),
+}
+
+fn sources<'py>(molecules: &[Bound<'py, PyAny>]) -> PyResult<Vec<Source<'py>>> {
+    molecules
+        .iter()
+        .enumerate()
+        .map(|(i, item)| {
+            if let Ok(mol) = item.cast::<Mol>() {
+                Ok(Source::Molecule(mol.try_borrow()?))
+            } else if let Ok(s) = item.extract::<String>() {
+                Ok(Source::Smiles(s))
+            } else {
+                Err(pyo3::exceptions::PyTypeError::new_err(format!(
+                    "molecules[{i}] must be a SMILES string or a chematic.Mol"
+                )))
+            }
+        })
+        .collect()
+}
+
+/// `f` of every input in parallel with the GIL released; `None` where a
+/// SMILES does not parse.
+fn map_molecules<T: Send>(
+    py: Python<'_>,
+    molecules: &[Bound<'_, PyAny>],
+    f: impl Fn(&chematic_core::Molecule) -> T + Send + Sync,
+) -> PyResult<Vec<Option<T>>> {
+    let sources = sources(molecules)?;
+    let inputs: Vec<Result<&str, &chematic_core::Molecule>> = sources
+        .iter()
+        .map(|source| match source {
+            Source::Smiles(s) => Ok(s.as_str()),
+            Source::Molecule(m) => Err(&*m.inner),
         })
         .collect();
-    let n = rows.len();
-    let flat: Vec<u8> = rows.into_iter().flatten().collect();
-    Array2::from_shape_vec((n, width), flat)
+    Ok(py.detach(|| {
+        inputs
+            .par_iter()
+            .map(|input| match input {
+                Ok(s) => chematic_smiles::parse(s).ok().map(|m| f(&m)),
+                Err(m) => Some(f(m)),
+            })
+            .collect()
+    }))
+}
+
+/// One row of `width` 0/1 bytes per input. An invalid SMILES is dropped, or
+/// left as zeros when `keep_invalid` is set.
+fn fingerprint_matrix<'py, F: Send + Sync>(
+    py: Python<'py>,
+    molecules: &[Bound<'py, PyAny>],
+    keep_invalid: bool,
+    width: usize,
+    fingerprint: impl Fn(&chematic_core::Molecule) -> F + Send + Sync,
+    bit: impl Fn(&F, usize) -> bool + Send + Sync,
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
+    let mut fingerprints = map_molecules(py, molecules, fingerprint)?;
+    if !keep_invalid {
+        fingerprints.retain(Option::is_some);
+    }
+    let n = fingerprints.len();
+    let mut flat = vec![0u8; n * width];
+    py.detach(|| {
+        flat.par_chunks_mut(width)
+            .zip(&fingerprints)
+            .for_each(|(row, fp)| {
+                if let Some(fp) = fp {
+                    for (i, byte) in row.iter_mut().enumerate() {
+                        *byte = u8::from(bit(fp, i));
+                    }
+                }
+            });
+    });
+    Ok(Array2::from_shape_vec((n, width), flat)
         .expect("shape mismatch")
-        .into_pyarray(py)
+        .into_pyarray(py))
+}
+
+/// Mordred 2D descriptors for many molecules (SMILES strings and/or
+/// :class:`Mol` objects), computed in parallel.
+///
+/// Returns ``(names, values, valid)``: the 1613 names, a ``float64`` array of
+/// shape ``(len(molecules), 1613)`` and a flag per row. A SMILES that does not
+/// parse gives a row of NaN and ``False``, so rows never shift.
+///
+///     names, values, _ = chematic.bulk.mordred(smiles)
+///     df = pd.DataFrame(values, columns=names)
+#[pyfunction]
+#[allow(clippy::type_complexity)]
+pub fn mordred<'py>(
+    py: Python<'py>,
+    molecules: Vec<Bound<'py, PyAny>>,
+) -> PyResult<(Vec<&'static str>, Bound<'py, PyArray2<f64>>, Vec<bool>)> {
+    let names = chematic_chem::mordred::mordred_names().to_vec();
+    let rows = map_molecules(py, &molecules, |m| {
+        chematic_chem::mordred::mordred_descriptors(m)
+    })?;
+    let mut values = Array2::<f64>::from_elem((rows.len(), names.len()), f64::NAN);
+    for (i, row) in rows.iter().enumerate() {
+        for (j, (_, v)) in row.iter().flatten().enumerate() {
+            values[[i, j]] = *v;
+        }
+    }
+    let valid = rows.iter().map(Option::is_some).collect();
+    Ok((names, values.into_pyarray(py), valid))
 }
 
 // ---------------------------------------------------------------------------
 // bulk.ecfp4 — batch ECFP4 fingerprints as numpy (N, 2048) uint8
 // ---------------------------------------------------------------------------
 
-/// Compute ECFP4 fingerprints for a list of SMILES in parallel.
+/// Compute ECFP4 fingerprints in parallel for a list of SMILES strings and/or
+/// :class:`Mol` objects.
 ///
 /// Returns a numpy array of shape ``(N, 2048)`` with ``dtype=uint8`` (0/1).
 /// Invalid SMILES are silently skipped; ``N`` equals the number of valid molecules.
@@ -98,12 +183,17 @@ fn fingerprint_matrix<'py>(
 #[pyo3(signature = (smiles, keep_invalid = false))]
 pub fn ecfp4<'py>(
     py: Python<'py>,
-    smiles: Vec<String>,
+    smiles: Vec<Bound<'py, PyAny>>,
     keep_invalid: bool,
-) -> Bound<'py, PyArray2<u8>> {
-    fingerprint_matrix(py, &smiles, keep_invalid, 2048, |mol| {
-        bitvec2048_to_bits(&chematic_fp::ecfp4(mol))
-    })
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
+    fingerprint_matrix(
+        py,
+        &smiles,
+        keep_invalid,
+        2048,
+        chematic_fp::ecfp4,
+        |fp, i| fp.get(i),
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -119,13 +209,17 @@ pub fn ecfp4<'py>(
 #[pyo3(signature = (smiles, keep_invalid = false))]
 pub fn maccs<'py>(
     py: Python<'py>,
-    smiles: Vec<String>,
+    smiles: Vec<Bound<'py, PyAny>>,
     keep_invalid: bool,
-) -> Bound<'py, PyArray2<u8>> {
-    fingerprint_matrix(py, &smiles, keep_invalid, 166, |mol| {
-        let fp = chematic_fp::maccs(mol);
-        (0..166usize).map(|i| u8::from(fp.get(i))).collect()
-    })
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
+    fingerprint_matrix(
+        py,
+        &smiles,
+        keep_invalid,
+        166,
+        chematic_fp::maccs,
+        |fp, i| fp.get(i),
+    )
 }
 
 /// PubChem 881 substructure keys for a list of SMILES in parallel, as a numpy
@@ -134,14 +228,18 @@ pub fn maccs<'py>(
 #[pyo3(signature = (smiles, keep_invalid = false))]
 pub fn pubchem_fp<'py>(
     py: Python<'py>,
-    smiles: Vec<String>,
+    smiles: Vec<Bound<'py, PyAny>>,
     keep_invalid: bool,
-) -> Bound<'py, PyArray2<u8>> {
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
     const N: usize = chematic_fp::PUBCHEM_BITS;
-    fingerprint_matrix(py, &smiles, keep_invalid, N, |mol| {
-        let fp = chematic_fp::pubchem_fp(mol);
-        (0..N).map(|i| u8::from(fp.get(i))).collect()
-    })
+    fingerprint_matrix(
+        py,
+        &smiles,
+        keep_invalid,
+        N,
+        chematic_fp::pubchem_fp,
+        |fp, i| fp.get(i),
+    )
 }
 
 /// Klekota-Roth 4860 keys for a list of SMILES in parallel, as a numpy array
@@ -150,14 +248,18 @@ pub fn pubchem_fp<'py>(
 #[pyo3(signature = (smiles, keep_invalid = false))]
 pub fn klekota_roth<'py>(
     py: Python<'py>,
-    smiles: Vec<String>,
+    smiles: Vec<Bound<'py, PyAny>>,
     keep_invalid: bool,
-) -> Bound<'py, PyArray2<u8>> {
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
     const N: usize = chematic_fp::KLEKOTA_ROTH_BITS;
-    fingerprint_matrix(py, &smiles, keep_invalid, N, |mol| {
-        let fp = chematic_fp::klekota_roth(mol);
-        (0..N).map(|i| u8::from(fp.get(i))).collect()
-    })
+    fingerprint_matrix(
+        py,
+        &smiles,
+        keep_invalid,
+        N,
+        chematic_fp::klekota_roth,
+        |fp, i| fp.get(i),
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -616,6 +718,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         maccs,
         pubchem_fp,
         klekota_roth,
+        mordred,
         map4,
         hdf,
         descriptors,
