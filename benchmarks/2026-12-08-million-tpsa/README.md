@@ -28,7 +28,7 @@ Reading lines from disk, writing result rows, process startup, imports and
 cross-product comparison are excluded. This is not total file-to-file time.
 All arms use a single process and the same row order. An initial full run
 captured [chematic](million-chematic-1.tsv.json), [RDKit](million-rdkit-1.tsv.json),
-and [COSMolKit](million-cosmol-1.tsv.json) metadata. Five fresh-process blocks
+and COSMolKit (record removed) metadata. Five fresh-process blocks
 then rotated arm order, verifying each output hash against its initial run.
 The full observations are in [million-pairs.json](million-pairs.json).
 The exact local driver is [run_million_pairs.py](run_million_pairs.py); the
@@ -37,7 +37,7 @@ uses the same worker and rotation. The latter was checked on 100 rows, but was
 not the driver used for the full measurement.
 
 [RDKit vs chematic](rdkit-vs-chematic.json) and
-[RDKit vs COSMolKit](rdkit-vs-cosmolkit.json) show one million agreements,
+RDKit vs COSMolKit (record removed) show one million agreements,
 zero mismatches and zero errors. The chematic and COSMolKit serialized results
 are byte-identical. The maximum absolute RDKit vs chematic TPSA difference was
 1.7763568394002505e-15. Per-row TSV files are not checked in; their hashes are

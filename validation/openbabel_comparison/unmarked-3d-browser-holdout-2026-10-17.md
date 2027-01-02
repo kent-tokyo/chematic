@@ -85,7 +85,7 @@ python validation/openbabel_comparison/check_unmarked_3d_stereo.py \
 ```
 
 Alternatively, regenerate the inputs with
-`validation/cosmolkit_comparison/check_unmarked_3d_stereo.py` using the corpus,
+`a separate RDKit generator (not kept)` using the corpus,
 seed, and category count above.
 
 The RDKit source/reread gate is useful for a controlled reader comparison,

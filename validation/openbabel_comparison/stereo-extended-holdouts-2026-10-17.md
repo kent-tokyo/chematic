@@ -74,11 +74,11 @@ From the repository root, with the pinned dependencies installed:
 cargo build --offline -p chematic-cli --bin chematic
 python3 scripts/compare_openbabel_stereo_formats.py \
   --cli target/debug/chematic \
-  --corpus validation/cosmolkit_comparison/corpora/stress-v1.smi \
+  --corpus validation/stress_corpus/stress-v1.smi \
   --stress-first-unique 1000 --output /tmp/openbabel-stereo-1000.json
 
 cargo build --offline -p chematic-mol --example sdf_v3000_accuracy_dump
-python3 validation/cosmolkit_comparison/check_unmarked_3d_stereo.py \
+python3 a separate RDKit generator (not kept) \
   --corpus validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi \
   --chematic target/debug/examples/sdf_v3000_accuracy_dump \
   --output-prefix /tmp/browser-holdout2 --seed 20261020 --per-category 100 \

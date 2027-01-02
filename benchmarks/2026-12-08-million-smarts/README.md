@@ -41,7 +41,7 @@ produced the same full-output SHA-256
 The last outputs were compared row by row, including the atom count and all
 100 bits, yielding zero differences and zero errors for both
 [RDKit vs chematic](rdkit-vs-chematic.json) and
-[RDKit vs COSMolKit](rdkit-vs-cosmolkit.json). Earlier outputs have matching
+RDKit vs COSMolKit (record removed). Earlier outputs have matching
 hashes rather than retained TSVs. The TSV files are regenerated locally.
 
 ## Mixed general and PAINS queries
@@ -51,7 +51,7 @@ The 100-pattern mixed set has 29 general queries from
 preliminary single run on the first 10,000 molecules found 71,351 matching
 pairs and matching output hashes for all three products. Its per-arm metadata
 is [chematic](mixed-chematic-10k.tsv.json), [RDKit](mixed-rdkit-10k.tsv.json),
-and [COSMolKit](mixed-cosmolkit-10k.tsv.json).
+and COSMolKit (record removed).
 
 The same mixed set was then run on one million molecules in three rotating
 fresh-process blocks with the same timed boundary described above.
@@ -65,7 +65,7 @@ fresh-process blocks with the same timed boundary described above.
 Median paired ratios were 20.923× versus RDKit and 21.529× versus COSMolKit.
 All three arms returned the same 100-bit masks and atom counts for all one
 million rows with zero errors: [RDKit vs chematic](mixed-rdkit-vs-chematic.json)
-and [RDKit vs COSMolKit](mixed-rdkit-vs-cosmolkit.json). There were 7,461,238
+and RDKit vs COSMolKit (record removed). There were 7,461,238
 matching molecule–pattern pairs. All one million molecules had a match because
 `*` is among the patterns. This fixed workload should not be generalized to
 other patterns or a different search API.

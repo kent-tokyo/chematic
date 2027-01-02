@@ -1,6 +1,6 @@
 # Charged wildcard exact-mass correction
 
-The exposed [stress corpus](../validation/cosmolkit_comparison/corpora/stress-v1.smi)
+The exposed [stress corpus](../validation/stress_corpus/stress-v1.smi)
 contains charged dummy atoms. RDKit 2026.09.3 includes the electron-mass
 correction for `[*-]` and `[*+]` in `ExactMolWt`; the original chematic wheel
 returned zero for both. The correction adds or removes electron mass for a

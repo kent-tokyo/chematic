@@ -61,5 +61,5 @@ The package also records the exact Open Babel binary and comparator script
 hashes. Decompress the SDFs, extract each `manifest` from the JSON packet,
 and run `check_unmarked_3d_stereo.py --case MANIFEST SDF` with the built
 `sdf_v3000_accuracy_dump` example. The source-gate script is
-`validation/cosmolkit_comparison/check_unmarked_3d_stereo.py` (`prepare`),
+`a separate RDKit generator (not kept)` (`prepare`),
 and the comparator is `validation/openbabel_comparison/check_unmarked_3d_stereo.py`.

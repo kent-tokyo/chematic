@@ -65,7 +65,7 @@ fn atom_field_boundaries_preserve_zero_nonzero_and_overflow_bytes() {
 fn every_atom_of_normal_and_unusual_corpora_keeps_its_complete_row() {
     let corpora = [
         include_str!("../../../../validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"),
-        include_str!("../../../../validation/cosmolkit_comparison/corpora/stress-v1.smi"),
+        include_str!("../../../../validation/stress_corpus/stress-v1.smi"),
     ];
     let mut parsed = 0;
     for corpus in corpora {

@@ -1,10 +1,10 @@
-"""Original minimal fixtures; see validation/cosmolkit_comparison/sdf_selections."""
+"""Original minimal fixtures; see validation/sdf_selections."""
 from pathlib import Path
 import gc
 import pytest
 import chematic
 
-FIXTURE=Path(__file__).resolve().parents[3]/'validation/cosmolkit_comparison/sdf_selections/minimal.sdf'
+FIXTURE=Path(__file__).resolve().parents[3]/'validation/sdf_selections/minimal.sdf'
 
 @pytest.fixture
 def dataset(tmp_path):

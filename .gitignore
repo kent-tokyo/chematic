@@ -68,7 +68,6 @@ scripts/mmff94_provenance/
 
 # internal validation notes and generated diagnostics
 validation/cip_m4a0_traces/
-validation/cosmolkit_comparison/README.md
 validation/platinum/FEASIBILITY.md
 validation/rdkit/README.md
 validation/rdkit_issues/README.md

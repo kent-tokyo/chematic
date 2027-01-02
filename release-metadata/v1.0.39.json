@@ -97,18 +97,6 @@
         "commit": "fcfb76ed",
         "corpus": "published valence probes and all 40 MCP 2026-07-28 server scenarios",
         "hardware": "record-specific"
-      },
-      {
-        "path": "benchmarks/2026-10-08-cosmolkit-parity.md",
-        "status": "historical",
-        "versions": [
-          "v1.0.38 source candidate",
-          "RDKit 2026.03.1",
-          "COSMolKit 0.3.0"
-        ],
-        "commit": "a8ca103c",
-        "corpus": "ChEMBL 5k, RDKit.js 10k and operation-specific parity cohorts",
-        "hardware": "record-specific"
       }
     ]
   },

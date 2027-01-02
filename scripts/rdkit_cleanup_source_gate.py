@@ -26,7 +26,7 @@ from lib.rdkit_standardization_classification import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CORPUS = ROOT / "validation/cosmolkit_comparison/corpora/stress-v1.smi"
+DEFAULT_CORPUS = ROOT / "validation/stress_corpus/stress-v1.smi"
 
 
 def sha256(path: Path) -> str:

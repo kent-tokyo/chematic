@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPORA = (ROOT / 'validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi',
-           ROOT / 'validation/cosmolkit_comparison/corpora/stress-v1.smi')
+           ROOT / 'validation/stress_corpus/stress-v1.smi')
 
 
 def source_labels(values):

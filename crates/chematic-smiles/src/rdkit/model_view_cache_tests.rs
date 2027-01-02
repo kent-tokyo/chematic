@@ -87,7 +87,7 @@ fn cached_model_matches_frozen_callback_on_pinned_corpora() {
     let mut count = 0;
     for path in [
         "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi",
-        "validation/cosmolkit_comparison/corpora/stress-v1.smi",
+        "validation/stress_corpus/stress-v1.smi",
     ] {
         let corpus = std::fs::read_to_string(root.join(path)).unwrap();
         for line in corpus.lines().filter(|s| !s.trim().is_empty()) {

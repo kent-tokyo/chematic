@@ -3,7 +3,7 @@
 ## Scope
 
 This source-built development comparison reuses the synthetic two-vacancy
-corpora and CheMatic fix described in the [RDKit/COSMolKit report](../cosmolkit_comparison/two-vacancy-nontetra-2026-10-17.md).
+corpora and CheMatic fix described in the an earlier development run.
 RDKit 2025.09.3 accepts every source and supplies the canonical isomeric
 SMILES identity. It then rereads each native writer's output. This measures
 recognition and stereo preservation within these inputs, with RDKit as the
@@ -49,8 +49,8 @@ From the repository root with RDKit 2025.09.3 and Open Babel 3.2.1:
 ```sh
 cargo build --offline -p chematic-smiles --example canonical_roundtrip_dump
 python3 validation/openbabel_comparison/check_two_vacancy_smiles.py \
-  --corpus validation/cosmolkit_comparison/corpora/two-vacancy-nontetra-v1.smi \
-  --corpus validation/cosmolkit_comparison/corpora/two-vacancy-square-planar-v1.smi \
+  --corpus validation/stress_corpus/two-vacancy-nontetra-v1.smi \
+  --corpus validation/stress_corpus/two-vacancy-square-planar-v1.smi \
   --chematic target/debug/examples/canonical_roundtrip_dump \
   --openbabel /opt/homebrew/bin/obabel \
   --output /tmp/two-vacancy-openbabel.json.gz

@@ -212,7 +212,11 @@ def check_current_record(record: dict) -> None:
         assert replay["corpora"][corpus] == {
             field: current[field] for field in ("corpus_sha256", "source_rows", "source_dump_sha256")
         }
-    assert digest(ROOT / corpus) == record["corpus_sha256"]
+    # Records name a corpus by where it was when measured.
+    path = ROOT / corpus
+    if not path.exists():
+        path = ROOT / "validation" / "stress_corpus" / path.name
+    assert digest(path) == record["corpus_sha256"]
 
     # Cleanup retains its historical field names for compatibility.
     cleanup = dict(record)

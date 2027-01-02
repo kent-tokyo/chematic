@@ -17,7 +17,7 @@ add new material beside them rather than moving files.
 | Shared molecule corpora and their manifests | [`benchmark_corpora/`](benchmark_corpora/) |
 | Dataset, holdout and release-gate manifests | [`manifests/`](manifests/) |
 | Frozen independent holdouts | [`trust_holdouts/`](trust_holdouts/) |
-| Comparisons with other toolkits | [`opensmiles_stereo/`](opensmiles_stereo/), [`stereo_omitted_ligand/`](stereo_omitted_ligand/), [`rdkit/`](rdkit/), [`openbabel_comparison/`](openbabel_comparison/), [`cdk_indigo_comparison/`](cdk_indigo_comparison/), [`cosmolkit_comparison/`](cosmolkit_comparison/) |
+| Comparisons with other toolkits | [`opensmiles_stereo/`](opensmiles_stereo/), [`stereo_omitted_ligand/`](stereo_omitted_ligand/), [`rdkit/`](rdkit/), [`openbabel_comparison/`](openbabel_comparison/), [`cdk_indigo_comparison/`](cdk_indigo_comparison/) |
 | Upstream issue reproductions | [`rdkit_issues/`](rdkit_issues/), [`openbabel_issues/`](openbabel_issues/), dated `rdkit-*`/`openbabel-*` directories |
 | Versioned result records (release channels, gates, parity runs) | [`results/`](results/) |
 | Maintainer attestations (for example, unused-data statements for holdouts) | [`attestations/`](attestations/) |

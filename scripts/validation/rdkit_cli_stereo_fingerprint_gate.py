@@ -3,7 +3,7 @@
 Usage: python scripts/validation/rdkit_cli_stereo_fingerprint_gate.py \
     --binary target/debug/chematic \
     --stereo-self-corpus scripts/fixtures/descriptor_census_corpus.smi \
-    --fingerprint-corpus validation/cosmolkit_comparison/corpora/stress-v1.smi
+    --fingerprint-corpus validation/stress_corpus/stress-v1.smi
 
 The optional corpus checks stereo-bearing SMILES against themselves as SMARTS.
 Repeat --fingerprint-corpus to compare Morgan, Pattern, RDK, Topological

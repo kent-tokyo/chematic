@@ -30,7 +30,7 @@ A strict external win requires equivalent output, an unrounded lower bound above
 - `rdkit`: 20/21 comparable operation/boundary lanes pass the strict external rule.
 - `cosmolkit`: 17/18 comparable operation/boundary lanes pass the strict external rule.
 
-COSMolKit ring counts differ on six normal-corpus rows, so all three ring-count boundaries remain unranked against it. Other external non-wins and every raw duration remain in the packet. Seven selected operations on an exposed corpus cannot establish universal superiority. The [published v1.1.8 ASA record](2026-10-19-v118-published-labute-asa-cosmolkit.md) separately retains its COSMolKit first-use tie; this source experiment does not supersede that package result.
+COSMolKit ring counts differ on six normal-corpus rows, so all three ring-count boundaries remain unranked against it. Other external non-wins and every raw duration remain in the packet. Seven selected operations on an exposed corpus cannot establish universal superiority. The published v1.1.8 ASA record (record removed) separately retains its COSMolKit first-use tie; this source experiment does not supersede that package result.
 
 ## Negative source observations
 

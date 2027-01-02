@@ -6,7 +6,7 @@ use chematic_mol::{
 };
 use chematic_smiles::parse;
 
-const STRESS: &str = include_str!("../../../validation/cosmolkit_comparison/corpora/stress-v1.smi");
+const STRESS: &str = include_str!("../../../validation/stress_corpus/stress-v1.smi");
 
 #[test]
 fn mol_writers_and_readers_are_panic_free_on_special_chemistry() {
