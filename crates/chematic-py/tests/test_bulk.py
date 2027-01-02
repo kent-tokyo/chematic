@@ -142,3 +142,24 @@ def test_bulk_rdkit_ecfp4_matches_per_molecule(n_threads):
     assert not matrix[-1].any()
     assert chematic.bulk.rdkit_ecfp4(smiles).shape == (len(SMILES_LIST), 2048)
     assert chematic.bulk.rdkit_ecfp4([]).shape == (0, 2048)
+
+
+def test_fingerprint_matrices_accept_molecules():
+    smiles = ["CCO", "c1ccccc1O"]
+    mols = [chematic.from_smiles(s) for s in smiles]
+    for function in (chematic.bulk.ecfp4, chematic.bulk.maccs, chematic.bulk.klekota_roth):
+        assert (function(mols) == function(smiles)).all()
+        assert (function([mols[0], smiles[1]]) == function(smiles)).all()
+    with pytest.raises(TypeError):
+        chematic.bulk.ecfp4([1])
+
+
+def test_mordred_matrix_matches_the_method():
+    names, values, valid = chematic.bulk.mordred(["CCO", "not a smiles", chematic.from_smiles("CCO")])
+    assert len(names) == 1613 and values.shape == (3, 1613)
+    assert valid == [True, False, True]
+    expected = chematic.from_smiles("CCO").mordred()
+    for row in (0, 2):
+        for name, value in zip(names, values[row]):
+            assert value == expected[name] or (value != value and expected[name] != expected[name])
+    assert (values[1] != values[1]).all()

@@ -88,3 +88,6 @@ crates/chematic-wasm-lite/pkg-node/
 
 # Stray target directories from builds run inside crates/.
 /crates/target/
+
+# Descriptor name lists compiled into chematic-chem.
+!crates/chematic-chem/src/mordred/*.txt
