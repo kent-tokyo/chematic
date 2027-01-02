@@ -84,14 +84,69 @@ pub fn klekota_roth(mol: &Molecule) -> BitVecN {
 }
 
 /// The 881 PubChem substructure keys of `mol`, in the specification's order.
+///
+/// Rings and aromaticity follow what PubChem's own fingerprints show rather
+/// than the text of the specification alone. Cages and some fused hetero
+/// rings can still differ from PubChem.
 pub fn pubchem_fp(mol: &Molecule) -> BitVecN {
     let mut fp = BitVecN::new(PUBCHEM_BITS);
     with_key_view(mol, |view| {
         set_element_bits(view, &mut fp);
         set_ring_bits(view, &mut fp);
-        PUBCHEM_SMARTS.for_each_match(view, |i| fp.set(ELEMENT_BITS + RING_BITS + i));
+        let lactam_free = without_carbonyl_aromaticity(view);
+        PUBCHEM_SMARTS.for_each_match(lactam_free.as_ref().unwrap_or(view), |i| {
+            fp.set(ELEMENT_BITS + RING_BITS + i)
+        });
     });
     fp
+}
+
+/// Whether the atom has a double bond to an oxygen.
+fn carbonyl(mol: &Molecule, idx: chematic_core::AtomIdx) -> bool {
+    mol.neighbors(idx).any(|(next, bond)| {
+        mol.bond(bond).order == BondOrder::Double && mol.atom(next).element.atomic_number() == 8
+    })
+}
+
+/// `mol` with its rings that hold an exocyclic C=O (2-pyridone, uracil) in
+/// Kekulé form, as PubChem's aromaticity sees them; `None` if it has none.
+fn without_carbonyl_aromaticity(mol: &Molecule) -> Option<Molecule> {
+    if !mol
+        .atoms()
+        .any(|(idx, atom)| atom.aromatic && carbonyl(mol, idx))
+    {
+        return None;
+    }
+    let kekule = chematic_core::kekulize(mol).ok()?;
+    let mut keep = vec![false; mol.bond_count()];
+    for ring in chematic_perception::find_symmetrized_sssr(mol).rings() {
+        if ring.iter().any(|&a| carbonyl(mol, a)) {
+            continue;
+        }
+        let bonds: Vec<_> = (0..ring.len())
+            .filter_map(|i| mol.bond_between(ring[i], ring[(i + 1) % ring.len()]))
+            .collect();
+        if bonds.iter().all(|(_, b)| b.order == BondOrder::Aromatic) {
+            for (idx, _) in bonds {
+                keep[idx.0 as usize] = true;
+            }
+        }
+    }
+    let mut builder = chematic_core::MoleculeBuilder::new();
+    for (idx, atom) in mol.atoms() {
+        let mut atom = atom.clone();
+        atom.hydrogen_count = Some(chematic_core::implicit_hcount(mol, idx));
+        atom.aromatic = mol.neighbors(idx).any(|(_, b)| keep[b.0 as usize]);
+        builder.add_atom(atom);
+    }
+    for (idx, bond) in mol.bonds() {
+        let order = match bond.order {
+            BondOrder::Aromatic if !keep[idx.0 as usize] => *kekule.get(&idx)?,
+            order => order,
+        };
+        builder.add_bond(bond.atom1, bond.atom2, order).ok()?;
+    }
+    Some(builder.build())
 }
 
 fn set_element_bits(mol: &Molecule, fp: &mut BitVecN) {
@@ -111,43 +166,98 @@ fn set_element_bits(mol: &Molecule, fp: &mut BitVecN) {
     }
 }
 
-/// Per ring size 0..=10, the seven counts of section 2: all rings; saturated
-/// or aromatic rings that are carbon-only / contain nitrogen / contain a
-/// heteroatom; then the same three for unsaturated non-aromatic rings.
+/// Bound on the path steps spent listing rings; only cages far larger than
+/// drug-like molecules reach it.
+const MAX_RING_STEPS: usize = 200_000;
+
+/// Every simple cycle of 3 to 10 atoms, once. PubChem's "extended" smallest
+/// set of rings behaves this way: naphthalene counts its 10-atom envelope.
+fn small_cycles(mol: &Molecule) -> Vec<Vec<chematic_core::AtomIdx>> {
+    let in_ring = chematic_perception::ring_atom_flags(mol);
+    let mut cycles = Vec::new();
+    let mut steps = 0;
+    let mut path = Vec::with_capacity(10);
+    for start in (0..mol.atom_count()).filter(|&a| in_ring[a]) {
+        path.push(chematic_core::AtomIdx(start as u32));
+        extend_cycle(mol, &in_ring, &mut path, &mut cycles, &mut steps);
+        path.pop();
+    }
+    cycles
+}
+
+/// Grows `path`, whose first atom is the smallest of any cycle it closes.
+fn extend_cycle(
+    mol: &Molecule,
+    in_ring: &[bool],
+    path: &mut Vec<chematic_core::AtomIdx>,
+    cycles: &mut Vec<Vec<chematic_core::AtomIdx>>,
+    steps: &mut usize,
+) {
+    let (first, last) = (path[0], path[path.len() - 1]);
+    for (next, _) in mol.neighbors(last) {
+        if *steps >= MAX_RING_STEPS {
+            return;
+        }
+        *steps += 1;
+        if next == first {
+            // Each cycle is walked in both directions; keep one.
+            if path.len() > 2 && path[1].0 < last.0 {
+                cycles.push(path.clone());
+            }
+        } else if next.0 > first.0
+            && in_ring[next.0 as usize]
+            && path.len() < 10
+            && !path.contains(&next)
+        {
+            path.push(next);
+            extend_cycle(mol, in_ring, path, cycles, steps);
+            path.pop();
+        }
+    }
+}
+
+/// Section 2 as PubChem's own fingerprints set it. Per ring size: all rings;
+/// saturated or aromatic rings that are carbon-only / contain nitrogen /
+/// contain a heteroatom. The specification also names three "unsaturated
+/// non-aromatic" counts, which PubChem's fingerprints never set (cyclohexene
+/// has only "any ring of size 6"), so they stay unset here too.
 fn set_ring_bits(mol: &Molecule, fp: &mut BitVecN) {
     let mut counts = [[0u16; 7]; 11];
     let (mut aromatic_rings, mut hetero_aromatic_rings) = (0u16, 0u16);
-    for ring in chematic_perception::find_symmetrized_sssr(mol).rings() {
+    for ring in small_cycles(mol) {
         let size = ring.len();
-        if !(3..=10).contains(&size) {
-            continue;
-        }
-        let (mut aromatic, mut saturated) = (true, true);
+        let (mut all_aromatic, mut multiple) = (true, false);
         for i in 0..size {
             let order = mol
                 .bond_between(ring[i], ring[(i + 1) % size])
                 .map(|(_, bond)| bond.order);
-            aromatic &= order == Some(BondOrder::Aromatic);
-            saturated &= !matches!(
+            all_aromatic &= order == Some(BondOrder::Aromatic);
+            multiple |= matches!(
                 order,
                 Some(BondOrder::Double | BondOrder::Triple | BondOrder::Quadruple)
             );
         }
+        // PubChem does not call a ring with an exocyclic C=O aromatic
+        // (2-pyridone, uracil).
+        let oxo = ring.iter().any(|&idx| carbonyl(mol, idx));
+        let aromatic = all_aromatic && !oxo;
+        multiple |= all_aromatic && oxo;
         let (mut carbon_only, mut nitrogen, mut hetero) = (true, false, false);
-        for &idx in ring {
+        for &idx in &ring {
             let z = mol.atom(idx).element.atomic_number();
             carbon_only &= z == 6;
             nitrogen |= z == 7;
             hetero |= z != 6 && z != 1;
         }
         let row = &mut counts[size];
-        row[0] += 1;
-        let group = if aromatic || saturated { 1 } else { 4 };
-        row[group] += u16::from(carbon_only);
-        row[group + 1] += u16::from(nitrogen);
-        row[group + 2] += u16::from(hetero);
-        aromatic_rings += u16::from(aromatic);
-        hetero_aromatic_rings += u16::from(aromatic && hetero);
+        row[0] = row[0].saturating_add(1);
+        if aromatic || !multiple {
+            row[1] = row[1].saturating_add(u16::from(carbon_only));
+            row[2] = row[2].saturating_add(u16::from(nitrogen));
+            row[3] = row[3].saturating_add(u16::from(hetero));
+        }
+        aromatic_rings = aromatic_rings.saturating_add(u16::from(aromatic));
+        hetero_aromatic_rings = hetero_aromatic_rings.saturating_add(u16::from(aromatic && hetero));
     }
     let mut bit = ELEMENT_BITS;
     for (size, thresholds) in RING_GROUPS {
@@ -208,6 +318,21 @@ mod tests {
             .filter(|i| (ELEMENT_BITS..ELEMENT_BITS + RING_BITS).contains(i))
             .collect();
         assert_eq!(rings, [178, 180, 181, 255, 256]);
+    }
+
+    #[test]
+    fn ring_bits_follow_pubchem() {
+        let ring_bits = |smiles: &str| -> Vec<usize> {
+            on(&pubchem_fp(&mol(smiles)), PUBCHEM_BITS)
+                .into_iter()
+                .filter(|&i| (ELEMENT_BITS..ELEMENT_BITS + RING_BITS).contains(&i))
+                .collect()
+        };
+        // Values of PubChem's own fingerprints: an unsaturated ring only has
+        // its "any ring" bit.
+        assert_eq!(ring_bits("C1=CCCCC1"), [178]);
+        assert_eq!(ring_bits("C1C=CC=C1"), [143]);
+        assert_eq!(ring_bits("C1#CCCCCCC1"), [227]);
     }
 
     #[test]

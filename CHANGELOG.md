@@ -20,7 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Substructure-key fingerprints: PubChem 881 keys (`pubchem_fp`) and
+- Substructure-key fingerprints: PubChem 881 keys (`pubchem_fp`, checked
+  against PubChem's own fingerprints of 3000 compounds: 2864 identical) and
   Klekota-Roth 4860 keys (`klekota_roth`), in `chematic-fp`, as `Mol` methods
   and as `chematic.bulk` matrices.
 - The Gobbi-Poppinger 2D pharmacophore fingerprint (`gobbi_pharm2d`), with the

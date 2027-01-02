@@ -16,7 +16,8 @@ scikit-fingerprints 2.1.0 (MIT License, Copyright (c) 2023-2025 the
 scikit-fingerprints developers), which follow
 the Chemistry Development Kit fingerprinters, the PubChem Substructure
 Fingerprint specification and J. Klekota and F. P. Roth, *Bioinformatics* 24,
-2518 (2008).
+2518 (2008). The `S(-O)(=O)` pattern of `pubchem.smarts` is changed to also
+match a sulfonyl group, as PubChem's fingerprints do.
 Source: https://github.com/scikit-fingerprints/scikit-fingerprints
 
 ```
