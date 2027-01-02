@@ -223,6 +223,12 @@ fn shared_resonance_contract_matches() {
         };
         let molecule = chematic_smiles::parse(smiles).expect("fixture SMILES must parse");
         let result = chematic_chem::enumerate_resonance(&molecule, &options).unwrap();
+        let status = match result.status() {
+            chematic_chem::ResonanceStatus::Complete => "complete",
+            chematic_chem::ResonanceStatus::StructureLimit => "structure_limit",
+            chematic_chem::ResonanceStatus::StepLimit => "step_limit",
+        };
+        assert_eq!(status, case["status"], "status for {smiles}");
         let charges: Vec<Vec<i8>> = result
             .iter()
             .map(|m| m.atoms().map(|(_, a)| a.charge).collect())
