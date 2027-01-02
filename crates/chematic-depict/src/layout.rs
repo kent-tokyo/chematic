@@ -28,6 +28,7 @@ mod coordination;
 mod forks;
 #[cfg(test)]
 mod issue_912_tests;
+mod macrocycle;
 mod sp_linear;
 mod termini;
 
@@ -310,6 +311,7 @@ pub fn compute_layout(mol: &Molecule) -> Layout {
             &comp_bonds,
             &mut placed,
         );
+        macrocycle::refine(mol, component_atoms, &comp_bonds, &rings, &mut placed);
 
         pack_component(
             component_atoms,

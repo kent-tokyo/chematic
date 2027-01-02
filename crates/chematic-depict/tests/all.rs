@@ -19,6 +19,8 @@ mod issue1280;
 mod issue1393;
 #[path = "large_molecule_contract.rs"]
 mod large_molecule_contract;
+#[path = "macrocycle_refinement.rs"]
+mod macrocycle_refinement;
 #[path = "minimal_dependency_use.rs"]
 mod minimal_dependency_use;
 #[path = "pdf_contract.rs"]
