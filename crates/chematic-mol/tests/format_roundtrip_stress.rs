@@ -8,8 +8,8 @@ use std::path::Path;
 
 #[test]
 fn stress_corpus_writes_and_reparses_every_general_molecular_format() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../validation/stress_corpus/stress-v1.smi");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../validation/stress_corpus/stress-v1.smi");
     let corpus = fs::read_to_string(&path).unwrap();
     let mut checked = 0usize;
 
