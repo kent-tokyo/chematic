@@ -68,7 +68,30 @@ CONTRACT_SECTIONS = {
     "pdbqt_contract",
     "smarts_validity_contract",
     "reaction_smarts_contract",
+    "resonance_contract",
+    "gasteiger_report_contract",
+    "ccd_stereo_contract",
 }
+
+
+TABLE = ROOT / "docs" / "reference" / "binding-operations.md"
+
+
+def render_table(operations: list[dict]) -> str:
+    """The API table: one row per operation shared by all four bindings."""
+    lines = [
+        "# Operations shared by the Rust, Python, Node and WASM bindings",
+        "",
+        "Generated from `validation/cross_binding_contract.json` by",
+        "`python3 scripts/checks/check_cross_binding_manifest.py --write-table`.",
+        "Each operation has fixtures that the binding tests share. Public APIs not",
+        "listed here are not covered by a shared fixture.",
+        "",
+        "| Operation | Contract |",
+        "| --- | --- |",
+    ]
+    lines += [f"| `{op['id']}` | `{op['contract']}` |" for op in operations]
+    return "\n".join(lines) + "\n"
 
 
 class DuplicateJsonKeyError(ValueError):
@@ -173,6 +196,12 @@ def main() -> int:
         for anchor in operation.get("test_anchors") or []:
             if not isinstance(anchor, str) or not (ROOT / anchor).is_file():
                 errors.append(f"{prefix} has missing test anchor: {anchor!r}")
+    if not errors:
+        table = render_table(operations)
+        if "--write-table" in sys.argv[1:]:
+            TABLE.write_text(table, encoding="utf-8")
+        elif not TABLE.is_file() or TABLE.read_text(encoding="utf-8") != table:
+            errors.append(f"{TABLE.relative_to(ROOT)} is stale; run with --write-table")
     if errors:
         print("Cross-binding manifest failures:", file=sys.stderr)
         print("\n".join(errors), file=sys.stderr)

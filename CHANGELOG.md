@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Python `resonance_structures_batch`; it and `gasteiger_reports` release the
+  GIL and honour Ctrl-C between blocks of 64 molecules. `from_ccd_stereo`
+  releases the GIL. Resonance, Gasteiger reports and CCD stereo have shared
+  Rust, Python, Node and WASM fixtures, listed with the other shared
+  operations in `docs/reference/binding-operations.md`.
 - 2D layout: a macrocycle (a ring of 12 or more atoms) whose drawing still
   has overlapping atoms, crossing or uneven bonds gets a final relaxation,
   used only when it has fewer of them and keeps every double bond's sides.

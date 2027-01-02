@@ -40,6 +40,7 @@ pub(crate) fn report<'py>(
 }
 
 /// ``Mol.gasteiger_report`` for many molecules, computed without the GIL.
+/// Ctrl-C is honoured between blocks of 64 molecules.
 ///
 /// Returns one report per molecule, in order. With ``strict=True`` a
 /// molecule with a missing parameter raises ValueError.
@@ -53,21 +54,37 @@ pub(crate) fn gasteiger_reports<'py>(
 ) -> PyResult<Vec<Bound<'py, PyDict>>> {
     let inner: Vec<_> = mols.iter().map(|m| Arc::clone(&m.inner)).collect();
     let settings = options(iterations, None, None, strict);
-    let results = py.detach(|| {
-        inner
-            .iter()
-            .enumerate()
-            .map(|(index, mol)| {
-                chematic_chem::gasteiger_charges_with(mol, &settings)
-                    .map_err(|e| format!("molecule {index}: {e}"))
-            })
-            .collect::<Result<Vec<_>, _>>()
-    });
-    results
-        .map_err(PyValueError::new_err)?
-        .iter()
-        .map(|r| report(py, r))
-        .collect()
+    batch(py, &inner, |index, mol| {
+        chematic_chem::gasteiger_charges_with(mol, &settings)
+            .map_err(|e| format!("molecule {index}: {e}"))
+    })?
+    .iter()
+    .map(|r| report(py, r))
+    .collect()
+}
+
+/// Molecules computed between two checks for a pending interrupt.
+const BATCH_CHUNK: usize = 64;
+
+/// Run `one` over `mols` without the GIL, checking for Ctrl-C between chunks.
+pub(crate) fn batch<T: Send>(
+    py: Python<'_>,
+    mols: &[Arc<chematic_core::Molecule>],
+    one: impl Fn(usize, &chematic_core::Molecule) -> Result<T, String> + Sync,
+) -> PyResult<Vec<T>> {
+    let mut results = Vec::with_capacity(mols.len());
+    for (chunk_index, chunk) in mols.chunks(BATCH_CHUNK).enumerate() {
+        py.check_signals()?;
+        let done = py.detach(|| {
+            chunk
+                .iter()
+                .enumerate()
+                .map(|(i, mol)| one(chunk_index * BATCH_CHUNK + i, mol))
+                .collect::<Result<Vec<_>, _>>()
+        });
+        results.extend(done.map_err(PyValueError::new_err)?);
+    }
+    Ok(results)
 }
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

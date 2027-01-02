@@ -23,6 +23,7 @@ Start with the site [home page](../index.md), the curated navigation in
 - [Batch conformer generation from the CLI](conformer-batch-cli.md)
 - [Which Python 3D method to use](python-3d-methods.md)
 - [Errors and limits](error-and-limits.md)
+- [Operations shared by all four bindings](binding-operations.md)
 - [Stereo that a 2D drawing cannot carry](stereo-drawing-limits.md)
 
 Historical audits live under `docs/archive/`; active plans live under

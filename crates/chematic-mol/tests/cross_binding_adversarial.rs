@@ -140,3 +140,47 @@ fn semantic_expansion_binding_contract_matches_shared_fixture() {
         assert_eq!(expanded.to_json()["contracted_smiles"], case["base_smiles"]);
     }
 }
+
+#[test]
+fn shared_ccd_stereo_contract_matches() {
+    let document: Value = serde_json::from_str(FIXTURE).expect("fixture JSON must parse");
+    let contract = &document["ccd_stereo_contract"];
+    assert_eq!(contract["schema_version"], 1);
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(contract["source"].as_str().unwrap());
+    let file = std::fs::read_to_string(path).unwrap();
+    let block = file.split("\ndata_").next().unwrap();
+    let component = chematic_mol::parse_ccd_component(block).unwrap();
+    for case in contract["cases"].as_array().unwrap() {
+        let mode = case["mode"].as_str().unwrap();
+        let result = component
+            .to_molecule_with_stereo(
+                mode.parse().unwrap(),
+                case["coordinates"].as_str().unwrap().parse().unwrap(),
+            )
+            .unwrap();
+        let checks: Vec<Value> = result
+            .checks
+            .iter()
+            .map(|c| {
+                serde_json::json!({
+                    "atom_ids": c.atom_ids,
+                    "declared": c.declared,
+                    "assigned": c.assigned,
+                    "status": c.status.as_str(),
+                })
+            })
+            .collect();
+        assert_eq!(
+            serde_json::json!(checks),
+            case["checks"],
+            "checks for {mode}"
+        );
+        assert_eq!(
+            chematic_smiles::canonical_smiles(&result.molecule),
+            case["canonical_smiles"],
+            "SMILES for {mode}"
+        );
+    }
+}

@@ -14,10 +14,10 @@ const wasm = await import(path.join(repoRoot, "crates/chematic-wasm/pkg-node/che
 
 assert.equal(fixture.schema_version, 1);
 assert.equal(fixture.fixtures.length, 4);
-assert.equal(fixture.operation_manifest.operations.length, 58);
+assert.equal(fixture.operation_manifest.operations.length, 61);
 assert.equal(
   new Set(fixture.operation_manifest.operations.map(({ id }) => id)).size,
-  58,
+  61,
 );
 
 const orcaOutput = fixture.orca_output_contract;
@@ -607,4 +607,36 @@ for (const expected of fixture.adversarial) {
     undefined,
     expected.id,
   );
+}
+
+for (const expected of fixture.resonance_contract.cases) {
+  const report = JSON.parse(
+    wasm.resonance_structures_json(wasm.parse_smiles(expected.smiles), expected.flags, 1000),
+  );
+  assert.equal(report.status, expected.status, expected.smiles);
+  assert.deepEqual(report.structures.map((s) => s.charges), expected.charges, expected.smiles);
+  assert.deepEqual(report.structures.map((s) => s.bond_orders), expected.bond_orders, expected.smiles);
+}
+
+const gasteiger = fixture.gasteiger_report_contract;
+for (const expected of gasteiger.cases) {
+  const report = JSON.parse(
+    wasm.gasteiger_report_json(wasm.parse_smiles(expected.smiles), JSON.stringify(expected.options)),
+  );
+  for (const key of ["charges", "hydrogen_charges"]) {
+    assert.equal(report[key].length, expected[key].length, expected.smiles);
+    report[key].forEach((value, i) => {
+      assert.ok(Math.abs(value - expected[key][i]) < gasteiger.tolerance, `${expected.smiles} ${key}`);
+    });
+  }
+  for (const key of ["max", "min", "max_abs", "min_abs"]) {
+    assert.ok(Math.abs(report[key] - expected[key]) < gasteiger.tolerance, `${expected.smiles} ${key}`);
+  }
+}
+
+const ccdBlock = readFileSync(path.join(repoRoot, fixture.ccd_stereo_contract.source), "utf8").split("\ndata_")[0];
+for (const expected of fixture.ccd_stereo_contract.cases) {
+  const report = JSON.parse(wasm.ccd_stereo_json(ccdBlock, expected.mode, expected.coordinates));
+  assert.deepEqual(report.checks, expected.checks, expected.mode);
+  assert.equal(wasm.parse_smiles(report.smiles).canonical_smiles(), expected.canonical_smiles, expected.mode);
 }
