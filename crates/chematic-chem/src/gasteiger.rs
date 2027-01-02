@@ -284,14 +284,7 @@ pub fn gasteiger_charges_with(
     let view = crate::descriptors::descriptor_aromaticity(mol);
     let view: &Molecule = &view;
 
-    // Each atom's bonds in RDKit's adjacency order (bond creation order).
-    let mut atom_bonds: Vec<Vec<(usize, BondIdx)>> = vec![Vec::new(); n];
-    for b in mol.rdkit_bond_order() {
-        let bond = view.bond(b);
-        let (i, j) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
-        atom_bonds[i].push((j, b));
-        atom_bonds[j].push((i, b));
-    }
+    let atom_bonds = Adjacency::new(mol, view);
     let z: Vec<u8> = (0..n)
         .map(|i| atomic_number(view, AtomIdx(i as u32)))
         .collect();
@@ -331,6 +324,48 @@ pub fn gasteiger_charges_with(
     })
 }
 
+/// Each atom's bonds in RDKit's adjacency order (bond creation order), in one
+/// flat list.
+struct Adjacency {
+    start: Vec<usize>,
+    items: Vec<(usize, BondIdx)>,
+}
+
+impl Adjacency {
+    fn new(mol: &Molecule, view: &Molecule) -> Self {
+        let n = mol.atom_count();
+        let mut start = vec![0usize; n + 1];
+        for (_, bond) in view.bonds() {
+            start[bond.atom1.0 as usize] += 1;
+            start[bond.atom2.0 as usize] += 1;
+        }
+        // Running totals: `start[i]` is where atom `i`'s bonds end.
+        for i in 1..=n {
+            start[i] += start[i - 1];
+        }
+        let mut items = vec![(0, BondIdx(0)); start[n]];
+        // Filled from the back, which leaves `start[i]` at the first bond.
+        let order: Vec<BondIdx> = mol.rdkit_bond_order().into_iter().collect();
+        for &b in order.iter().rev() {
+            let bond = view.bond(b);
+            let (i, j) = (bond.atom1.0 as usize, bond.atom2.0 as usize);
+            start[j] -= 1;
+            items[start[j]] = (i, b);
+            start[i] -= 1;
+            items[start[i]] = (j, b);
+        }
+        Self { start, items }
+    }
+}
+
+impl std::ops::Index<usize> for Adjacency {
+    type Output = [(usize, BondIdx)];
+
+    fn index(&self, atom: usize) -> &Self::Output {
+        &self.items[self.start[atom]..self.start[atom + 1]]
+    }
+}
+
 struct AtomParameters {
     atm_ps: Vec<AbC>,
     ion_x: Vec<f64>,
@@ -341,7 +376,7 @@ struct AtomParameters {
 fn atom_parameters(
     mol: &Molecule,
     view: &Molecule,
-    atom_bonds: &[Vec<(usize, BondIdx)>],
+    atom_bonds: &Adjacency,
     z: &[u8],
     options: &GasteigerOptions,
 ) -> Result<AtomParameters, GasteigerError> {
@@ -402,7 +437,7 @@ fn atom_parameters(
 /// The PEOE iterations. Updates `charges` and returns each atom's pooled
 /// hydrogen charge.
 fn equalize(
-    atom_bonds: &[Vec<(usize, BondIdx)>],
+    atom_bonds: &Adjacency,
     atm_ps: &[AbC],
     ion_x: &[f64],
     n_hs: &[u32],
@@ -468,12 +503,7 @@ fn rdkit_gasteiger_hybridization(view: &Molecule, idx: AtomIdx) -> Option<u8> {
 /// RDKit `Gasteiger::splitChargeConjugated`: a formal charge on an atom is
 /// shared equally with the same-element atoms two conjugated bonds away
 /// (the two nitrogens of an amidinium start at +0.5 each).
-fn split_charge_conjugated(
-    view: &Molecule,
-    atom_bonds: &[Vec<(usize, BondIdx)>],
-    z: &[u8],
-    charges: &mut [f64],
-) {
+fn split_charge_conjugated(view: &Molecule, atom_bonds: &Adjacency, z: &[u8], charges: &mut [f64]) {
     let n = charges.len();
     for aix in 0..n {
         let mut formal = f64::from(view.atom(AtomIdx(aix as u32)).charge);

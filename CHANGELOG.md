@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Gasteiger charges store each molecule's bonds in one list (same charges,
+  less allocation), and the instruction count gate also covers Gasteiger
+  charges and 2D layout.
 - Python `resonance_structures_batch`; it and `gasteiger_reports` release the
   GIL and honour Ctrl-C between blocks of 64 molecules. `from_ccd_stereo`
   releases the GIL. Resonance, Gasteiger reports and CCD stereo have shared

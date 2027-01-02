@@ -28,6 +28,8 @@ fn main() {
             "parse" => drop(black_box(mol)),
             "canonical" => drop(black_box(chematic_smiles::canonical_smiles(&mol))),
             "ecfp4" => drop(black_box(chematic_fp::ecfp4(&mol))),
+            "gasteiger" => drop(black_box(chematic_chem::gasteiger_charges(&mol))),
+            "layout2d" => drop(black_box(chematic_depict::compute_layout(&mol).coords)),
             _ => panic!("unknown workload {mode}"),
         }
     }
