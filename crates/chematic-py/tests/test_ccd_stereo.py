@@ -8,7 +8,7 @@ FIXTURE = Path(__file__).parents[3] / "scripts/validation/isomer_truth/tests/fix
 
 
 def alanine():
-    return FIXTURE.read_text().split("\ndata_")[0]
+    return FIXTURE.read_text(encoding="utf-8").split("\ndata_")[0]
 
 
 def test_strict_consensus_and_conflict():
