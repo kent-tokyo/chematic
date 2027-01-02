@@ -5,16 +5,15 @@ type: software
 authors:
   - family-names: "Tanabe"
     given-names: "Kentaro"
-    name-suffix: "(kent-tokyo)"
 repository-code: https://github.com/kent-tokyo/chematic
-url: https://kent-tokyo.github.io/chematic/
+url: https://chematic.io/
 abstract: >-
-  A pure-Rust cheminformatics toolkit with Python, WebAssembly, and MCP
-  interfaces. Core algorithms have machine-checked Lean 4 proofs about
-  reference models, and the Rust code is tested against those models. Provides SMILES parsing, molecular descriptors, fingerprints,
-  substructure search, 3D coordinate generation, and AI agent integration.
-  The default build is pure Rust; exact standard InChI is available through
-  an optional vendored C FFI feature.
+  chematic is a Rust library for cheminformatics. It supports SMILES and SMARTS
+  parsing, substructure searches, molecular descriptors and fingerprints.
+  It provides Python and WebAssembly bindings. Lean 4 proofs cover reference
+  models for selected algorithms, and the Rust implementations are tested
+  against those models. The default build uses pure Rust. An optional feature
+  uses the standard InChI C library. Users may choose MIT or Apache-2.0.
 keywords:
   - cheminformatics
   - rust
