@@ -16,6 +16,8 @@ on:
       - crates/chematic-perception/**
       - crates/chematic-smiles/**
       - crates/chematic-mol/**
+      - crates/chematic-chem/**
+      - crates/chematic-depict/**
       - crates/chematic-fp/**
       - Cargo.lock
       - scripts/benchmarks/instruction_gate*

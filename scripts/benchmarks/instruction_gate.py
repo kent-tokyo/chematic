@@ -23,7 +23,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "validation/benchmark_corpora/rdkit-js-browser-10k-v1.smi"
 RECORDS = ROOT / "validation/benchmark_corpora/pdb-ligands-2021h1-v6.sdf"
-CRATES = ("chematic-smiles", "chematic-fp", "chematic-mol")
+CRATES = (
+    "chematic-smiles",
+    "chematic-fp",
+    "chematic-mol",
+    "chematic-chem",
+    "chematic-depict",
+)
 FAIL, WARN = 0.05, 0.02
 
 
@@ -51,6 +57,8 @@ def inputs(work: Path) -> dict[str, tuple[str, Path]]:
         "canonical_symmetric": ("canonical", work / "symmetric.smi"),
         "canonical_multi": ("canonical", work / "multi.smi"),
         "ecfp4": ("ecfp4", work / "plain.smi"),
+        "gasteiger": ("gasteiger", work / "plain.smi"),
+        "layout2d": ("layout2d", work / "plain.smi"),
         "mol3d": ("mol3d", work / "records.sdf"),
     }
 
