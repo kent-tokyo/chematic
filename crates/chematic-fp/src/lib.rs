@@ -35,6 +35,7 @@ pub mod fcfp;
 pub mod feature_patterns;
 pub mod fold_density;
 pub mod fps;
+pub mod gobbi;
 pub mod graph_features;
 pub mod hdf;
 mod io_errors;
@@ -72,6 +73,7 @@ mod simd;
 #[cfg(feature = "snapshot")]
 pub mod snapshot_scan;
 pub mod sparse_matrix;
+pub mod substructure_keys;
 pub mod topo_path;
 #[cfg(all(feature = "snapshot", not(target_arch = "wasm32")))]
 pub mod verified_snapshot;
@@ -145,6 +147,7 @@ pub use fps::{
     FpsDocument, FpsError, FpsHeader, FpsHexRecord, FpsReader, FpsRecord, FpsWriter,
     parse_fps_document, write_fps_document,
 };
+pub use gobbi::{GOBBI_PHARM2D_BITS, gobbi_pharm2d};
 pub use hdf::{HdfConfig, HdfFp, cosine_hdf, hdf, hdf_default};
 pub use layered::{layered_fp, layered_fp_by_layer, tanimoto_layered};
 pub use lsh::MhfpLshIndex;
@@ -183,6 +186,7 @@ pub use search::{
     FpType, PopulationSortedFingerprintIndex, PreparedFingerprint, PreparedFingerprintError,
     PreparedFingerprintIndex, nearest_neighbors, nearest_neighbors_from_fp, try_nearest_neighbors,
 };
+pub use substructure_keys::{KLEKOTA_ROTH_BITS, PUBCHEM_BITS, klekota_roth, pubchem_fp};
 pub use topo_path::{TopoPathConfig, tanimoto_topo_path, topo_path};
 pub use versions::{FINGERPRINT_VERSIONS, fingerprint_version};
 

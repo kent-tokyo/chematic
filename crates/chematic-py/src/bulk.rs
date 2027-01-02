@@ -128,6 +128,38 @@ pub fn maccs<'py>(
     })
 }
 
+/// PubChem 881 substructure keys for a list of SMILES in parallel, as a numpy
+/// array of shape ``(N, 881)``, ``dtype=uint8``. ``keep_invalid`` as for ``ecfp4``.
+#[pyfunction]
+#[pyo3(signature = (smiles, keep_invalid = false))]
+pub fn pubchem_fp<'py>(
+    py: Python<'py>,
+    smiles: Vec<String>,
+    keep_invalid: bool,
+) -> Bound<'py, PyArray2<u8>> {
+    const N: usize = chematic_fp::PUBCHEM_BITS;
+    fingerprint_matrix(py, &smiles, keep_invalid, N, |mol| {
+        let fp = chematic_fp::pubchem_fp(mol);
+        (0..N).map(|i| u8::from(fp.get(i))).collect()
+    })
+}
+
+/// Klekota-Roth 4860 keys for a list of SMILES in parallel, as a numpy array
+/// of shape ``(N, 4860)``, ``dtype=uint8``. ``keep_invalid`` as for ``ecfp4``.
+#[pyfunction]
+#[pyo3(signature = (smiles, keep_invalid = false))]
+pub fn klekota_roth<'py>(
+    py: Python<'py>,
+    smiles: Vec<String>,
+    keep_invalid: bool,
+) -> Bound<'py, PyArray2<u8>> {
+    const N: usize = chematic_fp::KLEKOTA_ROTH_BITS;
+    fingerprint_matrix(py, &smiles, keep_invalid, N, |mol| {
+        let fp = chematic_fp::klekota_roth(mol);
+        (0..N).map(|i| u8::from(fp.get(i))).collect()
+    })
+}
+
 // ---------------------------------------------------------------------------
 // bulk.descriptors — parallel descriptor computation
 // ---------------------------------------------------------------------------
@@ -582,6 +614,8 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         parse,
         ecfp4,
         maccs,
+        pubchem_fp,
+        klekota_roth,
         map4,
         hdf,
         descriptors,

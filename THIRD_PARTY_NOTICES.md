@@ -8,6 +8,43 @@ covered by ordinary Cargo license metadata.
 The project's copyright holder is Kentaro Tanabe (kent-tokyo). See `NOTICE` for the
 project attribution notice; the third-party notices below remain separate.
 
+## PubChem and Klekota-Roth substructure key tables
+
+`crates/chematic-fp/src/substructure_keys/klekota_roth.smarts` and
+`pubchem.smarts` are the SMARTS definitions distributed with
+scikit-fingerprints 2.1.0 (MIT License, Copyright (c) 2023-2025 the
+scikit-fingerprints developers), which follow
+the Chemistry Development Kit fingerprinters, the PubChem Substructure
+Fingerprint specification and J. Klekota and F. P. Roth, *Bioinformatics* 24,
+2518 (2008).
+Source: https://github.com/scikit-fingerprints/scikit-fingerprints
+
+```
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Gobbi-Poppinger pharmacophore definitions
+
+The feature SMARTS and distance bins in `crates/chematic-fp/src/gobbi.rs` follow
+`rdkit/Chem/Pharm2D/Gobbi_Pharm2D.py` of RDKit (BSD-3-Clause).
+Source: https://github.com/rdkit/rdkit
+
 ## scikit-image classic marching-cubes table
 
 `crates/chematic-surface/src/classic_table.rs` is decoded from the

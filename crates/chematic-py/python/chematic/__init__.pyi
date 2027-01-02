@@ -2181,6 +2181,26 @@ class Mol:
         """
         ...
 
+    def pubchem_fp(self) -> bytes:
+        """PubChem (CACTVS) 881 substructure keys as 111 bytes, LSB first."""
+        ...
+
+    def klekota_roth(self) -> bytes:
+        """Klekota-Roth 4860 substructure keys as 608 bytes, LSB first."""
+        ...
+
+    def gobbi_pharm2d(self) -> list[int]:
+        """Set bits (of 39972) of the Gobbi-Poppinger 2D pharmacophore fingerprint."""
+        ...
+
+    def pubchem_fp_numpy(self) -> ndarray:
+        """PubChem keys as a ``(881,)`` ``uint8`` array of 0/1."""
+        ...
+
+    def klekota_roth_numpy(self) -> ndarray:
+        """Klekota-Roth keys as a ``(4860,)`` ``uint8`` array of 0/1."""
+        ...
+
     def maccs(self) -> bytes:
         """MACCS 166-bit keys as bytes (21 bytes, LSB-first)."""
         ...
@@ -7807,6 +7827,16 @@ class bulk:
             Invalid SMILES are skipped; with ``keep_invalid=True`` there is one
             row per input and an invalid SMILES gives zeros.
         """
+        ...
+
+    @staticmethod
+    def pubchem_fp(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+        """PubChem 881 keys in parallel, shape ``(N, 881)``, ``uint8``."""
+        ...
+
+    @staticmethod
+    def klekota_roth(smiles: list[str], keep_invalid: bool = False) -> ndarray:
+        """Klekota-Roth keys in parallel, shape ``(N, 4860)``, ``uint8``."""
         ...
 
     @staticmethod

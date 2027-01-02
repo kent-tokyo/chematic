@@ -676,6 +676,40 @@ impl Mol {
         chematic_fp::maccs(&self.inner).to_le_bytes()[..21].to_vec()
     }
 
+    /// PubChem (CACTVS) 881 substructure keys as bytes (111 bytes, LSB-first).
+    fn pubchem_fp(&self) -> Vec<u8> {
+        chematic_fp::pubchem_fp(&self.inner).to_le_bytes()
+    }
+
+    /// Klekota-Roth 4860 substructure keys as bytes (608 bytes, LSB-first).
+    fn klekota_roth(&self) -> Vec<u8> {
+        chematic_fp::klekota_roth(&self.inner).to_le_bytes()
+    }
+
+    /// Gobbi-Poppinger 2D pharmacophore fingerprint, as the ascending indices
+    /// of its set bits (out of 39972).
+    fn gobbi_pharm2d(&self) -> Vec<usize> {
+        chematic_fp::gobbi_pharm2d(&self.inner)
+    }
+
+    /// PubChem keys as a numpy array of shape ``(881,)``, ``dtype=uint8`` (0/1).
+    fn pubchem_fp_numpy<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<u8>> {
+        let fp = chematic_fp::pubchem_fp(&self.inner);
+        let bits: Vec<u8> = (0..chematic_fp::PUBCHEM_BITS)
+            .map(|i| u8::from(fp.get(i)))
+            .collect();
+        Array1::from_vec(bits).into_pyarray(py)
+    }
+
+    /// Klekota-Roth keys as a numpy array of shape ``(4860,)``, ``dtype=uint8`` (0/1).
+    fn klekota_roth_numpy<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<u8>> {
+        let fp = chematic_fp::klekota_roth(&self.inner);
+        let bits: Vec<u8> = (0..chematic_fp::KLEKOTA_ROTH_BITS)
+            .map(|i| u8::from(fp.get(i)))
+            .collect();
+        Array1::from_vec(bits).into_pyarray(py)
+    }
+
     // -----------------------------------------------------------------------
     // numpy fingerprint outputs
     // -----------------------------------------------------------------------

@@ -20,6 +20,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Substructure-key fingerprints: PubChem 881 keys (`pubchem_fp`) and
+  Klekota-Roth 4860 keys (`klekota_roth`), in `chematic-fp`, as `Mol` methods
+  and as `chematic.bulk` matrices.
+- The Gobbi-Poppinger 2D pharmacophore fingerprint (`gobbi_pharm2d`), with the
+  same bits as RDKit's `Gobbi_Pharm2D.factory`.
 - `chematic-fp`: exact MinMax and dot-product Tanimoto for sparse count
   fingerprints (`count_minmax_tanimoto`, `count_dot_tanimoto`).
 - `chematic-fp`: `fingerprint_quality` reports Morgan collisions, separating
